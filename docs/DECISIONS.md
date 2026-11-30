@@ -236,6 +236,12 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - It syncs like the topic: last write wins, and an app version from before it that leaves the field out keeps the server's value (decided inside the same upsert). Tidied like a topic (whitespace collapsed, at most 60 characters).
 - The two health tests now read the expected schema label from the newest migration, so a new migration no longer needs test edits.
 
+## After v1: stars, server groundwork (Jesse, 30 Nov)
+
+- A star is a flag on the item (`starred`, D1 column with default 0, migration 0009), not a list or a tag: a starred item stays on its own list and syncs like any other edit (last write wins).
+- It syncs like the topic: an app version from before stars leaves the field out, and the server then keeps the star it has (decided inside the same upsert). The server sends `starred: true` only on starred items, so unstarred items keep the shape older app versions know; `false` from a device clears it.
+- A star set on a provisional item before the sorter answered carries over to every item the capture becomes, and to an existing grocery line it is merged into: the sorter must not silently drop it. The sorter never stars anything by itself.
+
 ## Later
 
 Nothing yet.

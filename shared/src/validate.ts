@@ -95,6 +95,7 @@ function item(v: unknown, now: Date): Item {
     // Left out when the device did not send it: the server then keeps the topic it has.
     ...(r.topic === undefined ? {} : { topic: topic(r.topic) }),
     ...(r.shortTitle === undefined ? {} : { shortTitle: shortTitle(r.shortTitle) }),
+    ...(r.starred === undefined ? {} : { starred: bool(r.starred, 'item.starred') }),
     createdAt: iso(r.createdAt, 'item.createdAt'),
     updatedAt: clampFuture(iso(r.updatedAt, 'item.updatedAt'), now),
     deletedAt: isoOrNull(r.deletedAt, 'item.deletedAt'),

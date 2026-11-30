@@ -53,6 +53,34 @@ describe('sync', () => {
     expect('topic' in cleared).toBe(false); // items without a topic keep the shape older apps know
   });
 
+  it('stores a star; an item sent without one (an older app) keeps it; false clears it', async () => {
+    const a = make('p tandarts bellen');
+    const starred: Item = { ...a.item, starred: true };
+    await push({ captures: [a.capture], items: [starred] });
+    expect((await push({})).items).toEqual([starred]);
+
+    // An app version from before stars leaves the field out: the star stays.
+    const { starred: _gone, ...older } = { ...starred, title: 'Tandarts bellen', updatedAt: at(5) };
+    await push({ items: [older] });
+    expect((await push({})).items).toEqual([{ ...older, starred: true }]);
+
+    await push({ items: [{ ...older, starred: false, updatedAt: at(6) }] });
+    const cleared = (await push({})).items[0]!;
+    expect(cleared.updatedAt).toBe(at(6));
+    expect('starred' in cleared).toBe(false); // unstarred items keep the shape older apps know
+  });
+
+  it('a new item sent without a star is not starred, and a star loses to a later write', async () => {
+    const a = make('p one');
+    await push({ captures: [a.capture], items: [a.item] });
+    expect(db.raw.prepare('SELECT starred FROM items WHERE id = ?').get(a.item.id)).toEqual({ starred: 0 });
+
+    // The later write wins, star or no star; an older write never brings a star back.
+    await push({ items: [{ ...a.item, starred: false, updatedAt: at(8) }] });
+    await push({ items: [{ ...a.item, starred: true, updatedAt: at(7) }] });
+    expect('starred' in (await push({})).items[0]!).toBe(false);
+  });
+
   it('returns only what changed since the cursor', async () => {
     const a = make('p one');
     const r1 = await push({ captures: [a.capture], items: [a.item] });
