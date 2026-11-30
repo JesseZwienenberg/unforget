@@ -202,6 +202,10 @@
   {#await import('./components/SettingsForm.svelte') then { default: SettingsForm }}<SettingsForm />{/await}
 </Sheet>
 
+<Sheet open={app.archiveOpen} title="Archive" onclose={() => (app.archiveOpen = false)}>
+  {#await import('./components/Archive.svelte') then { default: Archive }}<Archive />{/await}
+</Sheet>
+
 <style>
   :global(:root) {
     color-scheme: light dark;

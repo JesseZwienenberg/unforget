@@ -1,7 +1,6 @@
 <script lang="ts">
   import { KNOWN_PRESETS, type Settings } from '$shared/settings';
   import { actionLabel, snoozeLabel } from '$shared/snooze';
-  import { formatWhen } from '$shared/time';
   import { LIST_NAMES, LISTS } from '$shared/types';
   import { app } from '../lib/app.svelte';
 
@@ -50,8 +49,6 @@
     };
     problems = await app.saveSettings(draft);
   }
-
-  void app.loadArchived();
 </script>
 
 <form onsubmit={save}>
@@ -171,27 +168,6 @@
 </form>
 
 <section>
-  <h3>Archive</h3>
-  <p class="muted">Faded items. Nothing is ever deleted; tap one to put it back on its list.</p>
-  {#if app.archived.length}
-    <ul class="archive">
-      {#each app.archived as item (item.id)}
-        <li>
-          <button type="button" onclick={() => app.restore(item)}>
-            <span>{item.title}</span>
-            <small>{LIST_NAMES[item.list]} · archived {formatWhen(item.updatedAt, app.timeZone, app.now)} · Restore</small>
-          </button>
-        </li>
-      {/each}
-    </ul>
-  {:else}
-    <p class="muted">The archive is empty.</p>
-  {/if}
-  <button type="button" onclick={() => app.cleanupNow()} disabled={app.syncState === 'unconfigured'}>Clean up now</button>
-  <p class="muted note" role="status">{app.cleanupNote ?? 'Clean-up runs by itself every night at 03:00, with the saved settings.'}</p>
-</section>
-
-<section>
   <h3>Your data</h3>
   <p class="muted">Downloads every capture and item on this device, including done, archived and deleted ones.</p>
   <button type="button" onclick={() => app.exportEverything()}>Export everything (JSON)</button>
@@ -223,9 +199,6 @@
   }
   .label {
     margin: 0.8rem 0 0.4rem;
-  }
-  .note {
-    margin-top: 0.6rem;
   }
   .grid {
     display: grid;
@@ -346,31 +319,5 @@
     border: 1.5px solid var(--bad);
     color: var(--bad);
     font-size: 0.92rem;
-  }
-  .archive {
-    list-style: none;
-    margin: 0 0 0.8rem;
-    padding: 0;
-    border-top: 1px solid var(--line);
-  }
-  .archive button {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 0.1rem;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    border-radius: 0;
-    padding: 0.55rem 0;
-    text-align: left;
-  }
-  .archive span {
-    overflow-wrap: anywhere;
-  }
-  .archive small {
-    color: var(--muted);
-    font-size: 0.8rem;
   }
 </style>
