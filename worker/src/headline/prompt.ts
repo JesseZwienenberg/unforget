@@ -1,6 +1,7 @@
 // The prompt that gives a long thought a short title. Fixed system part (cacheable);
 // the thought itself goes in the user message.
 import { MODEL } from '../sort/prompt';
+import { noteLanguage } from './language';
 
 export const HEADLINE_TOOL_NAME = 'title_note';
 
@@ -8,7 +9,7 @@ export const HEADLINE_SYSTEM_PROMPT = `Jesse keeps notes for himself: thoughts h
 
 Rules:
 - 2 to 6 words. A label, not a sentence: no full stop, no quotes, no emoji.
-- The language of the note. Dutch stays Dutch, English stays English; never translate. Decide from the note itself, not from the examples or from Jesse being Dutch: an English note always gets an English title. In a mixed note, use the language most of it is in.
+- The language of the note: Dutch stays Dutch, English stays English; never translate. The user message says which language the note is in; write the title in exactly that language, even though most of the examples are Dutch.
 - Say what the note is about, specific enough to tell it apart from other notes about the same person or subject: "Presentatie bij de klant", not "Vraag aan Annika".
 - The topic (the person or subject) is already shown next to the title, so leave it out unless the title makes no sense without it.
 - Use his own words where you can. Never add facts that are not in the note.
@@ -41,7 +42,12 @@ export interface HeadlineInput {
 }
 
 export function buildHeadlineMessage(input: HeadlineInput): string {
-  return [`Topic: ${input.topic ?? 'none'}`, `Note:\n<note>\n${input.text}\n</note>`].join('\n\n');
+  const language = noteLanguage(input.text);
+  return [
+    `Topic: ${input.topic ?? 'none'}`,
+    language ? `Language of the note: ${language}. Write the title in ${language}.` : 'Language of the note: the language most of it is in.',
+    `Note:\n<note>\n${input.text}\n</note>`,
+  ].join('\n\n');
 }
 
 export function buildHeadlineRequest(input: HeadlineInput): Record<string, unknown> {
