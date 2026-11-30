@@ -160,6 +160,15 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - Ticked-off items come from memory (the app already keeps open and done items loaded); faded ones are read from IndexedDB when the sheet opens: no new index and no Dexie schema change.
 - "Clean up now" moved with the archive: it is what fills it.
 
+## After v1: Home (Jesse's feedback, 30 Nov)
+
+- The Today tab became Home: overdue and due-today items pinned on top (only when there are any), then every open item captured in the last 7 local days, all lists except Groceries, grouped by day, newest first, with the list on each row. Today was empty most of the time because most captures have no time; Home is never empty after a capture, and reads like the WhatsApp-to-self chat it replaces.
+- Pinned items are not listed again under their day. The day comes from the capture's start (`createdAt`), in the local time zone; a phone clock running ahead counts as today.
+- Within a day the newest capture is first, but the items one capture was split into stay together in their written order.
+- Pinned headings are "Overdue" and "Due today", so they don't clash with the "Today" day heading below them.
+- A capture that is still being sorted shows on Home at once, marked "sorting…" (the list tabs still wait for the sorter): what you just typed is visible straight away. If the sorter turns it into a grocery, it moves to the Groceries tab.
+- The tab's count badge (overdue plus due today) and the morning digest are unchanged; tapping the digest opens Home. Internally the tab id changed from `today` to `home`; it is not stored anywhere.
+
 ## Later
 
 Nothing yet.

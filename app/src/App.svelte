@@ -1,27 +1,30 @@
 <script lang="ts">
+  import { capitalizeFirst } from '$shared/text';
+  import { formatDay, localDate } from '$shared/time';
   import { LIST_NAMES } from '$shared/types';
   import CaptureBar from './components/CaptureBar.svelte';
   import ItemRow from './components/ItemRow.svelte';
   import Sheet from './components/Sheet.svelte';
   import { app, type Tab } from './lib/app.svelte';
   import { neighbour, swipeStep } from './lib/swipe';
-  import { groceryLabel, groceryView, listItems, todayView } from './lib/views';
+  import { groceryLabel, groceryView, homeView, listItems } from './lib/views';
 
   // A failure to start is shown as a banner (see storageError); nothing more to do here.
   app.start().catch(() => undefined);
 
   const TABS: { id: Tab; name: string }[] = [
-    { id: 'today', name: 'Today' },
+    { id: 'home', name: 'Home' },
     { id: 'work', name: LIST_NAMES.work },
     { id: 'personal', name: LIST_NAMES.personal },
     { id: 'groceries', name: LIST_NAMES.groceries },
   ];
 
   // Captures still being sorted stay out of the list tabs, so nothing jumps between lists.
-  // Today always shows everything: a reminder must be visible at once.
+  // Home shows them at once (marked "sorting…"): what you just typed is visible straight away.
   const settled = $derived(app.sorting.size ? app.items.filter((i) => !app.sorting.has(i.id)) : app.items);
-  const today = $derived(todayView(app.items, app.now, app.timeZone));
-  const todayCount = $derived(today.overdue.length + today.today.length);
+  const home = $derived(homeView(app.items, app.now, app.timeZone));
+  const todayCount = $derived(home.overdue.length + home.today.length);
+  const todayDate = $derived(localDate(app.now, app.timeZone));
   const groceries = $derived(groceryView(settled, app.settings));
   const list = $derived(app.tab === 'work' || app.tab === 'personal' ? listItems(settled, app.tab) : []);
 
@@ -97,20 +100,26 @@
     <div class="view" style:--from={slide}>
     {#if !app.ready}
       <!-- local data loads in a few milliseconds; show nothing rather than flash -->
-    {:else if app.tab === 'today'}
-      {#if today.overdue.length}
+    {:else if app.tab === 'home'}
+      {#if home.overdue.length}
         <h2 class="late">Overdue</h2>
         <ul>
-          {#each today.overdue as item (item.id)}<ItemRow {item} showList />{/each}
+          {#each home.overdue as item (item.id)}<ItemRow {item} showList />{/each}
         </ul>
       {/if}
-      {#if today.today.length}
-        {#if today.overdue.length}<h2>Today</h2>{/if}
+      {#if home.today.length}
+        <h2>Due today</h2>
         <ul>
-          {#each today.today as item (item.id)}<ItemRow {item} showList />{/each}
+          {#each home.today as item (item.id)}<ItemRow {item} showList />{/each}
         </ul>
       {/if}
-      {#if !todayCount}<p class="empty">Nothing for today.</p>{/if}
+      {#each home.days as day (day.day)}
+        <h2>{capitalizeFirst(formatDay(day.day, todayDate))}</h2>
+        <ul>
+          {#each day.items as item (item.id)}<ItemRow {item} showList />{/each}
+        </ul>
+      {/each}
+      {#if !todayCount && !home.days.length}<p class="empty">Nothing new this week. Whatever you type below shows up here.</p>{/if}
     {:else if app.tab === 'groceries'}
       {#each groceries.sections as section (section.name)}
         <h2>{section.name}</h2>
@@ -165,7 +174,7 @@
     <nav aria-label="Lists">
       {#each TABS as tab (tab.id)}
         <button type="button" aria-current={app.tab === tab.id ? 'page' : undefined} onpointerdown={(e) => e.preventDefault()} onclick={() => go(tab.id)}>
-          {tab.name}{#if tab.id === 'today' && todayCount}<b>{todayCount}</b>{/if}
+          {tab.name}{#if tab.id === 'home' && todayCount}<b>{todayCount}</b>{/if}
         </button>
       {/each}
     </nav>

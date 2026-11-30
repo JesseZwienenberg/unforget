@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '$shared/capture';
 import { DEFAULT_SETTINGS } from '$shared/settings';
 import type { Item } from '$shared/types';
-import { archiveView, groceryAfterEdit, groceryLabel, groceryView, isOverdue, listItems, todayView } from '../src/lib/views';
+import { archiveView, groceryAfterEdit, groceryLabel, groceryView, homeView, isOverdue, listItems, todayView } from '../src/lib/views';
 
 const TZ = 'Europe/Amsterdam';
 const NOW = new Date('2026-11-26T13:00:00.000Z'); // Thu 26 Nov 14:00 local
@@ -133,5 +133,77 @@ describe('archiveView', () => {
   });
   it('keeps only the latest ones', () => {
     expect(archiveView([faded], memory, 2).map((e) => e.item.title)).toEqual(['Report sent', 'Old idea']);
+  });
+});
+
+describe('homeView', () => {
+  // NOW is Thu 26 Nov 14:00 in Amsterdam.
+  const at = (iso: string, text: string, patch: Partial<Item> = {}) => item(text, { createdAt: iso, updatedAt: iso, touchedAt: iso, ...patch });
+  const items = [
+    at('2026-11-26T09:00:00.000Z', 'p this morning'),
+    at('2026-11-26T12:30:00.000Z', 'w just now'),
+    at('2026-11-25T22:30:00.000Z', 'p late last night'), // 23:30 on the 25th locally
+    at('2026-11-25T23:30:00.000Z', 'p after midnight'), // 00:30 on the 26th locally
+    at('2026-11-20T10:00:00.000Z', 'p six days ago'),
+    at('2026-11-19T10:00:00.000Z', 'p seven days ago'),
+    at('2026-11-26T10:00:00.000Z', 'g milk'),
+    at('2026-11-26T10:00:00.000Z', 'p ticked', { status: 'done' }),
+    at('2026-11-26T10:00:00.000Z', 'p reminder today', { remindAt: '2026-11-26T17:00:00.000Z' }),
+    at('2026-11-10T10:00:00.000Z', 'w old but overdue', { dueAt: '2026-11-20' }),
+    at('2026-11-26T11:00:00.000Z', 'p reminder next week', { remindAt: '2026-12-03T08:00:00.000Z' }),
+  ];
+  const view = homeView(items, NOW, TZ);
+  const days = view.days.map((d) => [d.day, titles(d.items)]);
+
+  it('pins overdue and due-today items on top, and does not list them again', () => {
+    expect(titles(view.overdue)).toEqual(['Old but overdue']);
+    expect(titles(view.today)).toEqual(['Reminder today']);
+    expect(days.flatMap(([, t]) => t)).not.toContain('Reminder today');
+  });
+  it('lists open items of the last 7 local days, newest day and newest capture first, without groceries', () => {
+    expect(days).toEqual([
+      ['2026-11-26', ['Just now', 'Reminder next week', 'This morning', 'After midnight']],
+      ['2026-11-25', ['Late last night']],
+      ['2026-11-20', ['Six days ago']],
+    ]);
+  });
+  it('keeps the items of one capture together, in the order they were written', () => {
+    const captureId = '00000000-0000-4000-8000-00000000c0de';
+    const split = [
+      at('2026-11-26T12:00:00.000Z', 'p first', { captureId }),
+      at('2026-11-26T12:00:00.001Z', 'p second', { captureId }),
+      at('2026-11-26T12:00:00.002Z', 'p third', { captureId }),
+      at('2026-11-26T11:00:00.000Z', 'p earlier'),
+      at('2026-11-26T12:10:00.000Z', 'p later'),
+    ];
+    expect(titles(homeView(split, NOW, TZ).days[0]!.items)).toEqual(['Later', 'First', 'Second', 'Third', 'Earlier']);
+  });
+  it('counts an item stamped in the future (a phone clock running ahead) as today', () => {
+    const ahead = at('2026-11-27T10:00:00.000Z', 'p from the future');
+    expect(homeView([ahead], NOW, TZ).days).toEqual([{ day: '2026-11-26', items: [ahead] }]);
+  });
+  it('uses local days on both daylight-saving switches, also for where the 7 days start', () => {
+    const spring = [
+      at('2026-03-28T23:30:00.000Z', 'p sunday 00:30 winter time'),
+      at('2026-03-29T21:30:00.000Z', 'p sunday 23:30 summer time'),
+      at('2026-03-29T22:30:00.000Z', 'p monday 00:30 summer time'),
+    ];
+    expect(homeView(spring, new Date('2026-03-30T10:00:00.000Z'), TZ).days.map((d) => [d.day, titles(d.items)])).toEqual([
+      ['2026-03-30', ['Monday 00:30 summer time']],
+      ['2026-03-29', ['Sunday 23:30 summer time', 'Sunday 00:30 winter time']],
+    ]);
+    const autumn = [
+      at('2026-10-23T21:30:00.000Z', 'p friday 23:30, eight days back'),
+      at('2026-10-23T22:30:00.000Z', 'p saturday 00:30, seven days back'),
+      at('2026-10-24T22:30:00.000Z', 'p sunday 00:30 summer time'),
+      at('2026-10-25T22:30:00.000Z', 'p sunday 23:30 winter time'),
+    ];
+    expect(homeView(autumn, new Date('2026-10-30T11:00:00.000Z'), TZ).days.map((d) => [d.day, titles(d.items)])).toEqual([
+      ['2026-10-25', ['Sunday 23:30 winter time', 'Sunday 00:30 summer time']],
+      ['2026-10-24', ['Saturday 00:30, seven days back']],
+    ]);
+  });
+  it('is empty when nothing is due or new', () => {
+    expect(homeView([items[5]!], NOW, TZ)).toEqual({ overdue: [], today: [], days: [] });
   });
 });

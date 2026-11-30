@@ -133,7 +133,7 @@ try {
   await phone.page.getByText('Saved → Groceries · Ketchup').waitFor({ timeout: 5000 });
   await phone.capture('w kwartaalcijfers nakijken');
   await phone.status.getByText('Offline · 6 waiting').waitFor({ timeout: 5000 });
-  await see(phone.page, 'Oven uit'); // has a reminder today, so it is on Today
+  await see(phone.page, 'Oven uit'); // has a reminder today, so it is pinned on Home
   await phone.page.locator('li').getByText('not scheduled yet: offline').waitFor({ timeout: 5000 });
 
   step('phone: still there after closing and reopening offline');
@@ -149,6 +149,13 @@ try {
   await phone.page.evaluate(() => window.dispatchEvent(new Event('online')));
   await phone.synced();
   if (await phone.page.getByText('not scheduled yet').count()) throw new Error('"not scheduled" warning stayed after syncing');
+
+  step('home: this week\'s captures from every list except groceries, with their list');
+  await phone.tab('Home');
+  await phone.page.locator('main li', { hasText: 'Kwartaalcijfers nakijken' }).getByText('Work', { exact: true }).waitFor({ timeout: 5000 });
+  await phone.page.locator('main li', { hasText: 'Oven uit' }).getByText('Personal', { exact: true }).waitFor({ timeout: 5000 });
+  await phone.page.getByRole('heading', { name: 'Today', exact: true }).waitFor({ timeout: 5000 });
+  if (await phone.page.locator('main li', { hasText: 'Ketchup' }).count()) throw new Error('a grocery is listed on Home');
 
   step('laptop: sees what the phone captured');
   const laptop = await device('laptop');
@@ -221,7 +228,7 @@ try {
   await gone(phone.page, 'Oven uit');
 
   step('smart sorting: one capture becomes three sorted items, and the toast follows');
-  await phone.tab('Today');
+  await phone.tab('Home');
   await phone.capture('sorteer melk, brood en maandag tandarts bellen');
   // While the model works, the toast names no list and the item is not in any list tab yet.
   await phone.page.getByText('Sorting… · Tap to fix').waitFor({ timeout: 5000 });

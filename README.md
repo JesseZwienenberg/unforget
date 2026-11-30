@@ -99,7 +99,9 @@ The app stores the token on the device and removes it from the address bar.
 - Share text or a link from any Android app to Unforget to capture it.
 - The dot in the top right shows sync status; tap it for Sync now, notifications and Export.
 - Tap anywhere on empty space to bring up the keyboard.
-- Swipe sideways, or tap the tabs above the box, to move between Today, Work, Personal and
+- The app opens on **Home**: overdue and due-today items pinned on top, then everything you
+  captured in the last 7 days (except groceries), newest first, with its list on each row.
+- Swipe sideways, or tap the tabs above the box, to move between Home, Work, Personal and
   Groceries.
 - Tap the circle to mark something done; tap the text to change it. Ticked-off items stay in
   the archive (tap the dot → **Open archive**).

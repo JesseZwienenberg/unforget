@@ -75,7 +75,7 @@ try {
   const expectTab = async (name, after) => {
     if ((await title()) !== name) throw new Error(`after ${after}: expected tab ${name}, got ${await title()}`);
   };
-  await expectTab('Today', 'opening');
+  await expectTab('Home', 'opening');
   await swipe(-150, 10);
   await expectTab('Work', 'a swipe left');
   await swipe(-150, -10);
@@ -85,7 +85,7 @@ try {
   await swipe(150, 0);
   await swipe(150, 0);
   await swipe(150, 0);
-  await expectTab('Today', 'swiping right past the first tab');
+  await expectTab('Home', 'swiping right past the first tab');
 
   // Every button and field has a name a screen reader can say, on the main screen and in each sheet.
   const unnamed = () =>
