@@ -10,8 +10,12 @@ export { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
 
 const open = (i: Item): boolean => i.status === 'open' && i.deletedAt === null;
 
+/** Starred items before the rest; otherwise no opinion. */
+export const starredFirst = (a: Item, b: Item): number => Number(Boolean(b.starred)) - Number(Boolean(a.starred));
+
+/** A Work or Personal tab: starred first, then timed items (soonest first), then the rest, newest first. */
 export function listItems(items: Item[], list: ListId): Item[] {
-  return items.filter((i) => open(i) && i.list === list).sort(byTimeThenNewest);
+  return items.filter((i) => open(i) && i.list === list).sort((a, b) => starredFirst(a, b) || byTimeThenNewest(a, b));
 }
 
 /** How many local days, today included, the Home feed goes back. */
@@ -24,18 +28,23 @@ export interface HomeDay {
 }
 
 export interface HomeView extends TodayView {
+  /** Open starred items of every list, groceries too, that are not already overdue or due today. */
+  starred: Item[];
   days: HomeDay[];
 }
 
 /**
- * Home: what needs attention (overdue, due today) pinned on top, then every open item
- * captured in the last HOME_DAYS local days, newest day first. Groceries stay on their own
- * tab, and a pinned item is not listed twice. Within a day the newest capture comes first,
- * but the items one capture was split into keep their written order.
+ * Home: what needs attention (overdue, due today) pinned on top, then starred items (until
+ * they are ticked off, however old), then every open item captured in the last HOME_DAYS
+ * local days, newest day first. Groceries stay on their own tab unless starred, and an item
+ * is never listed twice. Within a day the newest capture comes first, but the items one
+ * capture was split into keep their written order.
  */
 export function homeView(items: Item[], now: Date, timeZone: string): HomeView {
   const pinned = todayView(items, now, timeZone);
-  const skip = new Set([...pinned.overdue, ...pinned.today].map((i) => i.id));
+  const timed = new Set([...pinned.overdue, ...pinned.today].map((i) => i.id));
+  const starred = items.filter((i) => open(i) && i.starred && !timed.has(i.id)).sort(byTimeThenNewest);
+  const skip = new Set([...timed, ...starred.map((i) => i.id)]);
   const today = localDate(now, timeZone);
   const first = addDays(today, -(HOME_DAYS - 1));
   const recent = items.filter((i) => open(i) && i.list !== 'groceries' && !skip.has(i.id));
@@ -59,7 +68,7 @@ export function homeView(items: Item[], now: Date, timeZone: string): HomeView {
   const days = [...byDay.entries()]
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([day, list]) => ({ day, items: list.sort((a, b) => start(b).localeCompare(start(a)) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)) }));
-  return { ...pinned, days };
+  return { ...pinned, starred, days };
 }
 
 export interface TopicGroup {
@@ -69,17 +78,19 @@ export interface TopicGroup {
 }
 
 /**
- * Open thoughts grouped by topic. The topic with the newest thought comes first and
- * thoughts without a topic come last; within a topic the oldest thought is first, so
- * it reads as a list of things to bring up.
+ * Open thoughts grouped by topic. Topics holding a starred thought come first; then the
+ * topic with the newest thought, and thoughts without a topic last. Within a topic the
+ * starred thoughts come first, then the oldest, so it reads as a list of things to bring up.
+ * Starred thoughts stay inside their topic, so "Talked about" only ticks off what it shows.
  */
 export function thoughtsView(items: Item[]): TopicGroup[] {
-  const groups = new Map<string, TopicGroup & { latest: string }>();
+  const groups = new Map<string, TopicGroup & { latest: string; starred: boolean }>();
   for (const item of items) {
     if (!open(item) || item.list !== 'thoughts') continue;
     const key = topicKey(item.topic);
-    const group = groups.get(key) ?? { topic: null, items: [], latest: '' };
+    const group = groups.get(key) ?? { topic: null, items: [], latest: '', starred: false };
     group.items.push(item);
+    if (item.starred) group.starred = true;
     if (item.createdAt >= group.latest) {
       group.latest = item.createdAt;
       group.topic = item.topic?.trim() || null;
@@ -87,8 +98,11 @@ export function thoughtsView(items: Item[]): TopicGroup[] {
     groups.set(key, group);
   }
   return [...groups.values()]
-    .sort((a, b) => Number(a.topic === null) - Number(b.topic === null) || b.latest.localeCompare(a.latest))
-    .map(({ topic, items: list }) => ({ topic, items: list.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)) }));
+    .sort((a, b) => Number(b.starred) - Number(a.starred) || Number(a.topic === null) - Number(b.topic === null) || b.latest.localeCompare(a.latest))
+    .map(({ topic, items: list }) => ({
+      topic,
+      items: list.sort((a, b) => starredFirst(a, b) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)),
+    }));
 }
 
 export function isOverdue(item: Item, now: Date, timeZone: string): boolean {
@@ -104,13 +118,19 @@ export interface GrocerySection {
 
 export const RECENT_GROCERIES = 20;
 
-/** Open groceries grouped by section in the configured order, plus recently ticked ones. */
-export function groceryView(items: Item[], settings: Settings): { sections: GrocerySection[]; recent: Item[] } {
+const byCreated = (a: Item, b: Item) => a.createdAt.localeCompare(b.createdAt);
+
+/**
+ * Open groceries: starred ones on top, the rest grouped by section in the configured order
+ * (a starred line is not repeated in its section), plus recently ticked ones.
+ */
+export function groceryView(items: Item[], settings: Settings): { starred: Item[]; sections: GrocerySection[]; recent: Item[] } {
   const groceries = items.filter((i) => i.list === 'groceries' && i.deletedAt === null);
   const order = settings.grocerySections;
   const fallback = order.includes('Other') ? 'Other' : (order[order.length - 1] ?? 'Other');
+  const starred = groceries.filter((i) => open(i) && i.starred).sort(byCreated);
   const bySection = new Map<string, Item[]>();
-  for (const item of groceries.filter(open)) {
+  for (const item of groceries.filter((i) => open(i) && !i.starred)) {
     const wanted = item.grocery?.section;
     const name = wanted && order.includes(wanted) ? wanted : fallback;
     bySection.set(name, [...(bySection.get(name) ?? []), item]);
@@ -118,7 +138,7 @@ export function groceryView(items: Item[], settings: Settings): { sections: Groc
   const names = [...order, ...[...bySection.keys()].filter((n) => !order.includes(n))];
   const sections = names
     .filter((name) => bySection.has(name))
-    .map((name) => ({ name, items: bySection.get(name)!.sort((a, b) => a.createdAt.localeCompare(b.createdAt)) }));
+    .map((name) => ({ name, items: bySection.get(name)!.sort(byCreated) }));
 
   // Ticked items, most recent first, without ones that are already back on the list.
   const openNames = new Set(groceries.filter(open).map(groceryKey));
@@ -131,7 +151,7 @@ export function groceryView(items: Item[], settings: Settings): { sections: Groc
     recent.push(item);
     if (recent.length === RECENT_GROCERIES) break;
   }
-  return { sections, recent };
+  return { starred, sections, recent };
 }
 
 /**

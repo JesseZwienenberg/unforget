@@ -404,6 +404,27 @@ try {
   const stored = (await server({ since: 0 })).items.find((i) => i.title === longText);
   if (stored?.shortTitle !== 'Lissabon-plan') throw new Error(`the server did not keep the typed title: ${JSON.stringify(stored?.shortTitle)}`);
 
+  step('stars: a starred item goes to the top of its tab and onto Home, and reaches the server and the laptop');
+  await phone.tab('Personal');
+  await phone.capture('p paspoort verlengen');
+  await phone.page.getByText('Saved → Personal · Paspoort verlengen').waitFor({ timeout: 5000 });
+  const starButton = phone.page.getByRole('button', { name: 'Star: Paspoort verlengen' });
+  if ((await starButton.getAttribute('aria-pressed')) !== 'false') throw new Error('a new item is starred');
+  if ((await phone.page.locator('main li .title').first().textContent()) === 'Paspoort verlengen') throw new Error('test needs other items above it first');
+  await starButton.click();
+  await phone.page.locator('main li.starred', { hasText: 'Paspoort verlengen' }).waitFor({ timeout: 5000 });
+  if ((await starButton.getAttribute('aria-pressed')) !== 'true') throw new Error('the star button does not say it is on');
+  if ((await phone.page.locator('main li .title').first().textContent()) !== 'Paspoort verlengen') throw new Error('a starred item is not on top of its tab');
+  await phone.tab('Home');
+  await phone.page.getByRole('heading', { name: 'Starred', exact: true }).waitFor({ timeout: 5000 });
+  if ((await phone.page.locator('main li', { hasText: 'Paspoort verlengen' }).count()) !== 1) throw new Error('a starred item is not listed exactly once on Home');
+  await phone.synced();
+  if ((await server({ since: 0 })).items.find((i) => i.title === 'Paspoort verlengen')?.starred !== true) throw new Error('the server did not keep the star');
+  await laptop.page.reload();
+  await laptop.synced();
+  await laptop.tab('Personal');
+  await laptop.page.locator('main li.starred', { hasText: 'Paspoort verlengen' }).waitFor({ timeout: 5000 });
+
   step('self-cleaning: with fading at 0 days, clean-up archives undated Personal items; restore brings one back');
   await phone.openSettings();
   await phone.settings.getByLabel('Personal, no date').fill('0');
@@ -414,6 +435,7 @@ try {
   await phone.archive.getByText(/^Archived \d+ items?\.$/).waitFor({ timeout: 15000 });
   await phone.archive.locator('.archive button', { hasText: 'Fiets naar de maker' }).getByText(/^Personal · faded /).waitFor({ timeout: 5000 });
   if (await phone.archive.locator('.archive').getByText('Kantoor bellen').count()) throw new Error('a Work item was archived by the Personal rule');
+  if (await phone.archive.locator('.archive').getByText('Paspoort verlengen').count()) throw new Error('a starred item faded');
   await phone.archive.locator('.archive button', { hasText: 'Fiets naar de maker' }).click();
   await phone.page.getByText('Restored → Personal · Fiets naar de maker').waitFor({ timeout: 5000 });
 
@@ -448,7 +470,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 17) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 18) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 

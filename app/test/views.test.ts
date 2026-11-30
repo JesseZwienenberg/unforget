@@ -63,6 +63,18 @@ describe('listItems', () => {
     ];
     expect(titles(listItems(items, 'work'))).toEqual(['Reminder', 'Deadline', 'New', 'Old']);
   });
+  it('puts starred items on top, in the same order among themselves', () => {
+    const items = [
+      item('w old', {}, 1),
+      item('w new', {}, 5),
+      item('w old star', { starred: true }, 2),
+      item('w new star', { starred: true }, 4),
+      item('w reminder', { remindAt: '2026-11-27T08:00:00.000Z' }, 3),
+      item('w unstarred', { starred: false }, 6),
+      item('w ticked star', { starred: true, status: 'done' }, 7),
+    ];
+    expect(titles(listItems(items, 'work'))).toEqual(['New star', 'Old star', 'Reminder', 'Unstarred', 'New', 'Old']);
+  });
 });
 
 describe('groceryView', () => {
@@ -75,6 +87,11 @@ describe('groceryView', () => {
     expect(titles(view.sections[3]!.items)).toEqual(['Thing', 'Odd']);
   });
 
+  it('puts starred lines on top, not again in their section', () => {
+    const view = groceryView([g('melk', 'Dairy & eggs', {}, 1), g('kaas', 'Dairy & eggs', { starred: true }, 2), g('cadeau', null, { starred: true }, 0), g('brood', 'Bread & bakery', { starred: true, status: 'done' })], DEFAULT_SETTINGS);
+    expect(titles(view.starred)).toEqual(['Cadeau', 'Kaas']);
+    expect(view.sections.map((s) => [s.name, titles(s.items)])).toEqual([['Dairy & eggs', ['Melk']]]);
+  });
   it('lists ticked items under Recent, latest first, once each, unless back on the list', () => {
     const view = groceryView(
       [
@@ -204,7 +221,24 @@ describe('homeView', () => {
     ]);
   });
   it('is empty when nothing is due or new', () => {
-    expect(homeView([items[5]!], NOW, TZ)).toEqual({ overdue: [], today: [], days: [] });
+    expect(homeView([items[5]!], NOW, TZ)).toEqual({ overdue: [], today: [], starred: [], days: [] });
+  });
+  it('lists starred items of every list, however old, below what is due; each item only once', () => {
+    const withStars = [
+      ...items,
+      at('2026-10-01T10:00:00.000Z', 'p old star', { starred: true }),
+      at('2026-11-26T08:00:00.000Z', 'p new star', { starred: true }),
+      at('2026-11-26T10:00:00.000Z', 'g starred milk', { starred: true }),
+      at('2026-11-26T10:00:00.000Z', 'p starred and due today', { starred: true, dueAt: '2026-11-26' }),
+      at('2026-11-26T10:00:00.000Z', 'p starred later', { starred: true, remindAt: '2026-11-28T08:00:00.000Z' }),
+      at('2026-11-26T10:00:00.000Z', 'p starred and ticked', { starred: true, status: 'done' }),
+    ];
+    const v = homeView(withStars, NOW, TZ);
+    expect(titles(v.today)).toEqual(['Reminder today', 'Starred and due today']);
+    expect(titles(v.starred)).toEqual(['Starred later', 'Starred milk', 'New star', 'Old star']);
+    const listed = [...v.overdue, ...v.today, ...v.starred, ...v.days.flatMap((d) => d.items)].map((i) => i.id);
+    expect(new Set(listed).size).toBe(listed.length);
+    expect(v.days[0]!.items.map((i) => i.title)).not.toContain('New star');
   });
 });
 
@@ -225,6 +259,14 @@ describe('thoughtsView', () => {
       ['annika', ['Eerste voor annika', 'Tweede voor annika']],
       ['Padel', ['Grip kopen']],
       [null, ['Zonder onderwerp']],
+    ]);
+  });
+  it('puts topics with a starred thought on top (no topic still last among them), and starred thoughts first inside', () => {
+    const starred = [...items, t('Padel', 4, 'nieuwe racket', { starred: true }), t(null, 10, 'los idee', { starred: true })];
+    expect(thoughtsView(starred).map((g) => [g.topic, titles(g.items)])).toEqual([
+      ['Padel', ['Nieuwe racket', 'Grip kopen']],
+      [null, ['Los idee', 'Zonder onderwerp']],
+      ['annika', ['Eerste voor annika', 'Tweede voor annika']],
     ]);
   });
   it('is empty without open thoughts', () => {

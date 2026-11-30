@@ -242,6 +242,18 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - It syncs like the topic: an app version from before stars leaves the field out, and the server then keeps the star it has (decided inside the same upsert). The server sends `starred: true` only on starred items, so unstarred items keep the shape older app versions know; `false` from a device clears it.
 - A star set on a provisional item before the sorter answered carries over to every item the capture becomes, and to an existing grocery line it is merged into: the sorter must not silently drop it. The sorter never stars anything by itself.
 
+## After v1: stars in the app (Jesse, 30 Nov)
+
+- Every row has a star button at its right end (outline = not starred, filled = starred); one tap stars or unstars it, no toast: tapping again is the undo. Starred rows get a soft yellow background (`--star-bg`, light and dark; text on it keeps AA contrast). Not in the edit sheet or the thought popup.
+- Work and Personal: starred items first, in the tab's usual order among themselves, without a heading (the colour marks them). Groceries: a "Starred" group above the store sections, and the line is not repeated in its own section.
+- Thoughts: a starred thought stays inside its topic, first within it, and topics holding a starred thought move to the top (no topic still last among them). A separate block would let "Talked about" tick off thoughts shown elsewhere.
+- Home: a "Starred" section below Overdue and Due today, above the days, with the list on each row. It includes starred groceries and items of any age, until they are ticked off. An item is listed once: overdue or due today wins over Starred, and Starred wins over its day.
+- A starred item never fades (`fadesAt` returns null), so it is also never "fading soon" in the digest. Starring and unstarring count as touching the item: the fading clock restarts, so an old item that is unstarred doesn't vanish the same night.
+- Starring is not a fix: a provisional item stays provisional, so the sorter still sorts it and the server carries the star over.
+- Ticking off keeps the flag: Undo, Recent (groceries) and restoring from the archive bring the item back starred.
+- Frontend grew by about 0.4 KB gzipped (about 77 KB of the 80 KB budget).
+- If `git push` from the workspace is refused by the proxy, attaching the repo to the session with push access fixes it; commits then go up with plain `git push` instead of the connector.
+
 ## Later
 
 Nothing yet.

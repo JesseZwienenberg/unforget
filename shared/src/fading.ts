@@ -6,6 +6,7 @@
 //  - An undated Personal, Work or Thoughts item fades `personalDays` / `workDays` /
 //    `thoughtsDays` after it was last touched.
 //  - Groceries fade only if `groceriesDays` is set (off by default).
+//  - A starred item never fades: it stays until it is ticked off or unstarred.
 //  - Touching an item (snooze, edit, re-add) restarts its clock.
 import type { Settings } from './settings';
 import { addDays, dueDate } from './time';
@@ -27,7 +28,7 @@ export function itemTime(item: Item, timeZone: string): Date | null {
 
 /** When this item will be archived if nobody touches it; null = never (as things stand). */
 export function fadesAt(item: Item, settings: Settings): Date | null {
-  if (item.status !== 'open' || item.deletedAt) return null;
+  if (item.status !== 'open' || item.deletedAt || item.starred) return null;
   const { fading, timeZone } = settings;
   const touched = Date.parse(item.touchedAt);
 
