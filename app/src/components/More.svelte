@@ -101,8 +101,20 @@
   </section>
 
   <section>
+    <h3>Archive</h3>
+    <p class="muted">Everything you ticked off or that faded. Tap one to bring it back.</p>
+    <button
+      type="button"
+      onclick={() => {
+        app.moreOpen = false;
+        app.archiveOpen = true;
+      }}>Open archive</button
+    >
+  </section>
+
+  <section>
     <h3>Settings</h3>
-    <p class="muted">Times, digest, fading, prefixes, grocery sections, sorting, archive and export.</p>
+    <p class="muted">Times, digest, fading, prefixes, grocery sections, sorting and export.</p>
     <button
       type="button"
       onclick={() => {

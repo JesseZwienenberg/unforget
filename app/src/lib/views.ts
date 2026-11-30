@@ -75,3 +75,28 @@ export function groceryLabel(item: Item): string {
   const q = item.grocery?.quantity;
   return q && q !== 1 ? `${name} × ${q}` : name;
 }
+
+export const ARCHIVE_LIMIT = 100;
+
+export interface ArchiveEntry {
+  item: Item;
+  /** Ticked off by hand, or faded by the nightly clean-up. */
+  kind: 'done' | 'faded';
+}
+
+/**
+ * The archive: faded items plus ticked-off ones, latest first. Ticked groceries are
+ * left out: they already have their own Recent row, and every shop would flood it.
+ * `items` is what the app holds in memory (open and done); it wins over `archived`,
+ * so an item that was just restored never shows twice.
+ */
+export function archiveView(archived: Item[], items: Item[], limit = ARCHIVE_LIMIT): ArchiveEntry[] {
+  const inMemory = new Set(items.map((i) => i.id));
+  const done: ArchiveEntry[] = items
+    .filter((i) => i.status === 'done' && i.deletedAt === null && i.list !== 'groceries')
+    .map((item) => ({ item, kind: 'done' }));
+  const faded: ArchiveEntry[] = archived
+    .filter((i) => i.status === 'archived' && i.deletedAt === null && !inMemory.has(i.id))
+    .map((item) => ({ item, kind: 'faded' }));
+  return [...done, ...faded].sort((a, b) => b.item.updatedAt.localeCompare(a.item.updatedAt)).slice(0, limit);
+}

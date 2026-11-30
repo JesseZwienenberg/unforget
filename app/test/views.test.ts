@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '$shared/capture';
 import { DEFAULT_SETTINGS } from '$shared/settings';
 import type { Item } from '$shared/types';
-import { groceryAfterEdit, groceryLabel, groceryView, isOverdue, listItems, todayView } from '../src/lib/views';
+import { archiveView, groceryAfterEdit, groceryLabel, groceryView, isOverdue, listItems, todayView } from '../src/lib/views';
 
 const TZ = 'Europe/Amsterdam';
 const NOW = new Date('2026-11-26T13:00:00.000Z'); // Thu 26 Nov 14:00 local
@@ -105,5 +105,33 @@ describe('groceryView', () => {
   it('labels quantities', () => {
     expect(groceryLabel(g('melk', 'Dairy & eggs'))).toBe('Melk');
     expect(groceryLabel(item('g melk', { grocery: { canonicalName: 'milk', displayName: 'melk', quantity: 2, section: 'Dairy & eggs' } }))).toBe('Melk × 2');
+  });
+});
+
+describe('archiveView', () => {
+  const at = (minute: number) => new Date(Date.UTC(2026, 10, 26, 12, minute)).toISOString();
+  const doneWork = item('w report sent', { status: 'done', updatedAt: at(30) });
+  const donePersonal = item('p called mum', { status: 'done', updatedAt: at(10) });
+  const doneGrocery = item('g milk', { status: 'done', updatedAt: at(40) });
+  const open = item('p still to do', { updatedAt: at(50) });
+  const deletedDone = item('p removed', { status: 'done', deletedAt: at(45), updatedAt: at(45) });
+  const faded = item('p old idea', { status: 'archived', updatedAt: at(20) });
+  const restored = item('p back again', { status: 'archived', updatedAt: at(35) });
+  const memory = [doneWork, donePersonal, doneGrocery, open, deletedDone, { ...restored, status: 'open' as const }];
+  const view = archiveView([faded, restored], memory);
+
+  it('lists ticked-off and faded items together, latest first', () => {
+    expect(view.map((e) => [e.item.title, e.kind])).toEqual([
+      ['Report sent', 'done'],
+      ['Old idea', 'faded'],
+      ['Called mum', 'done'],
+    ]);
+  });
+  it('leaves out ticked groceries, open items, deleted items and anything just restored', () => {
+    const shown = view.map((e) => e.item.title);
+    for (const title of ['Milk', 'Still to do', 'Removed', 'Back again']) expect(shown).not.toContain(title);
+  });
+  it('keeps only the latest ones', () => {
+    expect(archiveView([faded], memory, 2).map((e) => e.item.title)).toEqual(['Report sent', 'Old idea']);
   });
 });
