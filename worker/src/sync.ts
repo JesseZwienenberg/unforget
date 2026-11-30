@@ -33,7 +33,7 @@ const UPSERT_ITEMS = `
 INSERT INTO items (
   id, capture_id, list, title, remind_at, due_at, notified_at, status, touched_at,
   grocery_canonical, grocery_display, grocery_quantity, grocery_section,
-  unsorted, provisional, topic, short_title, created_at, updated_at, deleted_at, rev)
+  unsorted, provisional, topic, short_title, starred, created_at, updated_at, deleted_at, rev)
 SELECT
   json_extract(j.value, '$.id'),
   json_extract(j.value, '$.captureId'),
@@ -58,6 +58,10 @@ SELECT
   CASE WHEN json_type(j.value, '$.shortTitle') IS NULL
     THEN (SELECT i.short_title FROM items AS i WHERE i.id = json_extract(j.value, '$.id'))
     ELSE json_extract(j.value, '$.shortTitle') END,
+  -- The same for the star; a new item sent without one is not starred.
+  CASE WHEN json_type(j.value, '$.starred') IS NULL
+    THEN COALESCE((SELECT i.starred FROM items AS i WHERE i.id = json_extract(j.value, '$.id')), 0)
+    ELSE json_extract(j.value, '$.starred') END,
   json_extract(j.value, '$.createdAt'),
   json_extract(j.value, '$.updatedAt'),
   json_extract(j.value, '$.deletedAt'),
@@ -86,6 +90,7 @@ ON CONFLICT (id) DO UPDATE SET
   provisional = excluded.provisional,
   topic = excluded.topic,
   short_title = excluded.short_title,
+  starred = excluded.starred,
   updated_at = excluded.updated_at,
   deleted_at = excluded.deleted_at,
   rev = excluded.rev
@@ -127,6 +132,7 @@ interface ItemRow {
   topic: string | null;
   headline?: string | null;
   short_title?: string | null;
+  starred?: number;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -177,6 +183,8 @@ export function itemFromRow(r: ItemRow): Item {
     ...(r.topic === null || r.topic === undefined ? {} : { topic: r.topic }),
     ...(r.headline === null || r.headline === undefined ? {} : { headline: r.headline }),
     ...(r.short_title === null || r.short_title === undefined ? {} : { shortTitle: r.short_title }),
+    // Sent only when starred, so unstarred items keep the shape older app versions know.
+    ...(r.starred === 1 ? { starred: true } : {}),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     deletedAt: r.deleted_at,

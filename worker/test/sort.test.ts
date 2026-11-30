@@ -329,6 +329,46 @@ describe('grocery de-duplication', () => {
   });
 });
 
+describe('a star set before sorting', () => {
+  const star = (id: string) => db.raw.prepare('UPDATE items SET starred = 1 WHERE id = ?').run(id);
+
+  it('carries over to every item the capture became', async () => {
+    const { capture, item } = await captureText('melk en bel de tandarts');
+    star(item.id);
+    answer = () => out(groc('milk', 'melk'), { title: 'bel de tandarts' });
+    expect(await sortCapture(deps(), capture.id, 1000)).toBe('sorted');
+    expect((await live()).map((i) => [i.title, i.starred]).sort()).toEqual([
+      ['Bel de tandarts', true],
+      ['Melk', true],
+    ]);
+  });
+
+  it('moves to the grocery line it was merged into', async () => {
+    const first = await captureText('g melk');
+    answer = () => out(groc('milk', 'melk'));
+    await sortCapture(deps(), first.capture.id, 1000);
+
+    const second = await captureText('milk', 5);
+    star(second.item.id);
+    answer = () => out(groc('milk', 'milk'));
+    await sortCapture(deps(6), second.capture.id, 1000);
+    expect(await live()).toEqual([expect.objectContaining({ id: first.item.id, starred: true })]);
+  });
+
+  it('is not invented: an unstarred capture stays unstarred, and a merge keeps an existing star', async () => {
+    const first = await captureText('g melk');
+    answer = () => out(groc('milk', 'melk'));
+    await sortCapture(deps(), first.capture.id, 1000);
+    expect('starred' in (await live())[0]!).toBe(false);
+
+    star(first.item.id);
+    const second = await captureText('milk', 5);
+    answer = () => out(groc('milk', 'milk'));
+    await sortCapture(deps(6), second.capture.id, 1000);
+    expect((await live())[0]).toMatchObject({ starred: true, grocery: { quantity: 2 } });
+  });
+});
+
 describe('never overwrite the user', () => {
   it('skips a capture whose item was fixed by hand', async () => {
     const { capture, item } = await captureText('iets');

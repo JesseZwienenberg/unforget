@@ -106,6 +106,14 @@ describe('parseSyncRequest', () => {
     expect(parsed.ok && parsed.value.captures[0]!.sortStatus).toBe('pending');
   });
 
+  it('accepts a star, and keeps "no star sent" apart from "not starred"', () => {
+    const base = good().items[0]!;
+    const parsed = parseSyncRequest({ items: [{ ...base, starred: true }, { ...base, starred: false }, base] }, now);
+    expect(parsed.ok && parsed.value.items.map((i) => ('starred' in i ? i.starred : 'absent'))).toEqual([true, false, 'absent']);
+    expect(parseSyncRequest({ items: [{ ...base, starred: 'yes' }] }, now).ok).toBe(false);
+    expect(parseSyncRequest({ items: [{ ...base, starred: null }] }, now).ok).toBe(false);
+  });
+
   it('accepts thoughts with a topic, tidies the topic, and keeps "no topic sent" apart from "no topic"', () => {
     const thought = { ...good().items[0]!, list: 'thoughts', topic: '  Annika \n ' };
     const parsed = parseSyncRequest({ items: [thought, { ...thought, topic: '   ' }, { ...thought, topic: null }] }, now);

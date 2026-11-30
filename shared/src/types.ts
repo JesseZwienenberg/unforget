@@ -69,6 +69,12 @@ export interface Item {
    * server then keeps the one it has.
    */
   shortTitle?: string | null;
+  /**
+   * Starred by Jesse: shown on top of its tab and on Home until it is ticked off, and it
+   * never fades. Absent means not starred; an app version from before stars leaves the
+   * field out, and the server then keeps the star it has.
+   */
+  starred?: boolean;
   /** Made on the device by the quick parser; the LLM result may still replace it. */
   provisional: boolean;
   createdAt: string;

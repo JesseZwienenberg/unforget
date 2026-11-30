@@ -52,6 +52,7 @@ interface ItemRow {
   touched_at: string;
   created_at: string;
   updated_at: string;
+  starred: number;
 }
 
 interface OpenGrocery {
@@ -183,8 +184,8 @@ const UPSERT_ITEM = `
 INSERT INTO items (
   id, capture_id, list, title, remind_at, due_at, notified_at, status, touched_at,
   grocery_canonical, grocery_display, grocery_quantity, grocery_section,
-  unsorted, provisional, created_at, updated_at, deleted_at, rev, topic)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, 'open', ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13, ?14, NULL, ${REV} - ?15, ?16)
+  unsorted, provisional, created_at, updated_at, deleted_at, rev, topic, starred)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, 'open', ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13, ?14, NULL, ${REV} - ?15, ?16, ?17)
 ON CONFLICT (id) DO UPDATE SET
   headline = CASE WHEN excluded.title IS items.title THEN items.headline ELSE NULL END,
   headline_tries = CASE WHEN excluded.title IS items.title THEN items.headline_tries ELSE 0 END,
@@ -267,14 +268,16 @@ async function apply(deps: SortDeps, capture: CaptureRow, provisional: ItemRow, 
           isProvisional ? after(provisional.updated_at, now) : now.toISOString(),
           k++,
           item.list === 'thoughts' ? (item.topic ?? null) : null,
+          // A star set on the provisional item carries over to everything it became.
+          provisional.starred,
         ),
     );
   }
   for (const [id, bump] of bumps) {
     statements.push(
       db
-        .prepare(`UPDATE items SET grocery_quantity = ?2, touched_at = ?3, updated_at = ?4, rev = ${REV} - ?5 WHERE id = ?1`)
-        .bind(id, bump.quantity, now.toISOString(), bump.updatedAt, k++),
+        .prepare(`UPDATE items SET grocery_quantity = ?2, touched_at = ?3, updated_at = ?4, rev = ${REV} - ?5, starred = max(starred, ?6) WHERE id = ?1`)
+        .bind(id, bump.quantity, now.toISOString(), bump.updatedAt, k++, provisional.starred),
     );
   }
   if (!usedProvisional) {
@@ -298,7 +301,7 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   if (!capture) return 'busy';
 
   const { results: items } = await db
-    .prepare('SELECT id, status, provisional, remind_at, touched_at, created_at, updated_at FROM items WHERE capture_id = ?1 AND deleted_at IS NULL')
+    .prepare('SELECT id, status, provisional, remind_at, touched_at, created_at, updated_at, starred FROM items WHERE capture_id = ?1 AND deleted_at IS NULL')
     .bind(captureId)
     .all<ItemRow>();
   const provisional = items.find((i) => i.provisional === 1 && i.status === 'open');
