@@ -68,8 +68,9 @@ summary.
 Nothing lives forever untouched. Every night at 03:00 local time the Worker archives items
 whose time is up: undated Personal items after 14 days, undated Work items after 30, and
 overdue items 7 days after their time. Groceries stay until ticked off. Archived is never
-deleted: the settings screen lists the archive, and a tap restores an item with a fresh
-clock. Snoozing, editing or re-adding an item also restarts its clock.
+deleted: the archive (tap the dot in the top right → **Open archive**) lists faded and
+ticked-off items, and a tap restores one with a fresh clock. Snoozing, editing or re-adding
+an item also restarts its clock.
 
 At the digest time (default 08:00) one notification lists today's reminders and deadlines,
 overdue items and anything that fades within two days. It is skipped when there is nothing
@@ -100,7 +101,8 @@ The app stores the token on the device and removes it from the address bar.
 - Tap anywhere on empty space to bring up the keyboard.
 - Swipe sideways, or tap the tabs above the box, to move between Today, Work, Personal and
   Groceries.
-- Tap the circle to mark something done; tap the text to change it.
+- Tap the circle to mark something done; tap the text to change it. Ticked-off items stay in
+  the archive (tap the dot → **Open archive**).
 
 ## Rotating the token
 
@@ -145,7 +147,7 @@ for the current launch.
 | "Sync problem" | Tap the dot: the message under **Sync** says what the server answered. |
 | A reminder did not arrive | Tap the dot → **Send a test notification**, then follow [docs/PHONE.md](docs/PHONE.md). |
 | An item is under the wrong list | Tap it and fix it; a manual fix is never overwritten. Tell Claude the text so it joins the eval set. |
-| An item vanished after two weeks | It faded. Settings → **Archive** → tap it to restore. |
+| An item vanished | It faded or was ticked off. Tap the dot → **Open archive** → tap it to restore. |
 | The Deploy run is red | Open it in the Actions tab and give Claude the red line. |
 | A new version does not show | Close the app and open it again (twice after a deploy). |
 

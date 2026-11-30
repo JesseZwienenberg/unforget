@@ -151,6 +151,14 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 
 - Pull requests into `main` run the Deploy workflow's "Check and build" job (same steps as a push to `main`); the deploy jobs and the Pages upload are skipped for them: a PR is only merged on green, and a PR must never deploy.
 - A pull request's run is cancelled by its next push (concurrency group per PR); deploys keep their own queue and are never cancelled.
+- In this environment the workspace has no push credentials, so commits go through the GitHub connector (`push_files`); every pushed branch is fetched back and diffed against the workspace before the PR is opened.
+
+## After v1: archive (Jesse's feedback, 30 Nov)
+
+- The archive has its own sheet, opened from the More sheet ("Open archive"), instead of a section at the bottom of the settings screen: it was three taps deep, and ticked-off items seemed to be gone.
+- The archive lists ticked-off items as well as faded ones, latest first (by `updatedAt`), at most 100. Ticked groceries are left out: the Groceries tab's Recent row already shows them, and every shop would flood the archive. Restore reopens either kind with a fresh fading clock.
+- Ticked-off items come from memory (the app already keeps open and done items loaded); faded ones are read from IndexedDB when the sheet opens: no new index and no Dexie schema change.
+- "Clean up now" moved with the archive: it is what fills it.
 
 ## Later
 
