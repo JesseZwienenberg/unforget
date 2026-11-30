@@ -2,7 +2,7 @@
   import { dueDate, formatDay, formatWhen, localDate } from '$shared/time';
   import { LIST_NAMES, type Item } from '$shared/types';
   import { app } from '../lib/app.svelte';
-  import { groceryLabel } from '../lib/views';
+  import { itemLabel } from '../lib/views';
 
   let { item, showList = false }: { item: Item; showList?: boolean } = $props();
 
@@ -11,14 +11,14 @@
   const due = $derived(item.dueAt ? dueDate(item.dueAt, app.timeZone) : null);
   const dueLate = $derived(Boolean(due && due < today));
   const warning = $derived(app.notScheduled(item));
-  const label = $derived(item.list === 'groceries' ? groceryLabel(item) : item.title);
+  const label = $derived(itemLabel(item));
 </script>
 
 <li>
   <button type="button" class="check" aria-label="Mark done: {label}" onclick={() => app.setDone(item.id, true)}>
     <span aria-hidden="true"></span>
   </button>
-  <button type="button" class="body" onclick={() => app.edit(item.id)}>
+  <button type="button" class="body" onclick={() => app.open(item)}>
     <span class="title">{label}</span>
     {#if warning}<span class="warning">⚠ {warning}</span>{/if}
     {#if item.remindAt || due || showList || item.unsorted}
