@@ -229,6 +229,13 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - Changing a thought's text on the device drops its short title on the device at once (the server clears its copy too and makes a new one), so a stale title never shows. When a local edit wins over the server copy, the server's title is kept as long as the text is the same, like `notifiedAt`.
 - Frontend is about 77 KB gzipped (budget 80); the popup is loaded the first time it opens.
 
+## After v1: a short title typed by hand (Jesse, 30 Nov)
+
+- The edit sheet of a thought has a "Short title" field. It shows the title the row shows now (yours, or the one Unforget made). Typing a different title makes it yours: it is stored as its own field (`shortTitle`, migration 0008), next to the model's `headline`, so the two never fight over one value.
+- Your title wins everywhere (row, popup, archive), also on a short thought, and while it is set the model is not asked for one. Emptying the field hands the title back to Unforget; leaving Unforget's title as it was keeps it Unforget's, so it is still remade when the text changes. Your title stays when you change the text.
+- It syncs like the topic: last write wins, and an app version from before it that leaves the field out keeps the server's value (decided inside the same upsert). Tidied like a topic (whitespace collapsed, at most 60 characters).
+- The two health tests now read the expected schema label from the newest migration, so a new migration no longer needs test edits.
+
 ## Later
 
 Nothing yet.

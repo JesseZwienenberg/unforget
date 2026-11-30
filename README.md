@@ -106,6 +106,7 @@ The app stores the token on the device and removes it from the address bar.
   and files it under the right topic; "Annika bellen" stays a Personal to-do. Thoughts are
   kept word for word. **Talked about** ticks off all of a topic's thoughts at once.
 - A long thought shows a short title. Tap a thought to read it in full; tap it again to edit.
+  Type your own short title there if you like; Unforget then never replaces it.
 - "in 10 min", "over een kwartier", "in an hour", "over 2 uur" set a reminder time at once;
   "morgen om 9", "vanavond", "voor vrijdag" and the like are understood a second later.
 - Several things in one line ("melk, brood en bel de tandarts") become separate items.

@@ -9,7 +9,7 @@ import worker from '../src/index';
 import { saveSubscription, type PushResult, type Sender } from '../src/push';
 import { deliverDueReminders } from '../src/reminders';
 import { sync } from '../src/sync';
-import { createTestD1, type TestD1 } from './d1';
+import { createTestD1, latestSchema, type TestD1 } from './d1';
 
 let n = 0;
 const newId = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
@@ -271,7 +271,7 @@ describe('HTTP', () => {
 
   it('health says whether push is configured', async () => {
     const on = await worker.fetch(new Request('https://w.example/health'), env());
-    expect(await on.json()).toMatchObject({ pushConfigured: true, schema: 'headlines1' });
+    expect(await on.json()).toMatchObject({ pushConfigured: true, schema: latestSchema() });
     const off = await worker.fetch(new Request('https://w.example/health'), env({ VAPID_PRIVATE_KEY: undefined }));
     expect(await off.json()).toMatchObject({ pushConfigured: false });
   });

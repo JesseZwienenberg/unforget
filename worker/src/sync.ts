@@ -33,7 +33,7 @@ const UPSERT_ITEMS = `
 INSERT INTO items (
   id, capture_id, list, title, remind_at, due_at, notified_at, status, touched_at,
   grocery_canonical, grocery_display, grocery_quantity, grocery_section,
-  unsorted, provisional, topic, created_at, updated_at, deleted_at, rev)
+  unsorted, provisional, topic, short_title, created_at, updated_at, deleted_at, rev)
 SELECT
   json_extract(j.value, '$.id'),
   json_extract(j.value, '$.captureId'),
@@ -54,6 +54,10 @@ SELECT
   CASE WHEN json_type(j.value, '$.topic') IS NULL
     THEN (SELECT i.topic FROM items AS i WHERE i.id = json_extract(j.value, '$.id'))
     ELSE json_extract(j.value, '$.topic') END,
+  -- The same for a short title typed by hand (app versions from before it send none).
+  CASE WHEN json_type(j.value, '$.shortTitle') IS NULL
+    THEN (SELECT i.short_title FROM items AS i WHERE i.id = json_extract(j.value, '$.id'))
+    ELSE json_extract(j.value, '$.shortTitle') END,
   json_extract(j.value, '$.createdAt'),
   json_extract(j.value, '$.updatedAt'),
   json_extract(j.value, '$.deletedAt'),
@@ -81,6 +85,7 @@ ON CONFLICT (id) DO UPDATE SET
   unsorted = excluded.unsorted,
   provisional = excluded.provisional,
   topic = excluded.topic,
+  short_title = excluded.short_title,
   updated_at = excluded.updated_at,
   deleted_at = excluded.deleted_at,
   rev = excluded.rev
@@ -121,6 +126,7 @@ interface ItemRow {
   provisional: number;
   topic: string | null;
   headline?: string | null;
+  short_title?: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -170,6 +176,7 @@ export function itemFromRow(r: ItemRow): Item {
     // Only thoughts have one; other items keep the shape older app versions know.
     ...(r.topic === null || r.topic === undefined ? {} : { topic: r.topic }),
     ...(r.headline === null || r.headline === undefined ? {} : { headline: r.headline }),
+    ...(r.short_title === null || r.short_title === undefined ? {} : { shortTitle: r.short_title }),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     deletedAt: r.deleted_at,

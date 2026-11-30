@@ -39,10 +39,11 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 - PR #7: the keyboard no longer opens by itself (Jesse's request: Home is worth reading first).
 - PR #8: short titles for long thoughts, server part. Title eval 13 of 13.
 - PR #9: short titles for long thoughts, app part: titles on the rows, the popup, tap again to edit. Waiting for Jesse's phone test.
+- PR #10: a "Short title" field in a thought's edit sheet; a title typed there is never replaced by the AI. Waiting for Jesse's phone test.
 
 Short titles for long thoughts (Jesse said "go" on 30 Nov, and chose that thoughts filed on the device get a title too, so their text goes to Anthropic):
 1. **Server**: a thought over 10 words gets a 2–6 word title from Haiku, stored next to the text; cleared and remade when the text changes. Done in PR #8.
-2. **App**: rows show the title (or the first words and "…" until it arrives); tapping a thought opens a popup with the title, topic, date and full text; tapping the popup opens the edit sheet. Done in PR #9. Left out: typing a title yourself.
+2. **App**: rows show the title (or the first words and "…" until it arrives); tapping a thought opens a popup with the title, topic, date and full text; tapping the popup opens the edit sheet. Done in PR #9. Typing a title yourself: added in PR #10.
 
 Jesse said "go" on 30 Nov. The plan, four PRs in this order (all done):
 1. **Home instead of Today**: due-today and overdue pinned on top (only when there are any), then open items from the last 7 days, all lists except Groceries, grouped by day, newest first, with the list shown on each row. Tab count badge and digest tap stay (the digest opens Home).

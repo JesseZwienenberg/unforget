@@ -5,7 +5,7 @@ import type { Capture, Item, SyncRequest, SyncResponse } from '../../shared/src/
 import type { Env } from '../src/env';
 import worker from '../src/index';
 import { sync } from '../src/sync';
-import { createTestD1, type TestD1 } from './d1';
+import { createTestD1, latestSchema, type TestD1 } from './d1';
 
 let n = 0;
 const newId = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
@@ -224,6 +224,6 @@ describe('POST /v1/sync', () => {
 
   it('health reports the current schema', async () => {
     const res = await worker.fetch(new Request('https://w.example/health'), env());
-    expect(await res.json()).toMatchObject({ ok: true, schema: 'headlines1' });
+    expect(await res.json()).toMatchObject({ ok: true, schema: latestSchema() });
   });
 });

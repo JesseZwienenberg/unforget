@@ -441,7 +441,7 @@ class App {
   }
 
   /** Saves a manual fix. A hand-edited item is no longer provisional: the sorter must not overwrite it. */
-  async saveEdit(id: string, patch: Pick<Item, 'title' | 'list' | 'remindAt' | 'dueAt'> & Pick<Partial<Item>, 'topic'>): Promise<void> {
+  async saveEdit(id: string, patch: Pick<Item, 'title' | 'list' | 'remindAt' | 'dueAt'> & Pick<Partial<Item>, 'topic' | 'shortTitle'>): Promise<void> {
     const old = this.items.find((i) => i.id === id);
     if (!old) return;
     const title = capitalizeFirst(patch.title);

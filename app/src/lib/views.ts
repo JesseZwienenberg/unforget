@@ -149,13 +149,20 @@ export function groceryKey(item: Item): string {
 }
 
 /**
- * What a row shows. A long thought shows its short title (or its first words until
- * the title arrives); the popup shows the full text. Groceries show their quantity.
+ * What a row shows. A thought with a short title typed by hand shows that; a long one
+ * shows the model's short title (or its first words until the title arrives). The popup
+ * shows the full text. Groceries show their quantity.
  */
 export function itemLabel(item: Item): string {
   if (item.list === 'groceries') return groceryLabel(item);
+  if (item.list === 'thoughts' && item.shortTitle) return item.shortTitle;
   if (item.list === 'thoughts' && needsHeadline(item.title)) return item.headline ?? firstWords(item.title);
   return item.title;
+}
+
+/** The heading of a thought's popup: the title typed by hand, else the model's for a long thought. */
+export function thoughtHeading(item: Item): string | null {
+  return item.shortTitle || (needsHeadline(item.title) ? (item.headline ?? null) : null);
 }
 
 /** What a grocery line shows. The title is the truth: it is what an edit changes. */
