@@ -1,7 +1,8 @@
 name: Eval sorting
 
-# Runs the eval set (evals/cases.ts) against the real Anthropic API and reports
-# mismatches in the run summary. Costs well under a cent. Never runs on its own:
+# Runs the eval sets (sorting: evals/cases.ts; short titles: evals/titles.ts) against
+# the real Anthropic API and reports mismatches in the run summary. Costs well under
+# a cent. Never runs on its own:
 # - by hand (Actions → Eval sorting → Run workflow), or
 # - by putting the label "eval" on a pull request; the report then also lands as a
 #   comment on that pull request. Pull requests from forks get no secrets, so they
@@ -39,9 +40,11 @@ jobs:
           name: eval-results
           path: evals/out/
           if-no-files-found: ignore
-      - name: Post the report on the pull request
-        if: always() && github.event_name == 'pull_request' && hashFiles('evals/out/report.md') != ''
+      - name: Post the reports on the pull request
+        if: always() && github.event_name == 'pull_request' && hashFiles('evals/out/*.md') != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
-        run: gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file evals/out/report.md
+        run: |
+          cat evals/out/*.md > comment.md
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md

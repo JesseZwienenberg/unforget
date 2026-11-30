@@ -62,6 +62,10 @@ FROM json_each(?1) AS j WHERE true
 ON CONFLICT (id) DO UPDATE SET
   capture_id = excluded.capture_id,
   list = excluded.list,
+  -- headline is the server's. A new text makes it stale: clear it, so a new one is made.
+  headline = CASE WHEN excluded.title IS items.title THEN items.headline ELSE NULL END,
+  headline_tries = CASE WHEN excluded.title IS items.title THEN items.headline_tries ELSE 0 END,
+  headline_next_at = CASE WHEN excluded.title IS items.title THEN items.headline_next_at ELSE NULL END,
   title = excluded.title,
   -- notified_at is the server's. It survives edits, and is cleared only when the
   -- reminder time itself changes (snooze), which re-arms the reminder.
@@ -116,6 +120,7 @@ interface ItemRow {
   unsorted: number;
   provisional: number;
   topic: string | null;
+  headline?: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -164,6 +169,7 @@ export function itemFromRow(r: ItemRow): Item {
     provisional: r.provisional === 1,
     // Only thoughts have one; other items keep the shape older app versions know.
     ...(r.topic === null || r.topic === undefined ? {} : { topic: r.topic }),
+    ...(r.headline === null || r.headline === undefined ? {} : { headline: r.headline }),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     deletedAt: r.deleted_at,
