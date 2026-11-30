@@ -61,9 +61,15 @@ happens inside the sync request when it is fast enough (3.5 seconds); otherwise 
 provisional item stays and the cron retries. A prefix (`w `, `p `, `g `, `t `) always wins, and an
 item you fixed by hand is never overwritten.
 
-To tune the prompt (`worker/src/sort/prompt.ts`): run the **Eval sorting** workflow from the
-Actions tab, or put the label `eval` on a pull request. It runs `evals/cases.ts` against the
-real API and lists mismatches in the run summary (and, for a pull request, in a comment on it).
+A thought longer than about one line (more than 10 words) also gets a short title of a few
+words from the same model, in its own language; the full text is never changed. Titles are
+made inside the sync request when there is time, otherwise by the cron, and a new text gets a
+new title. Like sorting, this only happens while "Sort captures automatically" is on.
+
+To tune the prompts (`worker/src/sort/prompt.ts`, `worker/src/headline/prompt.ts`): run the
+**Eval sorting** workflow from the Actions tab, or put the label `eval` on a pull request. It
+runs `evals/cases.ts` and `evals/titles.ts` against the real API and lists the results in the
+run summary (and, for a pull request, in a comment on it).
 
 ## Self-cleaning and the morning digest
 
