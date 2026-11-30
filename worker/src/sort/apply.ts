@@ -186,6 +186,9 @@ INSERT INTO items (
   unsorted, provisional, created_at, updated_at, deleted_at, rev, topic)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, 'open', ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13, ?14, NULL, ${REV} - ?15, ?16)
 ON CONFLICT (id) DO UPDATE SET
+  headline = CASE WHEN excluded.title IS items.title THEN items.headline ELSE NULL END,
+  headline_tries = CASE WHEN excluded.title IS items.title THEN items.headline_tries ELSE 0 END,
+  headline_next_at = CASE WHEN excluded.title IS items.title THEN items.headline_next_at ELSE NULL END,
   list = excluded.list, title = excluded.title, topic = excluded.topic,
   notified_at = CASE WHEN excluded.remind_at IS items.remind_at THEN items.notified_at ELSE NULL END,
   remind_at = excluded.remind_at, due_at = excluded.due_at,
