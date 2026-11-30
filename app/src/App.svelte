@@ -211,6 +211,15 @@
   {/if}
 </Sheet>
 
+<Sheet open={app.viewing !== null} title="Thought" onclose={() => (app.viewingId = null)}>
+  {#if app.viewing}
+    {@const item = app.viewing}
+    {#await import('./components/ThoughtView.svelte') then { default: ThoughtView }}
+      {#key item.id}<ThoughtView {item} />{/key}
+    {/await}
+  {/if}
+</Sheet>
+
 <Sheet open={app.snoozing !== null} title="Snooze" onclose={() => (app.snoozingId = null)}>
   {#if app.snoozing}
     {@const item = app.snoozing}
