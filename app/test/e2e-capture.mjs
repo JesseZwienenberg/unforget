@@ -299,7 +299,7 @@ try {
   await phone.openSettings();
   await phone.settings.getByLabel('Work', { exact: true }).fill('p');
   await phone.settings.getByRole('button', { name: 'Save settings' }).click();
-  await phone.settings.getByText('The three prefixes must be different.').waitFor({ timeout: 5000 });
+  await phone.settings.getByText('The prefixes must all be different.').waitFor({ timeout: 5000 });
 
   step('settings: a changed prefix and grocery order work at once and reach the laptop');
   await phone.settings.getByLabel('Work', { exact: true }).fill('j');
@@ -317,6 +317,33 @@ try {
   await laptop.capture('j vanaf de laptop');
   await laptop.page.getByText('Saved → Work · Vanaf de laptop').waitFor({ timeout: 5000 });
   await laptop.synced();
+
+  step('thoughts: "t Annika: …" starts a topic, "Annika: …" then files straight into it, without the sorter');
+  const callsBefore = modelCalls.length;
+  await phone.capture('t Annika: vragen hoe haar presentatie ging');
+  await phone.page.getByText('Saved → Thoughts › Annika · Vragen hoe haar presentatie ging').waitFor({ timeout: 5000 });
+  await phone.capture('annika: samen naar de film?');
+  await phone.page.getByText('Saved → Thoughts › Annika · Samen naar de film?').waitFor({ timeout: 5000 });
+  await phone.capture('Tandarts: bel morgen'); // a new name before a colon is left to the sorter
+  await phone.page.getByText('Sorting… · Tap to fix').waitFor({ timeout: 5000 });
+  await phone.synced();
+  await phone.tab('Thoughts');
+  await phone.page.getByRole('heading', { name: 'Annika', exact: true }).waitFor({ timeout: 5000 });
+  const thoughtRows = await phone.page.locator('main li .title').allInnerTexts();
+  if (thoughtRows.join('|') !== 'Vragen hoe haar presentatie ging|Samen naar de film?') throw new Error(`thoughts tab shows: ${thoughtRows}`);
+  if (modelCalls.slice(callsBefore).some((c) => /presentatie|film/.test(c.capture))) throw new Error('a thought was sent to the sorter');
+
+  step('thoughts: the laptop sees the topic; "Talked about" ticks the topic off, Undo brings it back');
+  await laptop.page.reload();
+  await laptop.synced();
+  await laptop.tab('Thoughts');
+  await laptop.page.getByRole('heading', { name: 'Annika', exact: true }).waitFor({ timeout: 5000 });
+  await phone.page.getByRole('button', { name: 'Talked about Annika' }).click();
+  await phone.page.getByText('Talked about Annika · 2 thoughts').waitFor({ timeout: 5000 });
+  await phone.page.getByRole('heading', { name: 'Annika', exact: true }).waitFor({ state: 'detached', timeout: 5000 });
+  await phone.page.getByRole('button', { name: 'Undo' }).click();
+  await phone.page.getByRole('heading', { name: 'Annika', exact: true }).waitFor({ timeout: 5000 });
+  await phone.synced();
 
   step('self-cleaning: with fading at 0 days, clean-up archives undated Personal items; restore brings one back');
   await phone.openSettings();
@@ -362,7 +389,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 12) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 15) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 
