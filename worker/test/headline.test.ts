@@ -7,6 +7,7 @@ import type { Item, SyncResponse } from '../../shared/src/types';
 import type { Env } from '../src/env';
 import { MAX_HEADLINE_TRIES, titlePending, type HeadlineDeps, type Titler } from '../src/headline/apply';
 import { parseHeadlineOutput } from '../src/headline/output';
+import { noteLanguage } from '../src/headline/language';
 import { buildHeadlineMessage, buildHeadlineRequest, HEADLINE_TOOL_NAME, type HeadlineInput } from '../src/headline/prompt';
 import worker, { runCron } from '../src/index';
 import { InvalidOutput } from '../src/sort/output';
@@ -37,6 +38,16 @@ describe('reading the title from the model', () => {
     const request = buildHeadlineRequest(input);
     expect(request).toMatchObject({ model: 'claude-haiku-5-5', tool_choice: { type: 'tool', name: HEADLINE_TOOL_NAME } });
     expect(request).not.toHaveProperty('temperature');
+  });
+
+  it('tells the model the language of the note, so an English note keeps an English title', () => {
+    expect(noteLanguage(LONG)).toBe('Dutch');
+    expect(noteLanguage('maybe I should start running again in the mornings before work, it really helped with my sleep')).toBe('English');
+    expect(noteLanguage('ask her what she thought of the book I lent her, especially the ending')).toBe('English');
+    expect(noteLanguage('tegen Sanne zeggen dat the client was happy met de demo')).toBe('Dutch');
+    expect(noteLanguage('Lissabon Lisbon 2027')).toBeNull();
+    expect(buildHeadlineMessage({ text: 'ask her what she thought of the book I lent her', topic: 'Annika' })).toContain('Write the title in English.');
+    expect(buildHeadlineMessage({ text: LONG, topic: 'Annika' })).toContain('Write the title in Dutch.');
   });
 });
 
