@@ -1,4 +1,5 @@
 // Pure functions that decide what each screen shows. Tested without a browser.
+import { firstWords, needsHeadline } from '$shared/headline';
 import type { Settings } from '$shared/settings';
 import { addDays, dueDate, localDate } from '$shared/time';
 import { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
@@ -145,6 +146,16 @@ export function groceryAfterEdit(old: Item, title: string, list: ListId): Item['
 
 export function groceryKey(item: Item): string {
   return (item.grocery?.canonicalName ?? item.title).trim().toLowerCase();
+}
+
+/**
+ * What a row shows. A long thought shows its short title (or its first words until
+ * the title arrives); the popup shows the full text. Groceries show their quantity.
+ */
+export function itemLabel(item: Item): string {
+  if (item.list === 'groceries') return groceryLabel(item);
+  if (item.list === 'thoughts' && needsHeadline(item.title)) return item.headline ?? firstWords(item.title);
+  return item.title;
 }
 
 /** What a grocery line shows. The title is the truth: it is what an edit changes. */
