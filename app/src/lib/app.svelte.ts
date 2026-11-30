@@ -54,6 +54,8 @@ class App {
 
   toast = $state<Toast | null>(null);
   editingId = $state<string | null>(null);
+  /** The thought whose full text is open in the popup; tapping it there opens the edit sheet. */
+  viewingId = $state<string | null>(null);
   moreOpen = $state(false);
   settingsOpen = $state(false);
   archiveOpen = $state(false);
@@ -121,6 +123,10 @@ class App {
 
   get editing(): Item | null {
     return this.items.find((i) => i.id === this.editingId) ?? null;
+  }
+
+  get viewing(): Item | null {
+    return this.items.find((i) => i.id === this.viewingId && !i.deletedAt) ?? null;
   }
 
   /** Loads local data and wires up background work. Safe to call more than once. */
@@ -439,7 +445,9 @@ class App {
     const old = this.items.find((i) => i.id === id);
     if (!old) return;
     const title = capitalizeFirst(patch.title);
-    await this.change(id, { ...patch, title, grocery: groceryAfterEdit(old, title, patch.list), provisional: false, unsorted: false });
+    // A new text makes the short title stale; the server makes a new one.
+    const headline = title === old.title ? (old.headline ?? null) : null;
+    await this.change(id, { ...patch, title, headline, grocery: groceryAfterEdit(old, title, patch.list), provisional: false, unsorted: false });
     this.stopWaiting(id);
     this.editingId = null;
   }
@@ -453,7 +461,15 @@ class App {
 
   edit(id: string): void {
     this.dismissToast();
+    this.viewingId = null;
     this.editingId = id;
+  }
+
+  /** Tapping a row: a thought first opens in full, anything else goes straight to the edit sheet. */
+  open(item: Item): void {
+    if (item.list !== 'thoughts') return this.edit(item.id);
+    this.dismissToast();
+    this.viewingId = item.id;
   }
 
   // ---- toast -------------------------------------------------------------
