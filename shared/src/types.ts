@@ -63,6 +63,12 @@ export interface Item {
    * the server clears it when the title (the full text) changes. Absent when there is none.
    */
   headline?: string | null;
+  /**
+   * A short title Jesse typed himself (thoughts). It wins over `headline`, and while it is
+   * set the model makes none. Absent on items from app versions before it existed: the
+   * server then keeps the one it has.
+   */
+  shortTitle?: string | null;
   /** Made on the device by the quick parser; the LLM result may still replace it. */
   provisional: boolean;
   createdAt: string;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { MAX_HEADLINE_LENGTH } from '$shared/headline';
   import { dueDate, fromInputValue, toInputValue } from '$shared/time';
   import { cleanTopic, knownTopics } from '$shared/topics';
   import { LIST_NAMES, LISTS, type Item, type ListId } from '$shared/types';
@@ -16,9 +17,23 @@
   let due = $state(item.dueAt ? dueDate(item.dueAt, app.timeZone) : '');
   // svelte-ignore state_referenced_locally
   let topic = $state(item.topic ?? '');
+  // Shows the title the row shows now: your own, or the one Unforget made.
+  // svelte-ignore state_referenced_locally
+  let shortTitle = $state(item.shortTitle ?? item.headline ?? '');
   // svelte-ignore state_referenced_locally
   const original = { remind, due };
   const topics = knownTopics(app.items);
+
+  /**
+   * A title typed here is yours and is never replaced. Leaving Unforget's own title as
+   * it was keeps it Unforget's (it is remade when the text changes); emptying the field
+   * hands it back to Unforget.
+   */
+  function ownTitle(): string | null {
+    const typed = shortTitle.replace(/\s+/g, ' ').trim().slice(0, MAX_HEADLINE_LENGTH).trim();
+    if (!typed) return null;
+    return !item.shortTitle && typed === item.headline ? null : typed;
+  }
 
   function save(event: SubmitEvent) {
     event.preventDefault();
@@ -28,8 +43,8 @@
       // Untouched fields keep their exact stored value.
       remindAt: remind === original.remind ? item.remindAt : remind ? fromInputValue(remind, app.timeZone) : null,
       dueAt: due === original.due ? item.dueAt : due || null,
-      // Only a thought's topic is edited here; other items keep whatever they had.
-      ...(list === 'thoughts' ? { topic: cleanTopic(topic) } : {}),
+      // Only a thought's topic and short title are edited here; other items keep whatever they had.
+      ...(list === 'thoughts' ? { topic: cleanTopic(topic), shortTitle: ownTitle() } : {}),
     });
   }
 </script>
@@ -57,6 +72,11 @@
   </fieldset>
 
   {#if list === 'thoughts'}
+    <label class="field">
+      <span>Short title</span>
+      <input type="text" bind:value={shortTitle} maxlength={MAX_HEADLINE_LENGTH} placeholder="A few words; empty = Unforget makes one" autocomplete="off" enterkeyhint="done" />
+    </label>
+
     <label class="field">
       <span>Topic</span>
       <input type="text" bind:value={topic} list="edit-topics" placeholder="Annika, Padel, …" autocomplete="off" enterkeyhint="done" />
