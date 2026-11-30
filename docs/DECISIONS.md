@@ -218,7 +218,8 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - Each thought is claimed before the call (2-minute lease), so the sync request and the cron never title it twice. A failed attempt waits 1, 5, 30, 180, then 720 minutes; after 5 attempts it stays without a title until its text changes. The daily cap is shared with sorting; at the cap a thought waits an hour without using up an attempt.
 - Model titles are tidied (quotes, a final full stop, the first letter) and rejected when longer than 8 words or 60 characters.
 - Calls and tokens count in the spending overview like sorting calls.
-- A title eval set (`evals/titles.ts`, 12 notes in Dutch and English) runs in the same workflow as the sorting eval. A title must have 2 to 6 words and contain a key word of the note (so a translated title fails); the report lists every title, since a good title is partly taste.
+- A title eval set (`evals/titles.ts`, 13 notes in Dutch and English) runs in the same workflow as the sorting eval. A title must have 2 to 6 words and contain a key word of the note (so a translated title fails); the report lists every title, since a good title is partly taste.
+- The first eval run gave an English note a Dutch title ("Weer 's ochtends gaan hardlopen"). The prompt now says outright that the language comes from the note itself and that an English note always gets an English title, with an English example.
 
 ## Later
 
