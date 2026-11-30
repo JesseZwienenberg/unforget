@@ -192,6 +192,16 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - Settings: the Thoughts prefix joins the others (the prefix fields are now a 2-by-2 grid) and all prefixes must differ; a stored settings document without a Thoughts prefix gets `t`. "Thoughts, no date" joins the fading periods.
 - Frontend is about 76 KB gzipped (budget 80).
 
+## After v1: the sorter learns Thoughts (30 Nov)
+
+- The model may answer `thoughts` and gives each thought a topic. Its rule: something Jesse wants to say, ask or remember for a conversation is a thought; something he has to do himself is a to-do, even when it involves a person ("Annika bellen" is Personal). A name or subject before a colon ("Bram: …", "padel: …") makes a thought, unless the rest is clearly a task or a purchase ("Tandarts: bel morgen", "boodschappen: melk").
+- The known topics (on thoughts that are not deleted, most recently used first, at most 30) are sent with every capture, so the model reuses them; a topic it names is stored in the spelling already in use. So topic names (not the text of thoughts) now travel to the Anthropic API with every sorted capture; thoughts filed on the device still never do. Told Jesse.
+- A capture that becomes one thought keeps Jesse's words exactly, whatever title the model wrote; a leading "Name:" is dropped only when it is the topic the model chose. When a capture is split into several items, the model's titles are used.
+- The reminder the phone computed ("over 2 uur") is not forced onto a thought, as it is onto other single items; a time the model gives a thought is kept and still snapped to the phone's exact time.
+- A topic is kept only on a thought: when a prefix forces another list or the model is unsure (to Personal, marked unsorted), the topic is dropped.
+- The eval set gained 13 cases (thoughts in Dutch and English, a new topic, a mixed grocery-and-thought capture, to-dos about a person, and a "boodschappen:" list that must stay groceries). Every case is sorted with the known topics Annika and Padel.
+- The Eval workflow can also be started by putting the label `eval` on a pull request; it then posts its report as a comment on that pull request. This lets Claude run it without the Actions API (which its workspace cannot reach). The trigger only reacts to that label; pull requests from forks get no secrets.
+
 ## Later
 
 Nothing yet.
