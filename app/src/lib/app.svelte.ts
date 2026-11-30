@@ -6,7 +6,7 @@ import { capitalizeFirst } from '$shared/text';
 import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from '$shared/settings';
 import { resolveSnooze } from '$shared/snooze';
 import { formatWhen } from '$shared/time';
-import { LIST_NAMES, type CaptureSource, type Item, type ListId } from '$shared/types';
+import { LIST_NAMES, type CaptureSource, type Item, type VisibleList } from '$shared/types';
 import { downloadJson } from './export';
 import { cleanUrl, parseOpenItem, parseSetupLink, parseShare } from './launch';
 import { currentPushState, sendTest, subscribe, type PushState } from './push';
@@ -15,7 +15,7 @@ import type { Config, Storage } from './storage/types';
 import { OfflineError, runSync, UnauthorizedError } from './sync';
 import { groceryAfterEdit } from './views';
 
-export type Tab = 'home' | ListId;
+export type Tab = 'home' | VisibleList;
 export type SyncState = 'unconfigured' | 'idle' | 'syncing' | 'offline' | 'unauthorized' | 'error';
 
 export interface Toast {
