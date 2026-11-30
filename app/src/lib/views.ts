@@ -1,7 +1,7 @@
 // Pure functions that decide what each screen shows. Tested without a browser.
 import type { Settings } from '$shared/settings';
-import { dueDate, localDate } from '$shared/time';
-import { byTimeThenNewest } from '$shared/today';
+import { addDays, dueDate, localDate } from '$shared/time';
+import { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
 import type { Item, ListId } from '$shared/types';
 
 export { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
@@ -10,6 +10,54 @@ const open = (i: Item): boolean => i.status === 'open' && i.deletedAt === null;
 
 export function listItems(items: Item[], list: ListId): Item[] {
   return items.filter((i) => open(i) && i.list === list).sort(byTimeThenNewest);
+}
+
+/** How many local days, today included, the Home feed goes back. */
+export const HOME_DAYS = 7;
+
+export interface HomeDay {
+  /** Local date, YYYY-MM-DD. */
+  day: string;
+  items: Item[];
+}
+
+export interface HomeView extends TodayView {
+  days: HomeDay[];
+}
+
+/**
+ * Home: what needs attention (overdue, due today) pinned on top, then every open item
+ * captured in the last HOME_DAYS local days, newest day first. Groceries stay on their own
+ * tab, and a pinned item is not listed twice. Within a day the newest capture comes first,
+ * but the items one capture was split into keep their written order.
+ */
+export function homeView(items: Item[], now: Date, timeZone: string): HomeView {
+  const pinned = todayView(items, now, timeZone);
+  const skip = new Set([...pinned.overdue, ...pinned.today].map((i) => i.id));
+  const today = localDate(now, timeZone);
+  const first = addDays(today, -(HOME_DAYS - 1));
+  const recent = items.filter((i) => open(i) && i.list !== 'groceries' && !skip.has(i.id));
+
+  // A capture's items sort by when the capture started, then in the order they were written.
+  const captureStart = new Map<string, string>();
+  for (const i of recent) {
+    const key = i.captureId ?? i.id;
+    const seen = captureStart.get(key);
+    if (!seen || i.createdAt < seen) captureStart.set(key, i.createdAt);
+  }
+  const start = (i: Item) => captureStart.get(i.captureId ?? i.id)!;
+
+  const byDay = new Map<string, Item[]>();
+  for (const item of recent) {
+    const local = localDate(new Date(start(item)), timeZone);
+    const day = local > today ? today : local; // a phone clock that ran ahead still counts as today
+    if (day < first) continue;
+    byDay.set(day, [...(byDay.get(day) ?? []), item]);
+  }
+  const days = [...byDay.entries()]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([day, list]) => ({ day, items: list.sort((a, b) => start(b).localeCompare(start(a)) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)) }));
+  return { ...pinned, days };
 }
 
 export function isOverdue(item: Item, now: Date, timeZone: string): boolean {
