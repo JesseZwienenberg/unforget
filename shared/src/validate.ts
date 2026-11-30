@@ -1,4 +1,5 @@
 // Checks everything a client sends before it gets near the database.
+import { MAX_HEADLINE_LENGTH } from './headline';
 import { withDefaults } from './settings';
 import { ALL_LISTS, MAX_SYNC_ROWS, MAX_TEXT_LENGTH, MAX_TOPIC_LENGTH } from './types';
 import type { Capture, Grocery, Item, SettingsDoc, SyncRequest } from './types';
@@ -69,6 +70,13 @@ function topic(v: unknown): string | null {
   return t ? t.slice(0, MAX_TOPIC_LENGTH) : null;
 }
 
+/** A short title typed by hand, tidied. Empty means none. */
+function shortTitle(v: unknown): string | null {
+  if (v === null) return null;
+  const t = str(v, 'item.shortTitle', MAX_HEADLINE_LENGTH * 2).replace(/\s+/g, ' ').trim();
+  return t ? t.slice(0, MAX_HEADLINE_LENGTH).trim() : null;
+}
+
 function item(v: unknown, now: Date): Item {
   const r = rec(v, 'item');
   return {
@@ -86,6 +94,7 @@ function item(v: unknown, now: Date): Item {
     provisional: bool(r.provisional, 'item.provisional'),
     // Left out when the device did not send it: the server then keeps the topic it has.
     ...(r.topic === undefined ? {} : { topic: topic(r.topic) }),
+    ...(r.shortTitle === undefined ? {} : { shortTitle: shortTitle(r.shortTitle) }),
     createdAt: iso(r.createdAt, 'item.createdAt'),
     updatedAt: clampFuture(iso(r.updatedAt, 'item.updatedAt'), now),
     deletedAt: isoOrNull(r.deletedAt, 'item.deletedAt'),

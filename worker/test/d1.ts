@@ -39,6 +39,15 @@ export interface TestD1 {
   raw: DatabaseSync;
 }
 
+/** The schema label the newest migration sets, as /health reports it. */
+export function latestSchema(): string {
+  const labels = readdirSync(MIGRATIONS)
+    .sort()
+    .map((file) => /UPDATE meta SET value = '([^']+)' WHERE key = 'schema'/.exec(readFileSync(join(MIGRATIONS, file), 'utf8'))?.[1])
+    .filter((label): label is string => Boolean(label));
+  return labels[labels.length - 1]!;
+}
+
 export function createTestD1(): TestD1 {
   const raw = new DatabaseSync(':memory:');
   for (const file of readdirSync(MIGRATIONS).sort()) {

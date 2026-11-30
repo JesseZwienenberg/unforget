@@ -392,8 +392,17 @@ try {
   await popup.waitFor({ state: 'hidden' });
   const fixThought = phone.page.getByRole('dialog', { name: 'Fix item' });
   if ((await fixThought.getByLabel('Thought', { exact: true }).inputValue()) !== longText) throw new Error('the edit sheet does not hold the full text');
-  await phone.page.keyboard.press('Escape');
+
+  step('thoughts: a short title typed in the edit sheet replaces the one Unforget made, and reaches the server');
+  const ownTitle = fixThought.getByLabel('Short title', { exact: true });
+  if ((await ownTitle.inputValue()) !== SHORT_TITLE) throw new Error('the short title field does not show the current title');
+  await ownTitle.fill('Lissabon-plan');
+  await fixThought.getByRole('button', { name: 'Save' }).click();
   await fixThought.waitFor({ state: 'hidden' });
+  await phone.page.locator('main li .title', { hasText: 'Lissabon-plan' }).waitFor({ timeout: 5000 });
+  await phone.synced();
+  const stored = (await server({ since: 0 })).items.find((i) => i.title === longText);
+  if (stored?.shortTitle !== 'Lissabon-plan') throw new Error(`the server did not keep the typed title: ${JSON.stringify(stored?.shortTitle)}`);
 
   step('self-cleaning: with fading at 0 days, clean-up archives undated Personal items; restore brings one back');
   await phone.openSettings();

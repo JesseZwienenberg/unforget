@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { needsHeadline } from '$shared/headline';
   import { formatDay, formatWhen, localDate, toWallTime } from '$shared/time';
   import type { Item } from '$shared/types';
   import { app } from '../lib/app.svelte';
+  import { thoughtHeading } from '../lib/views';
 
   let { item }: { item: Item } = $props();
 
-  // The short title only for a long thought; a short one is its own title.
-  const heading = $derived(needsHeadline(item.title) ? (item.headline ?? null) : null);
+  // The title typed by hand, or the model's for a long thought; a short one is its own title.
+  const heading = $derived(thoughtHeading(item));
   const written = $derived.by(() => {
     const w = toWallTime(new Date(item.createdAt), app.timeZone);
     const day = formatDay(localDate(new Date(item.createdAt), app.timeZone), localDate(app.now, app.timeZone));

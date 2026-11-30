@@ -42,14 +42,14 @@ interface Candidate {
 
 const plusMs = (date: Date, ms: number) => new Date(date.getTime() + ms).toISOString();
 
-/** Long thoughts without a headline that may be tried now, newest first. */
+/** Long thoughts without a headline (or one typed by hand) that may be tried now, newest first. */
 async function candidates(db: D1Database, now: Date, limit: number): Promise<Candidate[]> {
   // Counting spaces and line breaks in SQL keeps short thoughts out cheaply; the
   // exact word count is checked in code.
   const { results } = await db
     .prepare(
       `SELECT id, title, topic FROM items
-       WHERE list = 'thoughts' AND deleted_at IS NULL AND headline IS NULL AND headline_tries < ?1
+       WHERE list = 'thoughts' AND deleted_at IS NULL AND headline IS NULL AND short_title IS NULL AND headline_tries < ?1
          AND (headline_next_at IS NULL OR headline_next_at <= ?2)
          AND (length(title) - length(replace(title, ' ', ''))) + (length(title) - length(replace(title, char(10), ''))) >= ?3
        ORDER BY created_at DESC LIMIT ?4`,
