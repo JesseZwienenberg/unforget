@@ -3,17 +3,18 @@ import type { Env } from '../env';
 import { buildRequest, TOOL_NAME, type PromptInput } from './prompt';
 import { extractToolInput } from './output';
 
-export interface SorterAnswer {
+export interface ModelAnswer {
   /** The raw tool input, not yet validated. */
   output: unknown;
   /** Tokens the call used, as reported by the API. */
   tokens: Omit<TokenUsage, 'calls'>;
 }
+export type SorterAnswer = ModelAnswer;
 
 /** Sends one capture to the model. Throws on any failure. */
 export type Sorter = (input: PromptInput, timeoutMs: number) => Promise<SorterAnswer>;
 
-function tokens(response: unknown): SorterAnswer['tokens'] {
+function tokens(response: unknown): ModelAnswer['tokens'] {
   const u = ((response as { usage?: Record<string, unknown> })?.usage ?? {}) as Record<string, unknown>;
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
   return {
@@ -24,20 +25,23 @@ function tokens(response: unknown): SorterAnswer['tokens'] {
   };
 }
 
+/** One Messages API call with a forced tool; returns that tool's input. Throws on any failure. */
+export async function callModel(env: Env, request: Record<string, unknown>, toolName: string, timeoutMs: number, fetchFn: typeof fetch = fetch): Promise<ModelAnswer> {
+  const res = await fetchFn(`${env.ANTHROPIC_BASE_URL ?? 'https://api.anthropic.com'}/v1/messages`, {
+    method: 'POST',
+    headers: {
+      'x-api-key': env.ANTHROPIC_API_KEY ?? '',
+      'anthropic-version': '2023-06-01',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(request),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) throw new Error(`Anthropic API ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const body: unknown = await res.json();
+  return { output: extractToolInput(body, toolName), tokens: tokens(body) };
+}
+
 export function createSorter(env: Env, fetchFn: typeof fetch = fetch): Sorter {
-  return async (input, timeoutMs) => {
-    const res = await fetchFn(`${env.ANTHROPIC_BASE_URL ?? 'https://api.anthropic.com'}/v1/messages`, {
-      method: 'POST',
-      headers: {
-        'x-api-key': env.ANTHROPIC_API_KEY ?? '',
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify(buildRequest(input)),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) throw new Error(`Anthropic API ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    const body: unknown = await res.json();
-    return { output: extractToolInput(body, TOOL_NAME), tokens: tokens(body) };
-  };
+  return (input, timeoutMs) => callModel(env, buildRequest(input), TOOL_NAME, timeoutMs, fetchFn);
 }
