@@ -221,6 +221,14 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - A title eval set (`evals/titles.ts`, 13 notes in Dutch and English) runs in the same workflow as the sorting eval. A title must have 2 to 6 words and contain a key word of the note (so a translated title fails); the report lists every title, since a good title is partly taste.
 - The first eval runs gave English notes Dutch titles ("Weer 's ochtends gaan hardlopen", "Boek dat ik uitleende"), even after the prompt said not to. So the language is now decided by code, by counting common Dutch and English small words ("de", "het", "ik" against "the", "and", "I"), and told to the model in the user message ("Write the title in English."). When it can't tell, the model picks.
 
+## After v1: short titles for long thoughts, app (Jesse, 30 Nov)
+
+- A long thought's row shows its short title; until the title arrives it shows its first 8 words and "…". Short thoughts and the other lists show their text as before. The archive uses the same label.
+- Tapping a thought, on the Thoughts tab or on Home, first opens a popup with the topic, the short title, the full text, when it was written and its reminder if it has one. Tapping the popup opens the edit sheet. Every thought opens the popup, long or short, so thoughts always behave the same; other items still go straight to the edit sheet.
+- The popup is one big button, so a tap anywhere on it opens the edit sheet; the back gesture closes it.
+- Changing a thought's text on the device drops its short title on the device at once (the server clears its copy too and makes a new one), so a stale title never shows. When a local edit wins over the server copy, the server's title is kept as long as the text is the same, like `notifiedAt`.
+- Frontend is about 77 KB gzipped (budget 80); the popup is loaded the first time it opens.
+
 ## Later
 
 Nothing yet.

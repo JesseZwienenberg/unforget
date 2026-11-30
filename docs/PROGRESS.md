@@ -37,11 +37,12 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 - PR #5: Thoughts tab (step 3). Waiting for Jesse's phone test.
 - PR #6: the sorter learns Thoughts (step 4). Eval 51 of 51. Waiting for Jesse's phone test.
 - PR #7: the keyboard no longer opens by itself (Jesse's request: Home is worth reading first).
-- PR #8: short titles for long thoughts, server part (nothing visible yet). Step 1 of 2.
+- PR #8: short titles for long thoughts, server part. Title eval 13 of 13.
+- PR #9: short titles for long thoughts, app part: titles on the rows, the popup, tap again to edit. Waiting for Jesse's phone test.
 
 Short titles for long thoughts (Jesse said "go" on 30 Nov, and chose that thoughts filed on the device get a title too, so their text goes to Anthropic):
 1. **Server**: a thought over 10 words gets a 2–6 word title from Haiku, stored next to the text; cleared and remade when the text changes. Done in PR #8.
-2. **App**: rows show the title (or the first words and "…" until it arrives); tapping a thought opens a popup with the title, topic, date and full text; tapping the popup opens the edit sheet. Left out: typing a title yourself.
+2. **App**: rows show the title (or the first words and "…" until it arrives); tapping a thought opens a popup with the title, topic, date and full text; tapping the popup opens the edit sheet. Done in PR #9. Left out: typing a title yourself.
 
 Jesse said "go" on 30 Nov. The plan, four PRs in this order (all done):
 1. **Home instead of Today**: due-today and overdue pinned on top (only when there are any), then open items from the last 7 days, all lists except Groceries, grouped by day, newest first, with the list shown on each row. Tab count badge and digest tap stay (the digest opens Home).
@@ -53,7 +54,7 @@ Left out for now: the "seeing Annika" link (a reminder that mentions a topic als
 
 ## Exact next step
 
-1. Build step 2 of the short titles (the app part), then Jesse tests Home, the archive and Thoughts on his phone. Fix what he reports. Next candidate he agreed to in principle: the "seeing Annika" link (not started; ask first).
+1. Jesse tests Home, the archive, Thoughts and the short titles on his phone. Fix what he reports. Next candidate he agreed to in principle: the "seeing Annika" link (not started; ask first).
 2. Still open from M5: Jesse's report on a normal day of use (anything slow or awkward, the "Ready to type in … ms" number, and the M2 and M4 phone checks: a reminder with the phone locked, the overnight reminder, the digest, clean-up). Fix what he reports.
 3. v1 is then done. The spec's success test: two weeks later Jesse no longer texts himself on WhatsApp. v2 ideas are in SPEC.md section 8; do not start them without him asking.
 

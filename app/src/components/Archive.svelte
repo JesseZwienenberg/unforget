@@ -2,7 +2,7 @@
   import { formatWhen } from '$shared/time';
   import { LIST_NAMES } from '$shared/types';
   import { app } from '../lib/app.svelte';
-  import { archiveView } from '../lib/views';
+  import { archiveView, itemLabel } from '../lib/views';
 
   // The sheet only exists while it is open, so this reads the archive fresh each time.
   void app.loadArchived();
@@ -16,7 +16,7 @@
       {#each entries as { item, kind } (item.id)}
         <li>
           <button type="button" onclick={() => app.restore(item)}>
-            <span>{item.title}</span>
+            <span>{itemLabel(item)}</span>
             <small>{LIST_NAMES[item.list]} · {kind} {formatWhen(item.updatedAt, app.timeZone, app.now)} · Restore</small>
           </button>
         </li>

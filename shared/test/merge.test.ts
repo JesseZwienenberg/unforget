@@ -44,6 +44,14 @@ describe('mergeItem', () => {
     expect(merged.dirty).toBe(true);
   });
 
+  it('keeps a newer local edit but adopts the server headline, unless the text changed', () => {
+    const local = item({ list: 'thoughts', title: 'een lange gedachte', status: 'done', updatedAt: T2 });
+    const titled = { ...local, status: 'open' as const, updatedAt: T1, headline: 'Lange gedachte' };
+    expect(mergeItem(local, titled, true).item).toMatchObject({ status: 'done', headline: 'Lange gedachte' });
+    const edited = { ...local, title: 'een andere gedachte', headline: 'Lange gedachte' };
+    expect(mergeItem(edited, titled, true).item).toMatchObject({ title: 'een andere gedachte', headline: null });
+  });
+
   it('re-arms the reminder when the local edit changed the time (snooze)', () => {
     const local = item({ remindAt: '2026-11-26T15:00:00.000Z', updatedAt: T2 });
     const incoming = { ...local, remindAt: T1, updatedAt: T1, notifiedAt: T1 };

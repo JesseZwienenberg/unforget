@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '$shared/capture';
 import { DEFAULT_SETTINGS } from '$shared/settings';
 import type { Item } from '$shared/types';
-import { archiveView, groceryAfterEdit, groceryLabel, groceryView, homeView, isOverdue, listItems, thoughtsView, todayView } from '../src/lib/views';
+import { archiveView, groceryAfterEdit, groceryLabel, groceryView, homeView, isOverdue, itemLabel, listItems, thoughtsView, todayView } from '../src/lib/views';
 
 const TZ = 'Europe/Amsterdam';
 const NOW = new Date('2026-11-26T13:00:00.000Z'); // Thu 26 Nov 14:00 local
@@ -229,5 +229,20 @@ describe('thoughtsView', () => {
   });
   it('is empty without open thoughts', () => {
     expect(thoughtsView([item('p iets'), t('Padel', 1, 'klaar', { status: 'done' })])).toEqual([]);
+  });
+});
+
+describe('itemLabel', () => {
+  const LONG = 'vragen hoe de presentatie bij de klant is gegaan, ze was er vorige week heel zenuwachtig voor';
+
+  it('a long thought shows its short title, or its first words until the title arrives', () => {
+    expect(itemLabel(item(`t Annika: ${LONG}`, { headline: 'Presentatie bij de klant' }))).toBe('Presentatie bij de klant');
+    expect(itemLabel(item(`t Annika: ${LONG}`))).toBe('Vragen hoe de presentatie bij de klant is…');
+  });
+
+  it('a short thought, and anything that is not a thought, shows its text', () => {
+    expect(itemLabel(item('t Annika: samen naar de film?', { headline: 'Film' }))).toBe('Samen naar de film?');
+    expect(itemLabel(item(`p ${LONG}`, { headline: 'Presentatie bij de klant' }))).toBe(item(`p ${LONG}`).title);
+    expect(itemLabel(item('g melk', { grocery: { canonicalName: 'milk', displayName: 'Melk', quantity: 2, section: 'Dairy & eggs' } }))).toBe('Melk × 2');
   });
 });

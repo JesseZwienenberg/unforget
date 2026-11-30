@@ -39,8 +39,10 @@ if (migrate.status !== 0) {
   console.error(migrate.stdout, migrate.stderr);
   process.exit(1);
 }
-// A stand-in for the Anthropic API. It answers only captures that start with "sorteer",
-// so the rest of this test keeps exercising the provisional (model unavailable) path.
+// A stand-in for the Anthropic API. It sorts only captures that start with "sorteer",
+// so the rest of this test keeps exercising the provisional (model unavailable) path,
+// and it gives every long thought the same short title.
+const SHORT_TITLE = 'Weekend in Lissabon';
 const modelCalls = [];
 const model = createServer((req, res) => {
   let body = '';
@@ -49,7 +51,13 @@ const model = createServer((req, res) => {
     const request = JSON.parse(body);
     const capture = /<capture>\n([\s\S]*)\n<\/capture>/.exec(request.messages[0].content)?.[1] ?? '';
     const topics = /^Known topics: (.*)$/m.exec(request.messages[0].content)?.[1];
-    modelCalls.push({ capture, topics, key: req.headers['x-api-key'], model: request.model });
+    const tool = request.tool_choice?.name;
+    modelCalls.push({ capture, topics, tool, key: req.headers['x-api-key'], model: request.model });
+    const usage = { input_tokens: 2000, output_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
+    if (tool === 'title_note') {
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't2', name: tool, input: { title: SHORT_TITLE } }], usage }));
+      return;
+    }
     if (!capture.startsWith('sorteer')) {
       res.writeHead(529).end('overloaded');
       return;
@@ -59,7 +67,6 @@ const model = createServer((req, res) => {
     const items = capture.startsWith('sorteer en vraag')
       ? [item('vraag naar weekend', { list: 'thoughts', topic: 'ANNIKA' })]
       : [grocery('melk', 'milk', 'Dairy & eggs'), grocery('brood', 'bread', 'Bread & bakery'), item('tandarts bellen', { remindAt: '2030-01-07T07:45:00+01:00' })];
-    const usage = { input_tokens: 2000, output_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't1', name: 'file_items', input: { items } }], usage }));
   });
 }).listen(8788);
@@ -370,6 +377,24 @@ try {
   const thoughtCall = modelCalls.find((c) => c.capture.startsWith('sorteer en vraag'));
   if (!thoughtCall?.topics?.split(' | ').includes('Annika')) throw new Error(`the sorter was not told the known topics: ${thoughtCall?.topics}`);
 
+  step('thoughts: a long thought shows a short title; a tap opens it in full, a second tap opens the edit sheet');
+  const longText = 'Vragen of ze zin heeft om in het voorjaar een weekend naar Lissabon te gaan, misschien rond haar verjaardag';
+  await phone.capture(`t Annika: ${longText}`);
+  const titledRow = phone.page.locator('main li', { hasText: SHORT_TITLE });
+  await titledRow.waitFor({ timeout: 10000 });
+  if (await phone.page.locator('main li .title', { hasText: 'voorjaar' }).count()) throw new Error('the row shows the full text of a long thought');
+  if (!modelCalls.some((c) => c.tool === 'title_note')) throw new Error('no title was asked for');
+  await titledRow.locator('button.body').click();
+  const popup = phone.page.getByRole('dialog', { name: 'Thought' });
+  await popup.getByText(longText, { exact: true }).waitFor({ timeout: 5000 });
+  await popup.getByText(SHORT_TITLE, { exact: true }).waitFor({ timeout: 5000 });
+  await popup.getByText(longText, { exact: true }).click();
+  await popup.waitFor({ state: 'hidden' });
+  const fixThought = phone.page.getByRole('dialog', { name: 'Fix item' });
+  if ((await fixThought.getByLabel('Thought', { exact: true }).inputValue()) !== longText) throw new Error('the edit sheet does not hold the full text');
+  await phone.page.keyboard.press('Escape');
+  await fixThought.waitFor({ state: 'hidden' });
+
   step('self-cleaning: with fading at 0 days, clean-up archives undated Personal items; restore brings one back');
   await phone.openSettings();
   await phone.settings.getByLabel('Personal, no date').fill('0');
@@ -414,7 +439,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 16) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 17) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 
