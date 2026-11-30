@@ -48,14 +48,17 @@ const model = createServer((req, res) => {
   req.on('end', () => {
     const request = JSON.parse(body);
     const capture = /<capture>\n([\s\S]*)\n<\/capture>/.exec(request.messages[0].content)?.[1] ?? '';
-    modelCalls.push({ capture, key: req.headers['x-api-key'], model: request.model });
+    const topics = /^Known topics: (.*)$/m.exec(request.messages[0].content)?.[1];
+    modelCalls.push({ capture, topics, key: req.headers['x-api-key'], model: request.model });
     if (!capture.startsWith('sorteer')) {
       res.writeHead(529).end('overloaded');
       return;
     }
     const item = (title, extra) => ({ title, list: 'personal', remindAt: null, dueAt: null, grocery: null, confidence: 0.95, ...extra });
     const grocery = (name, canonicalName, section) => item(name, { list: 'groceries', grocery: { canonicalName, displayName: name, quantity: null, section } });
-    const items = [grocery('melk', 'milk', 'Dairy & eggs'), grocery('brood', 'bread', 'Bread & bakery'), item('tandarts bellen', { remindAt: '2030-01-07T07:45:00+01:00' })];
+    const items = capture.startsWith('sorteer en vraag')
+      ? [item('vraag naar weekend', { list: 'thoughts', topic: 'ANNIKA' })]
+      : [grocery('melk', 'milk', 'Dairy & eggs'), grocery('brood', 'bread', 'Bread & bakery'), item('tandarts bellen', { remindAt: '2030-01-07T07:45:00+01:00' })];
     const usage = { input_tokens: 2000, output_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't1', name: 'file_items', input: { items } }], usage }));
   });
@@ -345,6 +348,14 @@ try {
   await phone.page.getByRole('heading', { name: 'Annika', exact: true }).waitFor({ timeout: 5000 });
   await phone.synced();
 
+  step('thoughts: the sorter files a thought under the known topic, in its spelling and word for word');
+  await phone.capture('sorteer en vraag Annika naar haar weekend');
+  await phone.page.getByText('Saved → Thoughts › Annika · Sorteer en vraag Annika naar haar weekend').waitFor({ timeout: 10000 });
+  await phone.page.locator('main li .title', { hasText: 'Sorteer en vraag Annika naar haar weekend' }).waitFor({ timeout: 5000 });
+  if ((await phone.page.getByRole('heading', { name: /annika/i }).count()) !== 1) throw new Error('the sorted thought started a second Annika topic');
+  const thoughtCall = modelCalls.find((c) => c.capture.startsWith('sorteer en vraag'));
+  if (!thoughtCall?.topics?.split(' | ').includes('Annika')) throw new Error(`the sorter was not told the known topics: ${thoughtCall?.topics}`);
+
   step('self-cleaning: with fading at 0 days, clean-up archives undated Personal items; restore brings one back');
   await phone.openSettings();
   await phone.settings.getByLabel('Personal, no date').fill('0');
@@ -389,7 +400,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 15) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 16) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 

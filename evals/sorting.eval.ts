@@ -1,5 +1,5 @@
 // Runs the eval set against the real Anthropic API and reports mismatches.
-// Started by hand: the "Eval sorting" workflow, or locally with
+// Started by hand: the "Eval sorting" workflow (or the label "eval" on a pull request), or locally with
 //   ANTHROPIC_API_KEY=… npx vitest run --config vitest.eval.config.ts
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
@@ -9,7 +9,7 @@ import { dueDate, toInputValue } from '../shared/src/time';
 import { settle } from '../worker/src/sort/apply';
 import { createSorter } from '../worker/src/sort/llm';
 import { parseSortOutput } from '../worker/src/sort/output';
-import { CAPTURED_AT, CASES, type EvalCase, type ExpectedItem } from './cases';
+import { CAPTURED_AT, CASES, KNOWN_TOPICS, type EvalCase, type ExpectedItem } from './cases';
 
 const S = DEFAULT_SETTINGS;
 const PASS_RATE_NEEDED = 0.85;
@@ -43,6 +43,7 @@ function compare(expected: ExpectedItem, got: Settled | undefined, n: number): s
   if (expected.section && !expected.section.includes(got.grocery?.section ?? '')) say('section', expected.section, got.grocery?.section);
   if (expected.quantity !== undefined && (got.grocery?.quantity ?? null) !== expected.quantity) say('quantity', expected.quantity, got.grocery?.quantity ?? null);
   if (expected.unsorted !== undefined && got.unsorted !== expected.unsorted) say('unsorted', expected.unsorted, got.unsorted);
+  if (expected.topic !== undefined && (got.topic ?? null)?.toLowerCase() !== expected.topic?.toLowerCase()) say('topic', expected.topic, got.topic ?? null);
   return p;
 }
 
@@ -50,10 +51,11 @@ async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>): Promis
   const capturedAt = new Date(CAPTURED_AT);
   const { list: fixedList, rest } = splitPrefix(c.text, S.prefixes);
   const deviceRemindAt = parseCapture(c.text, capturedAt, S.prefixes).remindAt;
+  const topics = c.topics ?? KNOWN_TOPICS;
   const started = Date.now();
   try {
-    const { output: raw } = await sorter({ text: rest, capturedAt, settings: S, fixedList, deviceRemindAt }, 30_000);
-    const items = settle(parseSortOutput(raw, S), fixedList, deviceRemindAt, S);
+    const { output: raw } = await sorter({ text: rest, capturedAt, settings: S, fixedList, deviceRemindAt, topics }, 30_000);
+    const items = settle(parseSortOutput(raw, S), fixedList, deviceRemindAt, S, { text: rest, topics });
     const problems = c.expect.flatMap((e, i) => compare(e, items[i], i + 1));
     if (items.length !== c.expect.length) problems.unshift(`expected ${c.expect.length} items, got ${items.length}: ${items.map((i) => i.title).join(' | ')}`);
     return { text: c.text, ok: problems.length === 0, problems, ms: Date.now() - started, raw, items };

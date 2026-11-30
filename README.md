@@ -52,16 +52,18 @@ time is sent at once, marked late. Phone settings that matter: [docs/PHONE.md](d
 ## Sorting
 
 New captures are sorted on the server by Claude Haiku (`claude-haiku-5-5`): split into
-items, filed under Work, Personal or Groceries, titles cleaned (never translated), times
-extracted, groceries given a canonical name, quantity and section. The model must answer
+items, filed under Work, Personal, Groceries or Thoughts, titles cleaned (never translated), times
+extracted, groceries given a canonical name, quantity and section. A thought gets a topic,
+reusing the topics you already have (they are sent along with the capture), and keeps your
+exact words; a phone-computed reminder is not forced onto it. The model must answer
 through a forced tool call and its answer is validated before anything is stored. Sorting
 happens inside the sync request when it is fast enough (3.5 seconds); otherwise the phone's
-provisional item stays and the cron retries. A prefix (`w `, `p `, `g `) always wins, and an
+provisional item stays and the cron retries. A prefix (`w `, `p `, `g `, `t `) always wins, and an
 item you fixed by hand is never overwritten.
 
 To tune the prompt (`worker/src/sort/prompt.ts`): run the **Eval sorting** workflow from the
-Actions tab. It runs `evals/cases.ts` against the real API and lists mismatches in the run
-summary.
+Actions tab, or put the label `eval` on a pull request. It runs `evals/cases.ts` against the
+real API and lists mismatches in the run summary (and, for a pull request, in a comment on it).
 
 ## Self-cleaning and the morning digest
 
@@ -93,8 +95,10 @@ The app stores the token on the device and removes it from the address bar.
 - Type and press enter. `w `, `p `, `g ` or `t ` at the start files it under Work, Personal,
   Groceries or Thoughts; without a prefix the sorter decides (Personal if it can't).
 - Thoughts are things to bring up or remember for a while, grouped by topic. `t Annika: …`
-  starts a topic; after that `Annika: …` is enough. Thoughts are kept word for word and never
-  go to the sorter. **Talked about** ticks off all of a topic's thoughts at once.
+  starts a topic; after that `Annika: …` is enough, and those never go to the sorter. Without
+  that, the sorter recognises a thought too ("vragen aan Annika hoe haar presentatie ging")
+  and files it under the right topic; "Annika bellen" stays a Personal to-do. Thoughts are
+  kept word for word. **Talked about** ticks off all of a topic's thoughts at once.
 - "in 10 min", "over een kwartier", "in an hour", "over 2 uur" set a reminder time at once;
   "morgen om 9", "vanavond", "voor vrijdag" and the like are understood a second later.
 - Several things in one line ("melk, brood en bel de tandarts") become separate items.

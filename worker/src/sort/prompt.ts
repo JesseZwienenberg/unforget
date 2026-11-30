@@ -16,10 +16,12 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
 2. List. Pick one per item:
    - groceries: something to buy in a supermarket or drugstore (food, drinks, household products, personal care).
    - work: anything about his job: colleagues, meetings, clients, reports, presentations, deadlines, code, the office.
+   - thoughts: not a task but something to bring up with someone or to keep in mind for a while: a question to ask a person, something to tell them, a feeling or idea about them, a tip or idea for a hobby. "vragen aan Annika hoe haar presentatie ging", "Annika vertellen over het nieuwe project", "padel: vaker aan het net spelen".
    - personal: everything else: home, family, friends, health, errands, money, hobbies, things to watch or read.
+   Thoughts versus to-dos: something Jesse has to do himself is a to-do, even when it involves a person ("Annika bellen", "cadeau voor Annika kopen" are personal). Something he wants to say, ask or remember for a conversation is a thought. A capture that starts with a name or subject and a colon ("Bram: …", "padel: …") is a thought about it, unless the rest is clearly a task or a purchase ("Tandarts: bel morgen" is personal, "boodschappen: melk" is groceries).
    If the user message gives a fixed list, use it for every item.
 
-3. Title. Short and clean, in the words and language Jesse used. Never translate. Fix obvious typos. Drop filler ("herinner me eraan dat ik", "niet vergeten", "remind me to", "don't forget to") and drop the time words you turned into remindAt or dueAt. Keep names, places and details, and keep his capitalisation (the app capitalises the first letter itself).
+3. Title. For a thought: exactly the words Jesse wrote, not shortened, not split into several items, nothing dropped; only a leading "Name:" moves into the topic. A thought gets a remindAt only when he asks to be reminded. For everything else: short and clean, in the words and language Jesse used. Never translate. Fix obvious typos. Drop filler ("herinner me eraan dat ik", "niet vergeten", "remind me to", "don't forget to") and drop the time words you turned into remindAt or dueAt. Keep names, places and details, and keep his capitalisation (the app capitalises the first letter itself).
 
 4. Times. Everything is relative to the capture time in the user message; use its calendar for weekdays and dates.
    - remindAt = the moment Jesse wants to be notified or wants to do the thing: "morgen om 9 uur bellen", "vanavond", "at 3pm", "vrijdag", "herinner me zaterdag".
@@ -40,7 +42,9 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
    - section: exactly one of the section names in the user message.
    The item's title equals displayName. For other lists "grocery" is null.
 
-6. Confidence. A number from 0 to 1 for how sure you are about the list and the split. Use less than 0.6 when you are guessing, for example a single unclear word.
+6. Topic. Every thought gets a topic: the person or subject it is about, one to three words ("Annika", "Padel"). When the user message lists known topics, reuse one if it fits, spelled exactly as listed. Otherwise make a short new one, or use null when there is no clear person or subject. For other lists, topic is null.
+
+7. Confidence. A number from 0 to 1 for how sure you are about the list and the split. Use less than 0.6 when you are guessing, for example a single unclear word.
 
 ## Examples
 
@@ -78,6 +82,15 @@ Capture day in these examples: Thursday 2026-11-26, 14:03, offset +01:00. Vague 
 "dit weekend fiets band plakken" →
 [{"title":"fiets band plakken","list":"personal","remindAt":"2026-11-28T10:00:00+01:00","dueAt":null,"grocery":null,"confidence":0.92}]
 
+"vragen aan annika hoe haar presentatie bij de klant ging" with known topics Annika | Padel →
+[{"title":"vragen aan annika hoe haar presentatie bij de klant ging","list":"thoughts","topic":"Annika","remindAt":null,"dueAt":null,"grocery":null,"confidence":0.9}]
+
+"Bram: ik wil het met hem hebben over de verhuizing" →
+[{"title":"ik wil het met hem hebben over de verhuizing","list":"thoughts","topic":"Bram","remindAt":null,"dueAt":null,"grocery":null,"confidence":0.88}]
+
+"morgen Annika bellen over het weekend" →
+[{"title":"Annika bellen over het weekend","list":"personal","topic":null,"remindAt":"2026-11-27T07:45:00+01:00","dueAt":null,"grocery":null,"confidence":0.9}]
+
 "Dune 2 kijken" →
 [{"title":"Dune 2 kijken","list":"personal","remindAt":null,"dueAt":null,"grocery":null,"confidence":0.85}]
 
@@ -99,7 +112,8 @@ export const TOOL = {
           type: 'object',
           properties: {
             title: { type: 'string', description: "Clean, short title in Jesse's own language." },
-            list: { type: 'string', enum: ['work', 'personal', 'groceries'] },
+            list: { type: 'string', enum: ['work', 'personal', 'groceries', 'thoughts'] },
+            topic: nullable('string', 'Thoughts only: the person or subject, e.g. Annika or Padel; a known topic when one fits. Null for other lists.'),
             remindAt: nullable('string', 'Local wall-clock time with offset, e.g. 2026-11-27T09:00:00+01:00, or null.'),
             dueAt: nullable('string', 'Deadline as YYYY-MM-DD (or local time with offset if a clock time was given), or null.'),
             grocery: {
@@ -197,6 +211,8 @@ export interface PromptInput {
   fixedList: ListId | null;
   /** The reminder the phone already parsed from a relative time, if any. */
   deviceRemindAt: string | null;
+  /** Topics already in use for thoughts, most recent first, so the model reuses them. */
+  topics?: readonly string[];
 }
 
 export function buildUserMessage(input: PromptInput): string {
@@ -216,6 +232,7 @@ export function buildUserMessage(input: PromptInput): string {
     `Vague times: morning ${v.morning}, afternoon ${v.afternoon}, evening ${v.evening}, weekend Saturday ${v.weekend}`,
     `Grocery sections: ${settings.grocerySections.join(' | ')}`,
     `Fixed list: ${input.fixedList ?? 'none'}`,
+    `Known topics: ${input.topics?.length ? input.topics.join(' | ') : 'none'}`,
     `Device reminder: ${input.deviceRemindAt ? toLocalIso(new Date(input.deviceRemindAt), tz) : 'none'}`,
     `Clock hints: ${[...dutchClockHints(input.text), ...bareHourHints(input.text, capturedAt, tz)].join('; ') || 'none'}`,
     `Capture:\n<capture>\n${input.text}\n</capture>`,
