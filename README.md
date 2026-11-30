@@ -1,9 +1,9 @@
 # Unforget
 
 A one-box capture app for one person. Type anything, in Dutch or English, press enter, done.
-The app splits it into items, files them under Work, Personal or Groceries, and turns any
-time it finds into a reminder. Nothing needs organising: items with a time remind you,
-items without one quietly fade away.
+The app splits it into items, files them under Work, Personal or Groceries (or keeps them
+as Thoughts, grouped by topic), and turns any time it finds into a reminder. Nothing needs
+organising: items with a time remind you, items without one quietly fade away.
 
 **Status:** v1 feature-complete (M0 to M5 built). See [docs/PROGRESS.md](docs/PROGRESS.md)
 for what has been confirmed on the phone.
@@ -66,8 +66,8 @@ summary.
 ## Self-cleaning and the morning digest
 
 Nothing lives forever untouched. Every night at 03:00 local time the Worker archives items
-whose time is up: undated Personal items after 14 days, undated Work items after 30, and
-overdue items 7 days after their time. Groceries stay until ticked off. Archived is never
+whose time is up: undated Personal items after 14 days, undated Work items and thoughts after
+30, and overdue items 7 days after their time. Groceries stay until ticked off. Archived is never
 deleted: the archive (tap the dot in the top right → **Open archive**) lists faded and
 ticked-off items, and a tap restores one with a fresh clock. Snoozing, editing or re-adding
 an item also restarts its clock.
@@ -90,8 +90,11 @@ The app stores the token on the device and removes it from the address bar.
 
 ## Using it
 
-- Type and press enter. `w `, `p ` or `g ` at the start files it under Work, Personal or
-  Groceries; without a prefix it goes to Personal.
+- Type and press enter. `w `, `p `, `g ` or `t ` at the start files it under Work, Personal,
+  Groceries or Thoughts; without a prefix the sorter decides (Personal if it can't).
+- Thoughts are things to bring up or remember for a while, grouped by topic. `t Annika: …`
+  starts a topic; after that `Annika: …` is enough. Thoughts are kept word for word and never
+  go to the sorter. **Talked about** ticks off all of a topic's thoughts at once.
 - "in 10 min", "over een kwartier", "in an hour", "over 2 uur" set a reminder time at once;
   "morgen om 9", "vanavond", "voor vrijdag" and the like are understood a second later.
 - Several things in one line ("melk, brood en bel de tandarts") become separate items.
@@ -101,8 +104,8 @@ The app stores the token on the device and removes it from the address bar.
 - Tap anywhere on empty space to bring up the keyboard.
 - The app opens on **Home**: overdue and due-today items pinned on top, then everything you
   captured in the last 7 days (except groceries), newest first, with its list on each row.
-- Swipe sideways, or tap the tabs above the box, to move between Home, Work, Personal and
-  Groceries.
+- Swipe sideways, or tap the tabs above the box, to move between Home, Work, Personal,
+  Groceries and Thoughts.
 - Tap the circle to mark something done; tap the text to change it. Ticked-off items stay in
   the archive (tap the dot → **Open archive**).
 
