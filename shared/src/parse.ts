@@ -84,7 +84,7 @@ function escapeRegExp(s: string): string {
 }
 
 /** Splits a leading list prefix ("w ", "p ", "g ") off the text. */
-export function splitPrefix(text: string, prefixes: Record<ListId, string>): { list: ListId | null; rest: string } {
+export function splitPrefix(text: string, prefixes: Partial<Record<ListId, string>>): { list: ListId | null; rest: string } {
   const trimmed = text.trim();
   for (const list of Object.keys(prefixes) as ListId[]) {
     const prefix = prefixes[list]?.trim();
@@ -107,7 +107,7 @@ export function roundToMinute(ms: number): number {
   return Math.round(ms / 60_000) * 60_000;
 }
 
-export function parseCapture(text: string, capturedAt: Date, prefixes: Record<ListId, string>): ParsedCapture {
+export function parseCapture(text: string, capturedAt: Date, prefixes: Partial<Record<ListId, string>>): ParsedCapture {
   const { list, rest } = splitPrefix(text, prefixes);
   for (const rule of RULES) {
     const m = rule.re.exec(rest);

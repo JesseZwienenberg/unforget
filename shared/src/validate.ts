@@ -1,6 +1,6 @@
 // Checks everything a client sends before it gets near the database.
 import { withDefaults } from './settings';
-import { LISTS, MAX_SYNC_ROWS, MAX_TEXT_LENGTH } from './types';
+import { ALL_LISTS, MAX_SYNC_ROWS, MAX_TEXT_LENGTH, MAX_TOPIC_LENGTH } from './types';
 import type { Capture, Grocery, Item, SettingsDoc, SyncRequest } from './types';
 
 const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
@@ -62,12 +62,19 @@ function dueAt(v: unknown): string | null {
   return iso(v, 'item.dueAt');
 }
 
+/** A thought's topic, tidied. Empty means no topic. */
+function topic(v: unknown): string | null {
+  if (v === null) return null;
+  const t = str(v, 'item.topic', MAX_TOPIC_LENGTH * 2).replace(/\s+/g, ' ').trim();
+  return t ? t.slice(0, MAX_TOPIC_LENGTH) : null;
+}
+
 function item(v: unknown, now: Date): Item {
   const r = rec(v, 'item');
   return {
     id: id(r.id, 'item.id'),
     captureId: r.captureId === null || r.captureId === undefined ? null : id(r.captureId, 'item.captureId'),
-    list: oneOf(r.list, LISTS, 'item.list'),
+    list: oneOf(r.list, ALL_LISTS, 'item.list'),
     title: str(r.title, 'item.title', MAX_TEXT_LENGTH),
     remindAt: isoOrNull(r.remindAt, 'item.remindAt'),
     dueAt: dueAt(r.dueAt),
@@ -77,6 +84,8 @@ function item(v: unknown, now: Date): Item {
     grocery: grocery(r.grocery),
     unsorted: bool(r.unsorted, 'item.unsorted'),
     provisional: bool(r.provisional, 'item.provisional'),
+    // Left out when the device did not send it: the server then keeps the topic it has.
+    ...(r.topic === undefined ? {} : { topic: topic(r.topic) }),
     createdAt: iso(r.createdAt, 'item.createdAt'),
     updatedAt: clampFuture(iso(r.updatedAt, 'item.updatedAt'), now),
     deletedAt: isoOrNull(r.deletedAt, 'item.deletedAt'),

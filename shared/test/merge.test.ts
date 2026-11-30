@@ -67,7 +67,7 @@ describe('settings', () => {
     const s = withDefaults({ timeZone: 'UTC', prefixes: { work: 'j' }, fading: { personalDays: 3 } });
     expect(s.timeZone).toBe('UTC');
     expect(s.prefixes).toEqual({ work: 'j', personal: 'p', groceries: 'g' });
-    expect(s.fading).toEqual({ personalDays: 3, workDays: 30, overdueDays: 7, groceriesDays: null });
+    expect(s.fading).toEqual({ personalDays: 3, workDays: 30, overdueDays: 7, groceriesDays: null, thoughtsDays: 30 });
     expect(withDefaults(null)).toEqual(DEFAULT_SETTINGS);
   });
 });
@@ -98,6 +98,19 @@ describe('parseSyncRequest', () => {
     expect(parsed.ok && parsed.value.captures[0]!.sortStatus).toBe('pending');
   });
 
+  it('accepts thoughts with a topic, tidies the topic, and keeps "no topic sent" apart from "no topic"', () => {
+    const thought = { ...good().items[0]!, list: 'thoughts', topic: '  Annika \n ' };
+    const parsed = parseSyncRequest({ items: [thought, { ...thought, topic: '   ' }, { ...thought, topic: null }] }, now);
+    expect(parsed.ok && parsed.value.items.map((i) => [i.list, i.topic])).toEqual([
+      ['thoughts', 'Annika'],
+      ['thoughts', null],
+      ['thoughts', null],
+    ]);
+    // An older app version sends no topic at all; that must stay absent, not become null.
+    const old = parseSyncRequest({ items: [{ ...good().items[0]! }] }, now);
+    expect(old.ok && 'topic' in old.value.items[0]!).toBe(false);
+  });
+
   it('pulls a clock that runs ahead back to now', () => {
     const body = good();
     body.items[0]!.updatedAt = '2030-01-01T00:00:00.000Z';
@@ -116,6 +129,8 @@ describe('parseSyncRequest', () => {
     ['huge text', () => ({ captures: [{ ...good().captures[0], text: 'x'.repeat(10_001) }] })],
     ['too many rows', () => ({ items: Array.from({ length: 201 }, () => good().items[0]) })],
     ['bad quantity', () => ({ items: [{ ...good().items[0], grocery: { canonicalName: 'milk', displayName: 'melk', quantity: 'two', section: 'Dairy & eggs' } }] })],
+    ['a topic that is not text', () => ({ items: [{ ...good().items[0], topic: 42 }] })],
+    ['a huge topic', () => ({ items: [{ ...good().items[0], topic: 'x'.repeat(121) }] })],
   ])('rejects %s', (_name, make) => {
     expect(parseSyncRequest(make(), now).ok).toBe(false);
   });

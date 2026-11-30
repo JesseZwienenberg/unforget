@@ -169,6 +169,16 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - A capture that is still being sorted shows on Home at once, marked "sorting…" (the list tabs still wait for the sorter): what you just typed is visible straight away. If the sorter turns it into a grocery, it moves to the Groceries tab.
 - The tab's count badge (overdue plus due today) and the morning digest are unchanged; tapping the digest opens Home. Internally the tab id changed from `today` to `home`; it is not stored anywhere.
 
+## After v1: Thoughts, server groundwork (30 Nov)
+
+- Thoughts are a fourth list (`thoughts`) plus a nullable `topic` on items (D1 column, migration 0006), not a separate table or tags: a thought syncs, fades, archives and shows on Home like any other item; the topic only groups thoughts.
+- The server accepts the `thoughts` list (`ALL_LISTS`) one step before the app shows it (`LISTS`, `VisibleList`): if the Thoughts tab is ever reverted, a phone that holds thoughts can still sync.
+- A device that sends an item without a `topic` field (app versions from before Thoughts) keeps the topic the server has. This is decided inside the same upsert statement by reading the current row, so it stays atomic. An explicit null clears the topic.
+- Items without a topic are sent to devices without the field, so app versions from before Thoughts see the shape they know.
+- Topics are tidied on the server (whitespace collapsed, trimmed, at most 60 characters); an empty topic is no topic.
+- Undated thoughts fade `thoughtsDays` (default 30) after they were last touched; a thought with a time follows the overdue rule like everything else. The setting appears in the settings screen together with the Thoughts tab.
+- The lists the sorter may answer with are written out explicitly (work, personal, groceries) until the prompt learns about thoughts.
+
 ## Later
 
 Nothing yet.
