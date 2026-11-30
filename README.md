@@ -31,6 +31,8 @@ docs/     Spec, decisions, progress, setup guide.
 Every push to `main` runs `.github/workflows/deploy.yml`: typecheck, lint, tests, build, an
 offline check in real Chrome, then deploy the app to GitHub Pages and the Worker to
 Cloudflare (including D1 migrations), then a smoke test against the deployed Worker.
+Changes arrive as pull requests: each pull request runs the same checks (without deploying),
+and merging it into `main` deploys.
 
 ## How data flows
 

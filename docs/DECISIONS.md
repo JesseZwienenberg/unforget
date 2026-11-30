@@ -147,6 +147,11 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - If the browser refuses to store data (private window, storage disabled, disk full) the app shows a red banner and a failed capture puts the text back in the box: it never shows "Saved" for something it could not save.
 - Accessibility pass: every button and field has an accessible name (checked by a browser test on the main screen and in each sheet), sheets are native dialogs (focus trap, Esc and back gesture), the toast is a status region, tap targets are at least 44 px, colours meet AA contrast in light and dark, and animations are off under "reduce motion".
 
+## After v1: working in pull requests
+
+- Pull requests into `main` run the Deploy workflow's "Check and build" job (same steps as a push to `main`); the deploy jobs and the Pages upload are skipped for them: a PR is only merged on green, and a PR must never deploy.
+- A pull request's run is cancelled by its next push (concurrency group per PR); deploys keep their own queue and are never cancelled.
+
 ## Later
 
 Nothing yet.
