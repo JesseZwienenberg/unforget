@@ -435,6 +435,15 @@ class App {
     });
   }
 
+  /**
+   * Stars or unstars an item. It restarts the fading clock, so an old item that is unstarred
+   * does not vanish the same night. It does not count as a fix: the sorter still sorts a
+   * provisional item, and the star carries over to what it becomes.
+   */
+  async setStarred(id: string, starred: boolean): Promise<void> {
+    await this.change(id, { starred });
+  }
+
   /** Puts a ticked grocery back on the list. */
   async readd(id: string): Promise<void> {
     await this.change(id, { status: 'open' });

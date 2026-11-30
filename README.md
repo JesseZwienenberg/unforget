@@ -75,7 +75,7 @@ run summary (and, for a pull request, in a comment on it).
 
 Nothing lives forever untouched. Every night at 03:00 local time the Worker archives items
 whose time is up: undated Personal items after 14 days, undated Work items and thoughts after
-30, and overdue items 7 days after their time. Groceries stay until ticked off. Archived is never
+30, and overdue items 7 days after their time. Groceries and starred items stay until ticked off. Archived is never
 deleted: the archive (tap the dot in the top right → **Open archive**) lists faded and
 ticked-off items, and a tap restores one with a fresh clock. Snoozing, editing or re-adding
 an item also restarts its clock.
@@ -119,6 +119,9 @@ The app stores the token on the device and removes it from the address bar.
   captured in the last 7 days (except groceries), newest first, with its list on each row.
 - Swipe sideways, or tap the tabs above the box, to move between Home, Work, Personal,
   Groceries and Thoughts.
+- Tap the star at the right of a row to star it: it gets a yellow background, moves to the top of
+  its tab, shows under **Starred** on Home and never fades, until you tick it off. Tap again to
+  unstar.
 - Tap the circle to mark something done; tap the text to change it. Ticked-off items stay in
   the archive (tap the dot → **Open archive**).
 

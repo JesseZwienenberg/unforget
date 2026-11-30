@@ -115,21 +115,33 @@
           {#each home.today as item (item.id)}<ItemRow {item} showList />{/each}
         </ul>
       {/if}
+      {#if home.starred.length}
+        <h2>Starred</h2>
+        <ul>
+          {#each home.starred as item (item.id)}<ItemRow {item} showList />{/each}
+        </ul>
+      {/if}
       {#each home.days as day (day.day)}
         <h2>{capitalizeFirst(formatDay(day.day, todayDate))}</h2>
         <ul>
           {#each day.items as item (item.id)}<ItemRow {item} showList />{/each}
         </ul>
       {/each}
-      {#if !todayCount && !home.days.length}<p class="empty">Nothing new this week. Whatever you type below shows up here.</p>{/if}
+      {#if !todayCount && !home.starred.length && !home.days.length}<p class="empty">Nothing new this week. Whatever you type below shows up here.</p>{/if}
     {:else if app.tab === 'groceries'}
+      {#if groceries.starred.length}
+        <h2>Starred</h2>
+        <ul>
+          {#each groceries.starred as item (item.id)}<ItemRow {item} />{/each}
+        </ul>
+      {/if}
       {#each groceries.sections as section (section.name)}
         <h2>{section.name}</h2>
         <ul>
           {#each section.items as item (item.id)}<ItemRow {item} />{/each}
         </ul>
       {/each}
-      {#if !groceries.sections.length}<p class="empty">Nothing to buy. Start a line with “g ” to add something.</p>{/if}
+      {#if !groceries.sections.length && !groceries.starred.length}<p class="empty">Nothing to buy. Start a line with “g ” to add something.</p>{/if}
       {#if groceries.recent.length}
         <h2>Recent</h2>
         <div class="recent">
@@ -254,6 +266,8 @@
     --ok: #1a7f4b;
     --warn: #a15c00;
     --bad: #b3261e;
+    --star: #9a6700;
+    --star-bg: #fcf1cf;
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     font-size: 17px;
     line-height: 1.4;
@@ -271,6 +285,8 @@
       --ok: #5fd08f;
       --warn: #f0b354;
       --bad: #ff8a80;
+      --star: #f0b354;
+      --star-bg: #2a2414;
     }
   }
   :global(html),

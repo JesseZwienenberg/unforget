@@ -42,6 +42,18 @@ describe('fading rules', () => {
     expect(fadesAt(item('g melk', 1), S)).toBeNull();
   });
 
+  it('a starred item never fades, however old or overdue; unstarred, the clock counts from the last touch', () => {
+    const plain = item('p ooit', 1, { starred: true });
+    const overdue = item('p bellen', 1, { remindAt: day(2).toISOString(), starred: true });
+    const grocery = item('g melk', 1, { starred: true });
+    for (const i of [plain, overdue, grocery]) {
+      expect(fadesAt(i, S)).toBeNull();
+      expect(shouldFade(i, new Date(Date.UTC(2028, 0, 1)), S)).toBe(false);
+    }
+    expect(fadingSoon([plain, overdue], day(15), S)).toEqual([]);
+    expect(fadesAt({ ...plain, starred: false, touchedAt: day(20).toISOString() }, S)).toEqual(day(34));
+  });
+
   it('overdue items fade 7 days after their time, not after they were made', () => {
     const reminder = item('p bellen', 1, { remindAt: day(10).toISOString() });
     expect(fades(reminder, 16)).toBe(false); // already 15 days old, but only 6 days overdue

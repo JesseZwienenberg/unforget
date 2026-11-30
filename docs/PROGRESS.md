@@ -40,11 +40,12 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 - PR #8: short titles for long thoughts, server part. Title eval 13 of 13.
 - PR #9: short titles for long thoughts, app part: titles on the rows, the popup, tap again to edit. Waiting for Jesse's phone test.
 - PR #10: a "Short title" field in a thought's edit sheet; a title typed there is never replaced by the AI. Waiting for Jesse's phone test.
-- Stars, step 1: server groundwork (nothing visible).
+- PR #11: stars, step 1: server groundwork (nothing visible).
+- Stars, step 2: the star in the app. Waiting for Jesse's phone test.
 
 Stars (Jesse said "go" on 30 Nov), two PRs:
-1. **Server**: a `starred` flag per item (D1 column), synced; an older app that leaves it out keeps the star; a star set before sorting carries over. Done in step 1.
-2. **App**: a star at the right of every row (tap to star or unstar); starred rows get a soft yellow background; starred items go to the top of Work, Personal and Groceries; on Thoughts a starred thought goes first in its topic and that topic moves to the top; Home gets a "Starred" section below Overdue and Due today (groceries included) until ticked off; starred items never fade; starring or unstarring restarts the fading clock. Left out: a star in the edit sheet, stars in the digest, a custom order within Starred.
+1. **Server**: a `starred` flag per item (D1 column), synced; an older app that leaves it out keeps the star; a star set before sorting carries over. Done in PR #11.
+2. **App** (done in step 2): a star at the right of every row (tap to star or unstar); starred rows get a soft yellow background; starred items go to the top of Work, Personal and Groceries; on Thoughts a starred thought goes first in its topic and that topic moves to the top; Home gets a "Starred" section below Overdue and Due today (groceries included) until ticked off; starred items never fade; starring or unstarring restarts the fading clock. Left out: a star in the edit sheet, stars in the digest, a custom order within Starred.
 
 Short titles for long thoughts (Jesse said "go" on 30 Nov, and chose that thoughts filed on the device get a title too, so their text goes to Anthropic):
 1. **Server**: a thought over 10 words gets a 2–6 word title from Haiku, stored next to the text; cleared and remade when the text changes. Done in PR #8.
@@ -60,7 +61,7 @@ Left out for now: the "seeing Annika" link (a reminder that mentions a topic als
 
 ## Exact next step
 
-1. Jesse tests Home, the archive, Thoughts and the short titles on his phone. Fix what he reports. Next candidate he agreed to in principle: the "seeing Annika" link (not started; ask first).
+1. Jesse tests Home, the archive, Thoughts, the short titles and stars on his phone. Fix what he reports. Next candidate he agreed to in principle: the "seeing Annika" link (not started; ask first).
 2. Still open from M5: Jesse's report on a normal day of use (anything slow or awkward, the "Ready to type in … ms" number, and the M2 and M4 phone checks: a reminder with the phone locked, the overnight reminder, the digest, clean-up). Fix what he reports.
 3. v1 is then done. The spec's success test: two weeks later Jesse no longer texts himself on WhatsApp. v2 ideas are in SPEC.md section 8; do not start them without him asking.
 

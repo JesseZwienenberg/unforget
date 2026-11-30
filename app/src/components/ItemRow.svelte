@@ -14,7 +14,7 @@
   const label = $derived(itemLabel(item));
 </script>
 
-<li>
+<li class:starred={item.starred}>
   <button type="button" class="check" aria-label="Mark done: {label}" onclick={() => app.setDone(item.id, true)}>
     <span aria-hidden="true"></span>
   </button>
@@ -30,6 +30,9 @@
       </span>
     {/if}
   </button>
+  <button type="button" class="star" aria-label="Star: {label}" aria-pressed={Boolean(item.starred)} onclick={() => app.setStarred(item.id, !item.starred)}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17.1 6.4 20l1.1-6.2L2.9 9.4l6.3-.9z" /></svg>
+  </button>
 </li>
 
 <style>
@@ -37,6 +40,33 @@
     display: flex;
     align-items: stretch;
     border-bottom: 1px solid var(--line);
+  }
+  li.starred {
+    background: var(--star-bg);
+  }
+  .star {
+    flex: none;
+    width: 3rem;
+    min-height: 3.25rem;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+  }
+  .star svg {
+    width: 1.35rem;
+    height: 1.35rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linejoin: round;
+  }
+  .starred .star {
+    color: var(--star);
+  }
+  .starred .star svg {
+    fill: currentColor;
   }
   .check {
     flex: none;
@@ -65,7 +95,7 @@
     color: inherit;
     font: inherit;
     text-align: left;
-    padding: 0.7rem 1rem 0.7rem 0;
+    padding: 0.7rem 0 0.7rem 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
