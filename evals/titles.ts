@@ -21,4 +21,5 @@ export const TITLE_CASES: TitleCase[] = [
   { topic: 'Sanne', text: 'tegen Sanne zeggen dat de klant heel blij was met de demo en dat haar slides echt hebben geholpen om ze te overtuigen', anyOf: ['demo', 'slides', 'klant'] },
   { topic: null, text: 'idee voor een app die bijhoudt hoeveel water de planten krijgen en een melding geeft als het te droog wordt', anyOf: ['plant', 'water'] },
   { topic: null, text: 'maybe I should start running again in the mornings before work, it really helped with my sleep last spring', anyOf: ['run', 'morning', 'sleep'] },
+  { topic: 'Annika', text: 'ask her what she thought of the book I lent her, especially the ending, because I really want to talk about it', anyOf: ['book', 'ending'] },
 ];

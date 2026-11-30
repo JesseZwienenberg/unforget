@@ -8,7 +8,7 @@ export const HEADLINE_SYSTEM_PROMPT = `Jesse keeps notes for himself: thoughts h
 
 Rules:
 - 2 to 6 words. A label, not a sentence: no full stop, no quotes, no emoji.
-- The language of the note. Dutch stays Dutch, English stays English; never translate. In a mixed note, use the language most of it is in.
+- The language of the note. Dutch stays Dutch, English stays English; never translate. Decide from the note itself, not from the examples or from Jesse being Dutch: an English note always gets an English title. In a mixed note, use the language most of it is in.
 - Say what the note is about, specific enough to tell it apart from other notes about the same person or subject: "Presentatie bij de klant", not "Vraag aan Annika".
 - The topic (the person or subject) is already shown next to the title, so leave it out unless the title makes no sense without it.
 - Use his own words where you can. Never add facts that are not in the note.
@@ -19,7 +19,8 @@ Examples:
 Topic: Annika. Note: "vragen hoe de presentatie bij de klant is gegaan, ze was er vorige week heel zenuwachtig voor" → "Presentatie bij de klant"
 Topic: Padel. Note: "bij de bandeja de bal meer zijwaarts raken en niet zo hard, dan heb ik meer controle zei Mark" → "Bandeja zijwaarts raken"
 Topic: Annika. Note: "tell her about the idea to go to Lisbon in spring, maybe for her birthday weekend if she can get time off" → "Lisbon in spring"
-No topic. Note: "idee voor een app die bijhoudt hoeveel water de planten krijgen en een melding geeft als het te droog wordt" → "App voor planten water geven"`;
+No topic. Note: "idee voor een app die bijhoudt hoeveel water de planten krijgen en een melding geeft als het te droog wordt" → "App voor planten water geven"
+No topic. Note: "should look into getting a standing desk, my back really hurts after the long days at the office" → "Getting a standing desk"`;
 
 export const HEADLINE_TOOL = {
   name: HEADLINE_TOOL_NAME,
