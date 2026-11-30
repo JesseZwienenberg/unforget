@@ -28,7 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fading: { personalDays: 14, workDays: 30, overdueDays: 7, groceriesDays: null, thoughtsDays: 30 },
   notificationButtons: ['done', 'snooze:1h'],
   snoozePresets: ['1h', 'tonight', 'tomorrow-morning'],
-  prefixes: { work: 'w', personal: 'p', groceries: 'g' },
+  prefixes: { work: 'w', personal: 'p', groceries: 'g', thoughts: 't' },
   grocerySections: [
     'Fruit & vegetables',
     'Bread & bakery',
@@ -89,8 +89,13 @@ export function withDefaults(stored: unknown): Settings {
     ? [...new Set(s.grocerySections.filter((x): x is string => typeof x === 'string').map((x) => x.trim()).filter((x) => x && x.length <= 40))].slice(0, 40)
     : [];
   const digestDays = Array.isArray(digest.days) ? [...new Set(digest.days.filter((n): n is number => Number.isInteger(n) && n >= 0 && n <= 6))].sort() : d.digest.days;
-  const p = { work: word(prefixes.work, d.prefixes.work), personal: word(prefixes.personal, d.prefixes.personal), groceries: word(prefixes.groceries, d.prefixes.groceries) };
-  const distinct = new Set(Object.values(p).map((x) => x.toLowerCase())).size === 3;
+  const p = {
+    work: word(prefixes.work, d.prefixes.work),
+    personal: word(prefixes.personal, d.prefixes.personal),
+    groceries: word(prefixes.groceries, d.prefixes.groceries),
+    thoughts: word(prefixes.thoughts, d.prefixes.thoughts),
+  };
+  const distinct = new Set(Object.values(p).map((x) => x.toLowerCase())).size === Object.keys(p).length;
   return {
     timeZone: isTimeZone(s.timeZone) ? s.timeZone : d.timeZone,
     vagueTimes: {
@@ -127,7 +132,7 @@ export function settingsProblems(s: Settings): string[] {
   }
   const p = Object.values(s.prefixes).map((x) => x.trim().toLowerCase());
   if (p.some((x) => !/^\S{1,12}$/.test(x))) problems.push('Each prefix must be 1 to 12 characters without spaces.');
-  else if (new Set(p).size !== 3) problems.push('The three prefixes must be different.');
+  else if (new Set(p).size !== p.length) problems.push('The prefixes must all be different.');
   if (!s.grocerySections.some((x) => x.trim())) problems.push('Keep at least one grocery section.');
   for (const [name, value] of Object.entries(s.fading)) {
     if (value !== null && !(Number.isFinite(value) && value >= 0 && value <= 3650)) problems.push(`Fading "${name}" must be a number of days, or empty for never.`);

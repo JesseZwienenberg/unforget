@@ -4,9 +4,9 @@
 export type ListId = 'work' | 'personal' | 'groceries' | 'thoughts';
 /** Every list an item can be on. The server accepts all of them. */
 export const ALL_LISTS: readonly ListId[] = ['work', 'personal', 'groceries', 'thoughts'];
-/** The lists the app offers as tabs, in the edit sheet and as prefixes. Thoughts joins when its tab ships. */
-export type VisibleList = Exclude<ListId, 'thoughts'>;
-export const LISTS: readonly VisibleList[] = ['work', 'personal', 'groceries'];
+/** The lists the app offers as tabs, in the edit sheet and as prefixes: all of them, now that Thoughts has its tab. */
+export type VisibleList = ListId;
+export const LISTS: readonly VisibleList[] = ['work', 'personal', 'groceries', 'thoughts'];
 export const LIST_NAMES: Record<ListId, string> = { work: 'Work', personal: 'Personal', groceries: 'Groceries', thoughts: 'Thoughts' };
 /** Longest topic name a thought can have ("Annika", "Padel"). */
 export const MAX_TOPIC_LENGTH = 60;
