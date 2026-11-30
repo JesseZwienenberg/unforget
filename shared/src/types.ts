@@ -58,6 +58,11 @@ export interface Item {
    * whatever topic it already has.
    */
   topic?: string | null;
+  /**
+   * Server-owned: a short title the model made for a long thought. Devices only read it;
+   * the server clears it when the title (the full text) changes. Absent when there is none.
+   */
+  headline?: string | null;
   /** Made on the device by the quick parser; the LLM result may still replace it. */
   provisional: boolean;
   createdAt: string;
