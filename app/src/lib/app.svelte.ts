@@ -55,7 +55,8 @@ class App {
   editingId = $state<string | null>(null);
   moreOpen = $state(false);
   settingsOpen = $state(false);
-  /** Faded items, shown in the settings screen. Loaded when that screen opens. */
+  archiveOpen = $state(false);
+  /** Faded items, shown in the archive sheet. Loaded when that sheet opens. */
   archived = $state.raw<Item[]>([]);
   cleanupNote = $state<string | null>(null);
   shell = $state<ShellStatus>('installing');
@@ -524,7 +525,7 @@ class App {
     this.archived = await this.storage.loadArchived(100);
   }
 
-  /** Brings a faded item back, with a fresh fading clock. */
+  /** Brings a faded or ticked-off item back, with a fresh fading clock. */
   async restore(item: Item): Promise<void> {
     this.archived = this.archived.filter((i) => i.id !== item.id);
     if (!this.items.some((i) => i.id === item.id)) this.items = [...this.items, item];
