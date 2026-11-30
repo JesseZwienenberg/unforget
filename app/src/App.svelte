@@ -7,7 +7,7 @@
   import Sheet from './components/Sheet.svelte';
   import { app, type Tab } from './lib/app.svelte';
   import { neighbour, swipeStep } from './lib/swipe';
-  import { groceryLabel, groceryView, homeView, listItems } from './lib/views';
+  import { groceryLabel, groceryView, homeView, listItems, thoughtsView } from './lib/views';
 
   // A failure to start is shown as a banner (see storageError); nothing more to do here.
   app.start().catch(() => undefined);
@@ -17,6 +17,7 @@
     { id: 'work', name: LIST_NAMES.work },
     { id: 'personal', name: LIST_NAMES.personal },
     { id: 'groceries', name: LIST_NAMES.groceries },
+    { id: 'thoughts', name: LIST_NAMES.thoughts },
   ];
 
   // Captures still being sorted stay out of the list tabs, so nothing jumps between lists.
@@ -27,6 +28,7 @@
   const todayDate = $derived(localDate(app.now, app.timeZone));
   const groceries = $derived(groceryView(settled, app.settings));
   const list = $derived(app.tab === 'work' || app.tab === 'personal' ? listItems(settled, app.tab) : []);
+  const thoughts = $derived(app.tab === 'thoughts' ? thoughtsView(settled) : []);
 
   // Sideways swipe between tabs. `slide` is the direction the new tab comes in from.
   let slide = $state(0);
@@ -135,6 +137,21 @@
             <button type="button" onclick={() => app.readd(item.id)}><span aria-hidden="true">+</span> {groceryLabel(item)}</button>
           {/each}
         </div>
+      {/if}
+    {:else if app.tab === 'thoughts'}
+      {#each thoughts as group (group.topic?.toLowerCase() ?? '')}
+        <div class="topic">
+          <h2>{group.topic ?? 'No topic'}</h2>
+          <button type="button" aria-label="Talked about {group.topic ?? 'thoughts without a topic'}" onclick={() => app.talkedAbout(group.topic)}>Talked about</button>
+        </div>
+        <ul>
+          {#each group.items as item (item.id)}<ItemRow {item} />{/each}
+        </ul>
+      {/each}
+      {#if !thoughts.length}
+        <p class="empty">
+          No thoughts yet. Start a line with “{app.settings.prefixes.thoughts} Annika: ” to keep a thought about Annika for later. After that, “Annika: ” is enough.
+        </p>
       {/if}
     {:else}
       <ul>
@@ -348,6 +365,29 @@
     padding: 1.5rem 1rem;
     margin: 0;
   }
+  .topic {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-right: 0.6rem;
+  }
+  .topic h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .topic button {
+    flex: none;
+    min-height: 2.75rem;
+    margin-top: 0.5rem;
+    padding: 0 0.9rem;
+    border-radius: 1.4rem;
+    border: 1.5px solid var(--line);
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.85rem;
+  }
   .recent {
     display: flex;
     flex-wrap: wrap;
@@ -371,7 +411,7 @@
   }
   nav {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
   }
   nav button {
     height: 2.9rem;

@@ -2,6 +2,7 @@
 import type { Settings } from '$shared/settings';
 import { addDays, dueDate, localDate } from '$shared/time';
 import { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
+import { topicKey } from '$shared/topics';
 import type { Item, ListId } from '$shared/types';
 
 export { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
@@ -58,6 +59,35 @@ export function homeView(items: Item[], now: Date, timeZone: string): HomeView {
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([day, list]) => ({ day, items: list.sort((a, b) => start(b).localeCompare(start(a)) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)) }));
   return { ...pinned, days };
+}
+
+export interface TopicGroup {
+  /** The topic as most recently spelled; null = thoughts without a topic. */
+  topic: string | null;
+  items: Item[];
+}
+
+/**
+ * Open thoughts grouped by topic. The topic with the newest thought comes first and
+ * thoughts without a topic come last; within a topic the oldest thought is first, so
+ * it reads as a list of things to bring up.
+ */
+export function thoughtsView(items: Item[]): TopicGroup[] {
+  const groups = new Map<string, TopicGroup & { latest: string }>();
+  for (const item of items) {
+    if (!open(item) || item.list !== 'thoughts') continue;
+    const key = topicKey(item.topic);
+    const group = groups.get(key) ?? { topic: null, items: [], latest: '' };
+    group.items.push(item);
+    if (item.createdAt >= group.latest) {
+      group.latest = item.createdAt;
+      group.topic = item.topic?.trim() || null;
+    }
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .sort((a, b) => Number(a.topic === null) - Number(b.topic === null) || b.latest.localeCompare(a.latest))
+    .map(({ topic, items: list }) => ({ topic, items: list.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)) }));
 }
 
 export function isOverdue(item: Item, now: Date, timeZone: string): boolean {
