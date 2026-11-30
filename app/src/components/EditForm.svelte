@@ -1,5 +1,6 @@
 <script lang="ts">
   import { dueDate, fromInputValue, toInputValue } from '$shared/time';
+  import { cleanTopic, knownTopics } from '$shared/topics';
   import { LIST_NAMES, LISTS, type Item, type ListId } from '$shared/types';
   import { app } from '../lib/app.svelte';
 
@@ -14,7 +15,10 @@
   // svelte-ignore state_referenced_locally
   let due = $state(item.dueAt ? dueDate(item.dueAt, app.timeZone) : '');
   // svelte-ignore state_referenced_locally
+  let topic = $state(item.topic ?? '');
+  // svelte-ignore state_referenced_locally
   const original = { remind, due };
+  const topics = knownTopics(app.items);
 
   function save(event: SubmitEvent) {
     event.preventDefault();
@@ -24,14 +28,20 @@
       // Untouched fields keep their exact stored value.
       remindAt: remind === original.remind ? item.remindAt : remind ? fromInputValue(remind, app.timeZone) : null,
       dueAt: due === original.due ? item.dueAt : due || null,
+      // Only a thought's topic is edited here; other items keep whatever they had.
+      ...(list === 'thoughts' ? { topic: cleanTopic(topic) } : {}),
     });
   }
 </script>
 
 <form onsubmit={save}>
   <label class="field">
-    <span>Title</span>
-    <input type="text" bind:value={title} autocomplete="off" enterkeyhint="done" />
+    <span>{list === 'thoughts' ? 'Thought' : 'Title'}</span>
+    {#if list === 'thoughts'}
+      <textarea bind:value={title} rows="4"></textarea>
+    {:else}
+      <input type="text" bind:value={title} autocomplete="off" enterkeyhint="done" />
+    {/if}
   </label>
 
   <fieldset>
@@ -45,6 +55,16 @@
       {/each}
     </div>
   </fieldset>
+
+  {#if list === 'thoughts'}
+    <label class="field">
+      <span>Topic</span>
+      <input type="text" bind:value={topic} list="edit-topics" placeholder="Annika, Padel, …" autocomplete="off" enterkeyhint="done" />
+      <datalist id="edit-topics">
+        {#each topics as t (t)}<option value={t}></option>{/each}
+      </datalist>
+    </label>
+  {/if}
 
   <div class="field">
     <label for="edit-remind">Remind me at</label>
@@ -94,7 +114,8 @@
   }
   input[type='text'],
   input[type='datetime-local'],
-  input[type='date'] {
+  input[type='date'],
+  textarea {
     height: 3rem;
     padding: 0 0.8rem;
     border-radius: 0.7rem;
@@ -105,6 +126,12 @@
     min-width: 0;
     box-sizing: border-box;
   }
+  textarea {
+    height: auto;
+    padding: 0.6rem 0.8rem;
+    line-height: 1.45;
+    resize: vertical;
+  }
   .with-clear {
     display: flex;
     gap: 0.5rem;
@@ -114,7 +141,7 @@
   }
   .lists {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 0.5rem;
     margin-top: 0.3rem;
   }
