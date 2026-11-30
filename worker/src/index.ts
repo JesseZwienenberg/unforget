@@ -3,14 +3,16 @@ import { isAuthorized } from './auth';
 import type { Env } from './env';
 import { corsHeaders, json, withHeaders } from './http';
 import { digestIfDue, nightlyIfDue, runFading } from './maintenance';
+import { createTitler, titlePending } from './headline/apply';
 import { createSender, deleteSubscription, listSubscriptions, pushConfigured, saveSubscription, sendToAll } from './push';
 import { deliverDueReminders } from './reminders';
 import { loadSettings } from './settings';
-import { sortCapture, sortPending, type SortDeps } from './sort/apply';
+import { sortCapture, sortPending } from './sort/apply';
 import { createSorter } from './sort/llm';
 import { sync } from './sync';
 import { usageReport } from './usage';
 import { testPayload } from '../../shared/src/notify';
+import type { Settings } from '../../shared/src/settings';
 import { parseSyncRequest } from '../../shared/src/validate';
 
 const MAX_BODY_BYTES = 2_000_000;
@@ -57,11 +59,17 @@ const INLINE_SORT_MS = 3500;
 const INLINE_SORT_MAX = 3;
 const CRON_SORT_MS = 20_000;
 const CRON_SORT_MAX = 3;
+/** Titles for long thoughts: a few inside the sync request, the rest on the cron. */
+const INLINE_TITLE_MS = 2500;
+const INLINE_TITLE_MAX = 3;
+const CRON_TITLE_MS = 15_000;
+const CRON_TITLE_MAX = 5;
 
-async function sortDeps(env: Env, now: Date): Promise<SortDeps | null> {
+/** The settings, when the model may be used at all ("Sort captures automatically" on, key set). */
+async function modelSettings(env: Env): Promise<Settings | null> {
   if (!env.ANTHROPIC_API_KEY) return null;
   const settings = await loadSettings(env.DB);
-  return settings.llm.enabled ? { db: env.DB, sorter: createSorter(env), settings, now } : null;
+  return settings.llm.enabled ? settings : null;
 }
 
 async function handleSync(request: Request, env: Env, ctx: ExecutionContext | undefined): Promise<Response> {
@@ -72,23 +80,33 @@ async function handleSync(request: Request, env: Env, ctx: ExecutionContext | un
   if (!parsed.ok) return json({ error: parsed.error }, 400);
   let response = await sync(env.DB, parsed.value, now);
 
+  // Only a request that brought changes can have anything to sort or title.
+  const settings = parsed.value.captures.length || parsed.value.items.length ? await modelSettings(env) : null;
+  let changed = false;
   // Sort brand-new captures now, so the answer already holds the real items. If the
   // model is slow the request answers with the provisional ones and the cron finishes the job.
   const fresh = parsed.value.captures.filter((c) => !c.deletedAt).slice(0, INLINE_SORT_MAX);
-  if (fresh.length) {
-    const deps = await sortDeps(env, now);
-    if (deps) {
-      const outcomes = await Promise.all(
-        fresh.map((c) =>
-          sortCapture(deps, c.id, INLINE_SORT_MS).catch((err) => {
-            console.error('inline sort', err);
-            return 'failed' as const;
-          }),
-        ),
-      );
-      if (outcomes.includes('sorted')) response = await sync(env.DB, { since: parsed.value.since, captures: [], items: [], settings: null }, now);
-    }
+  if (settings && fresh.length) {
+    const deps = { db: env.DB, sorter: createSorter(env), settings, now };
+    const outcomes = await Promise.all(
+      fresh.map((c) =>
+        sortCapture(deps, c.id, INLINE_SORT_MS).catch((err) => {
+          console.error('inline sort', err);
+          return 'failed' as const;
+        }),
+      ),
+    );
+    changed ||= outcomes.includes('sorted');
   }
+  // Then give a new long thought its short title, so it arrives in the same answer.
+  if (settings) {
+    const titles = await titlePending({ db: env.DB, titler: createTitler(env), settings, now }, INLINE_TITLE_MAX, INLINE_TITLE_MS).catch((err) => {
+      console.error('inline titles', err);
+      return null;
+    });
+    changed ||= Boolean(titles?.titled);
+  }
+  if (changed) response = await sync(env.DB, { since: parsed.value.since, captures: [], items: [], settings: null }, now);
   // A reminder that was already due when it arrived (the phone was offline) goes
   // out right away instead of waiting for the next cron minute.
   const stamp = now.toISOString();
@@ -187,10 +205,12 @@ export async function runCron(env: Env, now: Date): Promise<void> {
     const report = await deliverDueReminders(env.DB, createSender(env), now);
     if (report.due) console.log('reminders', JSON.stringify(report));
   }
-  const deps = await sortDeps(env, now);
-  if (deps) {
-    const tally = await sortPending(deps, CRON_SORT_MAX, CRON_SORT_MS);
+  const ai = await modelSettings(env);
+  if (ai) {
+    const tally = await sortPending({ db: env.DB, sorter: createSorter(env), settings: ai, now }, CRON_SORT_MAX, CRON_SORT_MS);
     if (tally.sorted || tally.failed || tally.capped) console.log('sorting', JSON.stringify(tally));
+    const titles = await titlePending({ db: env.DB, titler: createTitler(env), settings: ai, now }, CRON_TITLE_MAX, CRON_TITLE_MS);
+    if (titles.titled || titles.failed || titles.capped) console.log('titles', JSON.stringify(titles));
   }
   // The two once-a-day jobs. Each is one cheap lookup on every other minute.
   const settings = await loadSettings(env.DB);
