@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '$shared/capture';
 import { DEFAULT_SETTINGS } from '$shared/settings';
 import type { Item } from '$shared/types';
-import { archiveView, groceryAfterEdit, groceryLabel, groceryView, homeView, isOverdue, listItems, todayView } from '../src/lib/views';
+import { archiveView, groceryAfterEdit, groceryLabel, groceryView, homeView, isOverdue, listItems, thoughtsView, todayView } from '../src/lib/views';
 
 const TZ = 'Europe/Amsterdam';
 const NOW = new Date('2026-11-26T13:00:00.000Z'); // Thu 26 Nov 14:00 local
@@ -205,5 +205,29 @@ describe('homeView', () => {
   });
   it('is empty when nothing is due or new', () => {
     expect(homeView([items[5]!], NOW, TZ)).toEqual({ overdue: [], today: [], days: [] });
+  });
+});
+
+describe('thoughtsView', () => {
+  const t = (topic: string | null, minute: number, title: string, patch: Partial<Item> = {}) =>
+    item(`t ${title}`, { topic, createdAt: new Date(Date.UTC(2026, 10, 26, 12, minute)).toISOString(), ...patch });
+  const items = [
+    t('Annika', 1, 'eerste voor annika'),
+    t('Padel', 2, 'grip kopen'),
+    t('annika', 5, 'tweede voor annika'), // newest Annika thought, written in lower case
+    t(null, 9, 'zonder onderwerp'),
+    t('Padel', 3, 'al besproken', { status: 'done' }),
+    item('p geen gedachte'),
+  ];
+
+  it('groups open thoughts by topic, ignoring case: the topic with the newest thought first, no topic last', () => {
+    expect(thoughtsView(items).map((g) => [g.topic, titles(g.items)])).toEqual([
+      ['annika', ['Eerste voor annika', 'Tweede voor annika']],
+      ['Padel', ['Grip kopen']],
+      [null, ['Zonder onderwerp']],
+    ]);
+  });
+  it('is empty without open thoughts', () => {
+    expect(thoughtsView([item('p iets'), t('Padel', 1, 'klaar', { status: 'done' })])).toEqual([]);
   });
 });

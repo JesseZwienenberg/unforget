@@ -25,6 +25,7 @@
     { key: 'workDays', label: 'Work, no date', help: 'days untouched' },
     { key: 'overdueDays', label: 'Overdue', help: 'days after its time' },
     { key: 'groceriesDays', label: 'Groceries', help: 'days untouched' },
+    { key: 'thoughtsDays', label: 'Thoughts, no date', help: 'days untouched' },
   ];
 
   function toggle<T>(list: T[], value: T): T[] {
@@ -131,7 +132,7 @@
   <section>
     <h3>Prefixes</h3>
     <p class="muted">Start a capture with one of these and a space to pick the list yourself.</p>
-    <div class="grid three">
+    <div class="grid">
       {#each LISTS as list (list)}
         <label>{LIST_NAMES[list]} <input type="text" bind:value={s.prefixes[list]} maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
       {/each}
@@ -204,9 +205,6 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0.6rem;
-  }
-  .grid.three {
-    grid-template-columns: repeat(3, 1fr);
   }
   label {
     display: flex;

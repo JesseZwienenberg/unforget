@@ -200,7 +200,7 @@ describe('settings validation', () => {
   });
 
   it('explains what to fix', () => {
-    const bad: Settings = { ...S, timeZone: 'Nowhere', prefixes: { work: 'w', personal: 'w', groceries: 'g' }, grocerySections: [], llm: { enabled: true, dailyCap: 1.5 } };
+    const bad: Settings = { ...S, timeZone: 'Nowhere', prefixes: { work: 'w', personal: 'w', groceries: 'g', thoughts: 't' }, grocerySections: [], llm: { enabled: true, dailyCap: 1.5 } };
     const problems = settingsProblems(bad);
     expect(problems).toHaveLength(4);
     expect(problems[0]).toContain('Time zone');

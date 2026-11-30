@@ -6,6 +6,7 @@ import { capitalizeFirst } from '$shared/text';
 import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from '$shared/settings';
 import { resolveSnooze } from '$shared/snooze';
 import { formatWhen } from '$shared/time';
+import { knownTopics, topicKey } from '$shared/topics';
 import { LIST_NAMES, type CaptureSource, type Item, type VisibleList } from '$shared/types';
 import { downloadJson } from './export';
 import { cleanUrl, parseOpenItem, parseSetupLink, parseShare } from './launch';
@@ -304,10 +305,12 @@ class App {
       this.restoreText(text);
       return;
     }
-    const { capture, item } = createCapture(text, source, typedAt, this.settings, newId);
+    const { capture, item } = createCapture(text, source, typedAt, this.settings, newId, knownTopics(this.items));
     // Without a prefix the sorter decides the list. If it can answer right away, wait
-    // for it instead of showing the item under Personal first.
-    const awaitSort = splitPrefix(text, this.settings.prefixes).list === null && this.settings.llm.enabled && this.config !== null && navigator.onLine;
+    // for it instead of showing the item under Personal first. A thought the device
+    // filed itself (prefix or known topic) is final and never waits.
+    const awaitSort =
+      item.provisional && splitPrefix(text, this.settings.prefixes).list === null && this.settings.llm.enabled && this.config !== null && navigator.onLine;
     if (awaitSort) {
       this.sorting = new Set([...this.sorting, item.id]);
       setTimeout(() => this.stopWaiting(item.id), SORT_WAIT_MS);
@@ -361,8 +364,9 @@ class App {
 
   private savedText(item: Item): string {
     const when = item.remindAt ? ` · ⏰ ${formatWhen(item.remindAt, this.timeZone, this.now)}` : '';
+    const topic = item.list === 'thoughts' && item.topic ? ` › ${item.topic}` : '';
     // While the sorter is deciding, no list is named yet.
-    return this.sorting.has(item.id) ? `Saved${when} · ${item.title}` : `Saved → ${LIST_NAMES[item.list]}${when} · ${item.title}`;
+    return this.sorting.has(item.id) ? `Saved${when} · ${item.title}` : `Saved → ${LIST_NAMES[item.list]}${topic}${when} · ${item.title}`;
   }
 
   private async undoCapture(captureId: string): Promise<void> {
@@ -400,13 +404,38 @@ class App {
     else if (item) this.dismissToast();
   }
 
+  /** The same change to several items, saved and synced together. */
+  private async changeMany(ids: readonly string[], patch: Partial<Item>): Promise<void> {
+    const stamp = new Date().toISOString();
+    const next = this.items.filter((i) => ids.includes(i.id)).map((i) => ({ ...i, ...patch, updatedAt: this.bump(i, stamp), touchedAt: stamp }));
+    const byId = new Map(next.map((i) => [i.id, i]));
+    this.items = this.items.map((i) => byId.get(i.id) ?? i);
+    await this.storage.saveItems(next);
+    this.afterWrite();
+  }
+
+  /** "We talked about it": ticks off every open thought on a topic at once, with Undo. */
+  async talkedAbout(topic: string | null): Promise<void> {
+    const ids = this.items.filter((i) => i.list === 'thoughts' && i.status === 'open' && topicKey(i.topic) === topicKey(topic)).map((i) => i.id);
+    if (!ids.length) return;
+    await this.changeMany(ids, { status: 'done' });
+    this.showToast({
+      text: `Talked about ${topic ?? 'these'} · ${ids.length} ${ids.length === 1 ? 'thought' : 'thoughts'}`,
+      itemId: null,
+      undo: () => {
+        this.dismissToast();
+        void this.changeMany(ids, { status: 'open' });
+      },
+    });
+  }
+
   /** Puts a ticked grocery back on the list. */
   async readd(id: string): Promise<void> {
     await this.change(id, { status: 'open' });
   }
 
   /** Saves a manual fix. A hand-edited item is no longer provisional: the sorter must not overwrite it. */
-  async saveEdit(id: string, patch: Pick<Item, 'title' | 'list' | 'remindAt' | 'dueAt'>): Promise<void> {
+  async saveEdit(id: string, patch: Pick<Item, 'title' | 'list' | 'remindAt' | 'dueAt'> & Pick<Partial<Item>, 'topic'>): Promise<void> {
     const old = this.items.find((i) => i.id === id);
     if (!old) return;
     const title = capitalizeFirst(patch.title);
