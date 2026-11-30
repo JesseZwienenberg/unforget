@@ -4,7 +4,7 @@
 
 - **M0 – Bootstrap** (accepted 26 Nov 2026).
 - **M1 – Capture** (accepted 27 Nov 2026). Finding: no automatic keyboard on a cold start; handled with tap-anywhere-to-type.
-- **M3 – LLM sorting** (in use since 27 Nov). Follow-ups done: no list jump while sorting, capitalised titles, spending overview, grocery rename fix. Eval set: 38 of 38.
+- **M3 – LLM sorting** (in use since 27 Nov). Follow-ups done: no list jump while sorting, capitalised titles, spending overview, grocery rename fix. Eval set: 51 of 51 (30 Nov, after Thoughts; median response about 1 s).
 
 ## Not yet confirmed by a phone test
 
@@ -35,7 +35,7 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 - PR #3: Home instead of Today (step 1 of the plan below). Waiting for Jesse's phone test.
 - PR #4: server groundwork for Thoughts (step 2; nothing visible).
 - PR #5: Thoughts tab (step 3). Waiting for Jesse's phone test.
-- PR #6: the sorter learns Thoughts (step 4). Waiting for Jesse's phone test.
+- PR #6: the sorter learns Thoughts (step 4). Eval 51 of 51. Waiting for Jesse's phone test.
 
 Jesse said "go" on 30 Nov. The plan, four PRs in this order (all done):
 1. **Home instead of Today**: due-today and overdue pinned on top (only when there are any), then open items from the last 7 days, all lists except Groceries, grouped by day, newest first, with the list shown on each row. Tab count badge and digest tap stay (the digest opens Home).
