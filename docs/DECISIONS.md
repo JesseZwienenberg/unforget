@@ -179,6 +179,19 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - Undated thoughts fade `thoughtsDays` (default 30) after they were last touched; a thought with a time follows the overdue rule like everything else. The setting appears in the settings screen together with the Thoughts tab.
 - The lists the sorter may answer with are written out explicitly (work, personal, groceries) until the prompt learns about thoughts.
 
+## After v1: Thoughts tab (30 Nov)
+
+- Thoughts is a fifth tab. Open thoughts are grouped by topic: the topic with the newest thought first, thoughts without a topic last, and within a topic the oldest thought first, so it reads as a list of things to bring up. The full text is shown, never cut off.
+- Topics compare without regard to case ("annika" is "Annika"); a group shows the spelling of its newest thought.
+- The device files a thought by itself, as a final item (not provisional, so the server marks the capture sorted without calling the model, and the text never reaches the Anthropic API): with the Thoughts prefix (`t `, a new setting), optionally naming a topic (`t Annika: …`), or with `Annika: …` and no prefix when Annika is already a topic on this device. A new name before a colon goes to the sorter instead, so "Tandarts: bel morgen" keeps its reminder.
+- "Topic: text" needs a space after the colon and at most 3 words before it: times ("14:30") and links never match.
+- A device-filed thought keeps its words as typed (only the first letter is capitalised, as for every item), and no reminder is read from it: "over 2 uur" inside a thought is rarely a reminder. A time can still be set in the edit sheet.
+- "Talked about" on a topic ticks off all its open thoughts at once, saved and synced together, with Undo. Ticked thoughts are in the archive.
+- The edit sheet shows a thought in a multi-line box and adds a Topic field with the known topics as suggestions. Moving a thought to another list keeps its topic, so moving it back restores it.
+- On Home a thought's row reads "Thoughts › Annika".
+- Settings: the Thoughts prefix joins the others (the prefix fields are now a 2-by-2 grid) and all prefixes must differ; a stored settings document without a Thoughts prefix gets `t`. "Thoughts, no date" joins the fading periods.
+- Frontend is about 76 KB gzipped (budget 80).
+
 ## Later
 
 Nothing yet.
