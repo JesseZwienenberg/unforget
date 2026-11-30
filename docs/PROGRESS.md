@@ -32,9 +32,10 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 
 - PR #1: pull requests run the same checks as a push to `main`.
 - PR #2: archive sheet. "Open archive" in the More sheet lists faded and ticked-off items (not groceries), with one-tap restore. Waiting for Jesse's phone test.
-- Home instead of Today (first PR of the plan below). Waiting for Jesse's phone test.
+- PR #3: Home instead of Today (step 1 of the plan below). Waiting for Jesse's phone test.
+- PR #4: server groundwork for Thoughts (step 2; nothing visible).
 
-Jesse said "go" on 30 Nov. The plan, four PRs in this order (1 is done):
+Jesse said "go" on 30 Nov. The plan, four PRs in this order (1 and 2 are done):
 1. **Home instead of Today**: due-today and overdue pinned on top (only when there are any), then open items from the last 7 days, all lists except Groceries, grouped by day, newest first, with the list shown on each row. Tab count badge and digest tap stay (the digest opens Home).
 2. **Server groundwork**: the Worker accepts a `thoughts` list and a nullable `topic` per item (new D1 column); an item sent without `topic` by an older app keeps its topic.
 3. **Thoughts tab** (fifth tab: Home · Work · Personal · Groceries · Thoughts): thoughts grouped by topic, full text shown (never cut off); prefix `t ` files under Thoughts; "Annika: …" goes straight to an existing topic without the sorter (a new topic before a colon still goes through the sorter, so "Tandarts: bel morgen" can't silently lose its reminder); topic field in the edit sheet; a "Talked about" button per topic ticks off all its thoughts at once (with Undo); "Fade Thoughts after 30 days" setting.
@@ -44,7 +45,7 @@ Left out for now: the "seeing Annika" link (a reminder that mentions a topic als
 
 ## Exact next step
 
-1. Build the rest of the plan above (PRs 2 to 4), in order, one at a time (each merged and deployed before the next).
+1. Build the rest of the plan above (steps 3 and 4), in order, one at a time (each merged and deployed before the next).
 2. Still open from M5: Jesse's report on a normal day of use (anything slow or awkward, the "Ready to type in … ms" number, and the M2 and M4 phone checks: a reminder with the phone locked, the overnight reminder, the digest, clean-up). Fix what he reports.
 3. v1 is then done. The spec's success test: two weeks later Jesse no longer texts himself on WhatsApp. v2 ideas are in SPEC.md section 8; do not start them without him asking.
 
