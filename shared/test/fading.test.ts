@@ -29,6 +29,14 @@ describe('fading rules', () => {
     expect(shouldFade(i, new Date(Date.UTC(2026, 11, 1, 12)), S)).toBe(true);
   });
 
+  it('undated thoughts fade 30 days after they were last touched', () => {
+    const i = item('p iets voor Annika', 1, { list: 'thoughts', topic: 'Annika' });
+    expect(fadesAt(i, S)).toEqual(day(31));
+    expect(shouldFade(i, new Date(Date.UTC(2026, 10, 30, 12)), S)).toBe(false);
+    expect(shouldFade(i, new Date(Date.UTC(2026, 11, 1, 12)), S)).toBe(true);
+    expect(fadesAt(i, { ...S, fading: { ...S.fading, thoughtsDays: null } })).toBeNull();
+  });
+
   it('groceries never fade until ticked off', () => {
     expect(shouldFade(item('g melk', 1), new Date(Date.UTC(2028, 0, 1)), S)).toBe(false);
     expect(fadesAt(item('g melk', 1), S)).toBeNull();
@@ -76,7 +84,7 @@ describe('fading rules', () => {
   });
 
   it('follows the settings: other periods, never, and groceries on', () => {
-    const mine: Settings = { ...S, fading: { personalDays: 3, workDays: null, overdueDays: null, groceriesDays: 10 } };
+    const mine: Settings = { ...S, fading: { personalDays: 3, workDays: null, overdueDays: null, groceriesDays: 10, thoughtsDays: null } };
     expect(fades(item('p a', 1), 4, mine)).toBe(true);
     expect(shouldFade(item('w a', 1), new Date(Date.UTC(2030, 0, 1)), mine)).toBe(false);
     expect(shouldFade(item('p late', 1, { remindAt: day(2).toISOString() }), new Date(Date.UTC(2030, 0, 1)), mine)).toBe(false);
@@ -183,7 +191,7 @@ describe('settings validation', () => {
     expect(s.timeZone).toBe('Europe/Amsterdam');
     expect(s.vagueTimes).toEqual({ morning: '07:45', afternoon: '13:00', evening: '21:15', weekend: '10:00' });
     expect(s.digest).toEqual({ time: '08:00', days: [1, 5] });
-    expect(s.fading).toEqual({ personalDays: 14, workDays: null, overdueDays: 3, groceriesDays: null });
+    expect(s.fading).toEqual({ personalDays: 14, workDays: null, overdueDays: 3, groceriesDays: null, thoughtsDays: 30 });
     expect(s.notificationButtons).toEqual(['done', 'snooze:1h']);
     expect(s.snoozePresets).toEqual(['2h']);
     expect(s.prefixes).toEqual(S.prefixes);
