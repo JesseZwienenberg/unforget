@@ -5,6 +5,7 @@ import type { Settings } from '../../../shared/src/settings';
 import { localDate } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
 import { capitalizeFirst } from '../../../shared/src/text';
+import { matchTopic, splitTopic } from '../../../shared/src/topics';
 import { recordTokens } from '../usage';
 import type { Sorter } from './llm';
 import { parseSortOutput, type SortedItem } from './output';
@@ -118,8 +119,21 @@ async function finish(db: D1Database, id: string, status: 'sorted' | 'failed' | 
   ]);
 }
 
+export interface SettleContext {
+  /** The capture text without its prefix: a capture that is one thought keeps it word for word. */
+  text?: string;
+  /** Topics already in use: a topic the model names is stored in the spelling it already has. */
+  topics?: readonly string[];
+}
+
 /** Applies the user's intent on top of the model's answer. */
-export function settle(items: SortedItem[], fixedList: ListId | null, deviceRemindAt: string | null, settings: Settings): (SortedItem & { unsorted: boolean })[] {
+export function settle(
+  items: SortedItem[],
+  fixedList: ListId | null,
+  deviceRemindAt: string | null,
+  settings: Settings,
+  context: SettleContext = {},
+): (SortedItem & { unsorted: boolean })[] {
   const sections = settings.grocerySections;
   const fallbackSection = sections.includes('Other') ? 'Other' : (sections[sections.length - 1] ?? 'Other');
   const settled = items.map((raw) => {
@@ -135,28 +149,44 @@ export function settle(items: SortedItem[], fixedList: ListId | null, deviceRemi
         fixedList === 'groceries'
           ? (item.grocery ?? { canonicalName: item.title.toLowerCase(), displayName: item.title, quantity: null, section: fallbackSection })
           : null;
-      return { ...item, list: fixedList, grocery, unsorted: false };
+      return withTopic({ ...item, list: fixedList, grocery, unsorted: false }, context.topics);
     }
-    if (item.confidence < MIN_CONFIDENCE) return { ...item, list: 'personal' as const, grocery: null, unsorted: true };
-    return { ...item, unsorted: false };
+    if (item.confidence < MIN_CONFIDENCE) return withTopic({ ...item, list: 'personal' as const, grocery: null, unsorted: true }, context.topics);
+    return withTopic({ ...item, unsorted: false }, context.topics);
   });
+  // A capture that is a single thought keeps Jesse's own words, whatever the model made of
+  // them; a leading "Topic:" is dropped, the topic says it already.
+  const only = settled.length === 1 ? settled[0] : undefined;
+  if (only?.list === 'thoughts' && context.text?.trim()) {
+    const named = splitTopic(context.text);
+    const words = named && only.topic && named.topic.toLowerCase() === only.topic.toLowerCase() ? named.rest : context.text.trim();
+    only.title = capitalizeFirst(words);
+  }
   // The phone computed relative times exactly, from the moment of typing. Keep its value.
+  // Not forced onto a thought: a time in a thought is usually part of what Jesse wants to say.
   if (deviceRemindAt) {
     const device = Date.parse(deviceRemindAt);
-    if (settled.length === 1) settled[0]!.remindAt = deviceRemindAt;
+    if (only && only.list !== 'thoughts') only.remindAt = deviceRemindAt;
     else for (const item of settled) if (item.remindAt && Math.abs(Date.parse(item.remindAt) - device) <= SNAP_MS) item.remindAt = deviceRemindAt;
   }
   return settled;
+}
+
+/** Only thoughts carry a topic, in the spelling already in use when there is one. */
+function withTopic<T extends SortedItem>(item: T, topics: readonly string[] = []): T {
+  const { topic, ...rest } = item;
+  if (item.list !== 'thoughts') return rest as T;
+  return { ...rest, topic: topic ? (matchTopic(topic, topics) ?? topic) : null } as T;
 }
 
 const UPSERT_ITEM = `
 INSERT INTO items (
   id, capture_id, list, title, remind_at, due_at, notified_at, status, touched_at,
   grocery_canonical, grocery_display, grocery_quantity, grocery_section,
-  unsorted, provisional, created_at, updated_at, deleted_at, rev)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, 'open', ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13, ?14, NULL, ${REV} - ?15)
+  unsorted, provisional, created_at, updated_at, deleted_at, rev, topic)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, 'open', ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13, ?14, NULL, ${REV} - ?15, ?16)
 ON CONFLICT (id) DO UPDATE SET
-  list = excluded.list, title = excluded.title,
+  list = excluded.list, title = excluded.title, topic = excluded.topic,
   notified_at = CASE WHEN excluded.remind_at IS items.remind_at THEN items.notified_at ELSE NULL END,
   remind_at = excluded.remind_at, due_at = excluded.due_at,
   grocery_canonical = excluded.grocery_canonical, grocery_display = excluded.grocery_display,
@@ -233,6 +263,7 @@ async function apply(deps: SortDeps, capture: CaptureRow, provisional: ItemRow, 
           new Date(Date.parse(provisional.created_at) + k).toISOString(),
           isProvisional ? after(provisional.updated_at, now) : now.toISOString(),
           k++,
+          item.list === 'thoughts' ? (item.topic ?? null) : null,
         ),
     );
   }
@@ -282,10 +313,11 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   const capturedAt = new Date(capture.captured_at);
   const { list: fixedList, rest } = splitPrefix(capture.text, settings.prefixes);
   const deviceRemindAt = parseCapture(capture.text, capturedAt, settings.prefixes).remindAt;
+  const topics = await knownTopics(db);
 
   let sorted: SortedItem[];
   try {
-    const answer = await deps.sorter({ text: rest, capturedAt, settings, fixedList, deviceRemindAt }, timeoutMs);
+    const answer = await deps.sorter({ text: rest, capturedAt, settings, fixedList, deviceRemindAt, topics }, timeoutMs);
     // Count the tokens before validating: a useless answer still cost money.
     await recordTokens(db, settings, now, answer.tokens);
     sorted = parseSortOutput(answer.output, settings);
@@ -298,8 +330,22 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
     return 'failed';
   }
 
-  await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings));
+  await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text: rest, topics }));
   return 'sorted';
+}
+
+/** Topics on thoughts, most recently used first, in their latest spelling. */
+export async function knownTopics(db: D1Database, limit = 30): Promise<string[]> {
+  // SQLite returns the other columns of the row that holds MAX(): the latest spelling.
+  const { results } = await db
+    .prepare(
+      `SELECT topic, MAX(updated_at) AS used FROM items
+       WHERE list = 'thoughts' AND topic IS NOT NULL AND deleted_at IS NULL
+       GROUP BY lower(topic) ORDER BY used DESC LIMIT ?1`,
+    )
+    .bind(limit)
+    .all<{ topic: string }>();
+  return results.map((r) => r.topic);
 }
 
 /** The cron's share: captures the sync request could not sort in time, oldest first. */
