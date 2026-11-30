@@ -1,9 +1,15 @@
 // Data shapes shared by the app and the Worker. All times are UTC ISO strings
 // in the exact format Date.prototype.toISOString() produces, so they sort as text.
 
-export type ListId = 'work' | 'personal' | 'groceries';
-export const LISTS: readonly ListId[] = ['work', 'personal', 'groceries'];
-export const LIST_NAMES: Record<ListId, string> = { work: 'Work', personal: 'Personal', groceries: 'Groceries' };
+export type ListId = 'work' | 'personal' | 'groceries' | 'thoughts';
+/** Every list an item can be on. The server accepts all of them. */
+export const ALL_LISTS: readonly ListId[] = ['work', 'personal', 'groceries', 'thoughts'];
+/** The lists the app offers as tabs, in the edit sheet and as prefixes. Thoughts joins when its tab ships. */
+export type VisibleList = Exclude<ListId, 'thoughts'>;
+export const LISTS: readonly VisibleList[] = ['work', 'personal', 'groceries'];
+export const LIST_NAMES: Record<ListId, string> = { work: 'Work', personal: 'Personal', groceries: 'Groceries', thoughts: 'Thoughts' };
+/** Longest topic name a thought can have ("Annika", "Padel"). */
+export const MAX_TOPIC_LENGTH = 60;
 
 export type ItemStatus = 'open' | 'done' | 'archived';
 export type CaptureSource = 'typed' | 'share';
@@ -46,6 +52,12 @@ export interface Item {
   grocery: Grocery | null;
   /** The sorter was not confident; it was filed under Personal. */
   unsorted: boolean;
+  /**
+   * Thoughts only: who or what the thought is about ("Annika", "Padel"); null = no topic.
+   * Absent on items written by app versions from before Thoughts: the server then keeps
+   * whatever topic it already has.
+   */
+  topic?: string | null;
   /** Made on the device by the quick parser; the LLM result may still replace it. */
   provisional: boolean;
   createdAt: string;

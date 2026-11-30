@@ -3,8 +3,8 @@
 //  - An item with a time (reminder or deadline) that has passed fades `overdueDays`
 //    after that time.
 //  - An item with a time still ahead does not fade: it is waiting for its moment.
-//  - An undated Personal or Work item fades `personalDays` / `workDays` after it
-//    was last touched.
+//  - An undated Personal, Work or Thoughts item fades `personalDays` / `workDays` /
+//    `thoughtsDays` after it was last touched.
 //  - Groceries fade only if `groceriesDays` is set (off by default).
 //  - Touching an item (snooze, edit, re-add) restarts its clock.
 import type { Settings } from './settings';
@@ -40,7 +40,7 @@ export function fadesAt(item: Item, settings: Settings): Date | null {
     // Counts from its time, or from the last touch if that was later.
     return new Date(Math.max(time.getTime(), touched) + fading.overdueDays * DAY_MS);
   }
-  const days = item.list === 'work' ? fading.workDays : fading.personalDays;
+  const days = item.list === 'work' ? fading.workDays : item.list === 'thoughts' ? fading.thoughtsDays : fading.personalDays;
   return days === null ? null : new Date(touched + days * DAY_MS);
 }
 
