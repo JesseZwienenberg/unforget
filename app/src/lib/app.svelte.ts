@@ -15,7 +15,7 @@ import type { Config, Storage } from './storage/types';
 import { OfflineError, runSync, UnauthorizedError } from './sync';
 import { groceryAfterEdit } from './views';
 
-export type Tab = 'today' | ListId;
+export type Tab = 'home' | ListId;
 export type SyncState = 'unconfigured' | 'idle' | 'syncing' | 'offline' | 'unauthorized' | 'error';
 
 export interface Toast {
@@ -42,7 +42,7 @@ class App {
   ready = $state(false);
   items = $state.raw<Item[]>([]);
   settings = $state.raw<Settings>(DEFAULT_SETTINGS);
-  tab = $state<Tab>('today');
+  tab = $state<Tab>('home');
   now = $state(new Date());
 
   syncState = $state<SyncState>('unconfigured');
@@ -199,7 +199,7 @@ class App {
       if (data?.type === 'sync') this.requestSync();
       if (data?.type === 'open-item') {
         this.wantedItemId = data.itemId ?? null;
-        if (!data.itemId) this.tab = 'today';
+        if (!data.itemId) this.tab = 'home';
         this.openWanted();
         this.requestSync();
       }
