@@ -36,6 +36,7 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 - PR #4: server groundwork for Thoughts (step 2; nothing visible).
 - PR #5: Thoughts tab (step 3). Waiting for Jesse's phone test.
 - PR #6: the sorter learns Thoughts (step 4). Eval 51 of 51. Waiting for Jesse's phone test.
+- PR #7: the keyboard no longer opens by itself (Jesse's request: Home is worth reading first).
 
 Jesse said "go" on 30 Nov. The plan, four PRs in this order (all done):
 1. **Home instead of Today**: due-today and overdue pinned on top (only when there are any), then open items from the last 7 days, all lists except Groceries, grouped by day, newest first, with the list shown on each row. Tab count badge and digest tap stay (the digest opens Home).
@@ -61,5 +62,4 @@ Left out for now: the "seeing Annika" link (a reminder that mentions a topic als
 - Real push delivery (reminders, digest) is only fully proven on the phone, and those tests are not finished.
 - Undo after a grocery merge does not lower the merged quantity again.
 - Items created before 27 Nov keep a lowercase first letter.
-- The keyboard does not open by itself on a cold start (Android limit); tap anywhere.
 - The installed app picks up a new version on the second open after a deploy.

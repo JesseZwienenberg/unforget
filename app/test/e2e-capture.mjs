@@ -122,7 +122,7 @@ try {
   await phone.page.goto(SETUP);
   await phone.synced();
   if (phone.page.url() !== APP) throw new Error(`setup fragment still in URL: ${phone.page.url()}`);
-  if (!(await phone.box.evaluate((el) => el === document.activeElement))) throw new Error('capture box is not focused on open');
+  if (await phone.box.evaluate((el) => el === document.activeElement)) throw new Error('the box took focus on open: the keyboard would come up by itself');
 
   step('phone: capture offline, with a prefix and a relative time');
   await phone.context.setOffline(true);
@@ -132,6 +132,20 @@ try {
   await phone.page.locator('.toast').getByText('not scheduled yet: offline').waitFor({ timeout: 5000 });
   if ((await phone.box.inputValue()) !== '') throw new Error('box was not cleared');
   if (!(await phone.box.evaluate((el) => el === document.activeElement))) throw new Error('box lost focus after saving');
+  // Leaving the app with an empty box lets go of it; half-typed text keeps it.
+  const leaveAndReturn = () =>
+    phone.page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      delete document.visibilityState;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  await leaveAndReturn();
+  if (await phone.box.evaluate((el) => el === document.activeElement)) throw new Error('an empty box kept focus after leaving the app');
+  await phone.box.fill('half getypt');
+  await leaveAndReturn();
+  if (!(await phone.box.evaluate((el) => el === document.activeElement))) throw new Error('half-typed text lost the box after leaving the app');
+  await phone.box.fill('');
   await phone.capture('G Ketchup');
   await phone.page.getByText('Saved → Groceries · Ketchup').waitFor({ timeout: 5000 });
   await phone.capture('w kwartaalcijfers nakijken');

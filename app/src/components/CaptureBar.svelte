@@ -5,14 +5,20 @@
   let text = $state('');
   let input: HTMLInputElement;
 
-  // Land in the box. Android decides whether the keyboard opens without a tap.
+  // The app opens on Home without the keyboard: you read first, and tap the box to type.
   onMount(() => {
     app.focusBox = () => input.focus();
     app.restoreText = (value) => {
       if (!text) text = value;
     };
-    input.focus();
     app.bootMs = Math.round(performance.now());
+    // Leaving the app with an empty box lets go of it, so coming back does not bring the
+    // keyboard up by itself. Half-typed text keeps the box, to carry on where you were.
+    const leave = () => {
+      if (document.visibilityState === 'hidden' && !text.trim()) input.blur();
+    };
+    document.addEventListener('visibilitychange', leave);
+    return () => document.removeEventListener('visibilitychange', leave);
   });
 
   function submit(event: SubmitEvent) {
@@ -26,12 +32,10 @@
 </script>
 
 <form onsubmit={submit}>
-  <!-- svelte-ignore a11y_autofocus -->
   <input
     bind:this={input}
     bind:value={text}
     type="text"
-    autofocus
     enterkeyhint="send"
     autocomplete="off"
     autocapitalize="sentences"

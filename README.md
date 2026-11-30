@@ -105,7 +105,8 @@ The app stores the token on the device and removes it from the address bar.
 - Tap the toast to fix the list, time or title; Undo removes the capture.
 - Share text or a link from any Android app to Unforget to capture it.
 - The dot in the top right shows sync status; tap it for Sync now, notifications and Export.
-- Tap anywhere on empty space to bring up the keyboard.
+- The keyboard does not open by itself, so you can read Home first: tap the box, or any empty
+  space, to type. After a capture the keyboard stays up for the next one.
 - The app opens on **Home**: overdue and due-today items pinned on top, then everything you
   captured in the last 7 days (except groceries), newest first, with its list on each row.
 - Swipe sideways, or tap the tabs above the box, to move between Home, Work, Personal,
