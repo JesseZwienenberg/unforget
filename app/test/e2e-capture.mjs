@@ -98,8 +98,14 @@ async function device(name) {
     await settings.getByRole('button', { name: 'Save settings' }).click();
     await settings.waitFor({ state: 'hidden' });
   };
+  const archive = page.getByRole('dialog', { name: 'Archive' });
+  const openArchive = async () => {
+    await status.click();
+    await page.getByRole('button', { name: 'Open archive' }).click();
+    await archive.getByRole('button', { name: 'Clean up now' }).waitFor();
+  };
   const synced = () => page.waitForSelector('button.status[data-sync="idle"][data-waiting="0"]', { timeout: 15000 });
-  return { context, page, box, tab, capture, status, synced, settings, openSettings, saveSettings };
+  return { context, page, box, tab, capture, status, synced, settings, openSettings, saveSettings, archive, openArchive };
 }
 
 const see = (page, text) => page.getByText(text, { exact: true }).first().waitFor({ timeout: 10000 });
@@ -310,18 +316,29 @@ try {
   await phone.settings.getByLabel('Personal, no date').fill('0');
   await phone.saveSettings();
   await phone.synced();
-  await phone.openSettings();
-  await phone.settings.getByRole('button', { name: 'Clean up now' }).click();
-  await phone.settings.getByText(/^Archived \d+ items?\.$/).waitFor({ timeout: 15000 });
-  await phone.settings.locator('.archive').getByText('Fiets naar de maker').waitFor({ timeout: 5000 });
-  if (await phone.settings.locator('.archive').getByText('Kantoor bellen').count()) throw new Error('a Work item was archived by the Personal rule');
-  await phone.settings.locator('.archive button', { hasText: 'Fiets naar de maker' }).click();
+  await phone.openArchive();
+  await phone.archive.getByRole('button', { name: 'Clean up now' }).click();
+  await phone.archive.getByText(/^Archived \d+ items?\.$/).waitFor({ timeout: 15000 });
+  await phone.archive.locator('.archive button', { hasText: 'Fiets naar de maker' }).getByText(/^Personal · faded /).waitFor({ timeout: 5000 });
+  if (await phone.archive.locator('.archive').getByText('Kantoor bellen').count()) throw new Error('a Work item was archived by the Personal rule');
+  await phone.archive.locator('.archive button', { hasText: 'Fiets naar de maker' }).click();
   await phone.page.getByText('Restored → Personal · Fiets naar de maker').waitFor({ timeout: 5000 });
+
+  step('archive: ticked-off items are listed too (groceries not), and one tap reopens them');
+  await phone.archive.locator('.archive button', { hasText: 'Oven uit' }).getByText(/^Personal · done /).waitFor({ timeout: 5000 });
+  if (await phone.archive.locator('.archive').getByText('Ketchup').count()) throw new Error('a ticked grocery is in the archive');
+  await phone.archive.locator('.archive button', { hasText: 'Oven uit' }).click();
+  await phone.page.getByText('Restored → Personal · Oven uit').waitFor({ timeout: 5000 });
+  await gone(phone.archive, 'Oven uit');
+  await phone.page.keyboard.press('Escape');
+  await phone.archive.waitFor({ state: 'hidden' });
+  await phone.openSettings();
   await phone.settings.getByLabel('Personal, no date').fill('14');
   await phone.saveSettings();
   await phone.synced();
   await phone.tab('Personal');
   await phone.page.locator('li', { hasText: 'Fiets naar de maker' }).waitFor({ timeout: 5000 });
+  await phone.page.locator('main li', { hasText: 'Oven uit' }).waitFor({ timeout: 5000 });
   await phone.page.locator('main li', { hasText: 'Taart bestellen voor zaterdag' }).waitFor({ timeout: 5000 }); // has a deadline ahead: never fades early
   await phone.tab('Groceries');
   await phone.page.getByLabel(/^Mark done: Melk/).waitFor({ timeout: 5000 }); // groceries never fade

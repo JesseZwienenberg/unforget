@@ -108,6 +108,11 @@ try {
   await page.getByRole('button', { name: 'Save settings' }).waitFor();
   await checkNames('the settings screen');
   await page.keyboard.press('Escape');
+  await page.getByLabel('Sync status and more').click();
+  await page.getByRole('button', { name: 'Open archive' }).click();
+  await page.getByRole('button', { name: 'Clean up now' }).waitFor();
+  await checkNames('the archive');
+  await page.keyboard.press('Escape');
   await page.getByRole('navigation').getByRole('button', { name: 'Personal' }).click();
   await page.locator('li button.body').first().click();
   await page.getByRole('dialog', { name: 'Fix item' }).getByRole('button', { name: 'Save' }).waitFor();
