@@ -207,6 +207,19 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - The capture box no longer takes focus when the app opens (Jesse's request, replacing the spec's "try to open the keyboard automatically"): now that Home is worth reading, the keyboard would cover it. Tapping the box or any empty space still brings the keyboard up, and after a capture it stays up for the next one.
 - Leaving the app with an empty box lets go of it, so returning to the running app (where Android would bring the keyboard back) does not open it either. Half-typed text keeps the box, so you can carry on.
 
+## After v1: short titles for long thoughts, server (Jesse, 30 Nov)
+
+- A thought with more than 10 words (about one line on the phone) gets a short title of 2 to 6 words from Claude Haiku, in the language of the thought. It is stored next to the text (`headline`, migration 0007); the text itself is never changed.
+- Jesse chose that every long thought gets a title, including thoughts filed on the device (`t …`, `Annika: …`). So their text now goes to the Anthropic API too, once per text. Only while "Sort captures automatically" is on; with it off nothing is sent.
+- The headline is server-owned, like `notifiedAt`: devices only read it, and the server ignores one sent by a device. When a device changes the text, the server clears the headline in the same upsert (so app versions that know nothing about headlines can't leave a stale one), and a new one is made. Other edits (done, snooze, topic) keep it.
+- Writing a headline raises the row's `rev` but not its `updatedAt`: devices pick it up on their next sync (a tie goes to the server copy when nothing is waiting to be sent), and a device's own edit made before it still wins.
+- A separate small call per thought (its own prompt and tool, `title_note`), not part of the sorting call: one path for every thought, whether the sorter or the device filed it, and for edited texts.
+- Up to 3 thoughts are titled inside the sync request (2.5-second limit, after sorting), so a new long thought usually comes back with its title in the same answer; the cron does up to 5 a minute. Newest first.
+- Each thought is claimed before the call (2-minute lease), so the sync request and the cron never title it twice. A failed attempt waits 1, 5, 30, 180, then 720 minutes; after 5 attempts it stays without a title until its text changes. The daily cap is shared with sorting; at the cap a thought waits an hour without using up an attempt.
+- Model titles are tidied (quotes, a final full stop, the first letter) and rejected when longer than 8 words or 60 characters.
+- Calls and tokens count in the spending overview like sorting calls.
+- A title eval set (`evals/titles.ts`, 12 notes in Dutch and English) runs in the same workflow as the sorting eval. A title must have 2 to 6 words and contain a key word of the note (so a translated title fails); the report lists every title, since a good title is partly taste.
+
 ## Later
 
 Nothing yet.
