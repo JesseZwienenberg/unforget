@@ -22,12 +22,19 @@ export interface ExpectedItem {
   section?: string[];
   quantity?: number | null;
   unsorted?: boolean;
+  /** For thoughts: the topic, compared without regard to case; null for "must have none". */
+  topic?: string | null;
 }
 
 export interface EvalCase {
   text: string;
   expect: ExpectedItem[];
+  /** Topics already in use; KNOWN_TOPICS when left out. */
+  topics?: string[];
 }
+
+/** The topics every case starts with, like Jesse's real list. */
+export const KNOWN_TOPICS = ['Annika', 'Padel'];
 
 const g = (title: string, canonical: string[], section: string[], quantity: number | null = null): ExpectedItem => ({
   list: 'groceries',
@@ -112,4 +119,24 @@ export const CASES: EvalCase[] = [
   { text: 'nieuwe serie kijken: Severance', expect: [{ list: 'personal', title: 'severance', remindAt: null, dueAt: null }] },
   { text: 'bellen en afspraak maken met de fysio', expect: [{ list: 'personal', title: 'fysio', remindAt: null, dueAt: null }] },
   { text: 'fgdh', expect: [{ list: 'personal', unsorted: true }] },
+
+  // --- thoughts: something to bring up with someone or keep in mind, under a topic
+  { text: 'vragen aan Annika hoe haar presentatie ging', expect: [{ list: 'thoughts', topic: 'Annika', title: 'presentatie', remindAt: null }] },
+  { text: 'ik moet tegen Annika zeggen dat ik volgend weekend niet kan', expect: [{ list: 'thoughts', topic: 'Annika', title: 'volgend weekend', remindAt: null }] },
+  { text: 'ik vind het echt leuk hoe spontaan annika is, wil ik haar een keer zeggen', expect: [{ list: 'thoughts', topic: 'Annika', title: 'spontaan' }] },
+  { text: 'tell Annika about the concert tickets idea', expect: [{ list: 'thoughts', topic: 'Annika', title: 'concert' }] },
+  { text: 'Annika: vrijdag samen naar de film?', expect: [{ list: 'thoughts', topic: 'Annika', title: 'samen naar de film', remindAt: null }] },
+  { text: 'padel tip: bij de bandeja de bal meer zijwaarts raken', expect: [{ list: 'thoughts', topic: 'Padel', title: 'bandeja' }] },
+  { text: 'padel: vaker aan het net na een goede lob', topics: [], expect: [{ list: 'thoughts', topic: 'Padel', title: 'aan het net' }] },
+  { text: 'aan Bram vragen of hij nog hulp nodig heeft met verhuizen', expect: [{ list: 'thoughts', topic: 'Bram', title: 'verhuizen' }] },
+  {
+    text: 'melk halen en Annika vragen hoe haar presentatie ging',
+    expect: [g('melk', ['milk'], ['Dairy & eggs']), { list: 'thoughts', topic: 'Annika', title: 'presentatie' }],
+  },
+
+  // --- to-dos about a person stay to-dos
+  { text: 'zaterdag cadeau voor Annika regelen', expect: [{ list: 'personal', title: 'cadeau', onDate: '2026-11-28', topic: null }] },
+  { text: 'Annika bellen over kerst', expect: [{ list: 'personal', title: 'annika bellen', topic: null }] },
+  { text: 'Tandarts: morgen om 9 uur bellen', expect: [{ list: 'personal', title: 'tandarts', remindAt: '2026-11-27 09:00', topic: null }] },
+  { text: 'boodschappen: melk en eieren', expect: [g('melk', ['milk'], ['Dairy & eggs']), g('eier', ['egg'], ['Dairy & eggs'])] },
 ];
