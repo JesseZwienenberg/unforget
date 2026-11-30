@@ -33,7 +33,7 @@ const UPSERT_ITEMS = `
 INSERT INTO items (
   id, capture_id, list, title, remind_at, due_at, notified_at, status, touched_at,
   grocery_canonical, grocery_display, grocery_quantity, grocery_section,
-  unsorted, provisional, created_at, updated_at, deleted_at, rev)
+  unsorted, provisional, topic, created_at, updated_at, deleted_at, rev)
 SELECT
   json_extract(j.value, '$.id'),
   json_extract(j.value, '$.captureId'),
@@ -50,6 +50,10 @@ SELECT
   json_extract(j.value, '$.grocery.section'),
   json_extract(j.value, '$.unsorted'),
   json_extract(j.value, '$.provisional'),
+  -- An app version from before Thoughts sends no topic at all: keep the one we have.
+  CASE WHEN json_type(j.value, '$.topic') IS NULL
+    THEN (SELECT i.topic FROM items AS i WHERE i.id = json_extract(j.value, '$.id'))
+    ELSE json_extract(j.value, '$.topic') END,
   json_extract(j.value, '$.createdAt'),
   json_extract(j.value, '$.updatedAt'),
   json_extract(j.value, '$.deletedAt'),
@@ -72,6 +76,7 @@ ON CONFLICT (id) DO UPDATE SET
   grocery_section = excluded.grocery_section,
   unsorted = excluded.unsorted,
   provisional = excluded.provisional,
+  topic = excluded.topic,
   updated_at = excluded.updated_at,
   deleted_at = excluded.deleted_at,
   rev = excluded.rev
@@ -110,6 +115,7 @@ interface ItemRow {
   grocery_section: string | null;
   unsorted: number;
   provisional: number;
+  topic: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -156,6 +162,8 @@ export function itemFromRow(r: ItemRow): Item {
           },
     unsorted: r.unsorted === 1,
     provisional: r.provisional === 1,
+    // Only thoughts have one; other items keep the shape older app versions know.
+    ...(r.topic === null || r.topic === undefined ? {} : { topic: r.topic }),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     deletedAt: r.deleted_at,
