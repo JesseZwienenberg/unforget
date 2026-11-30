@@ -1,4 +1,4 @@
-import type { ListId } from './types';
+import type { VisibleList } from './types';
 
 export interface Settings {
   timeZone: string;
@@ -11,12 +11,12 @@ export interface Settings {
   };
   digest: { time: string; days: number[] };
   /** Days until an untouched item is archived; null = never. */
-  fading: { personalDays: number | null; workDays: number | null; overdueDays: number | null; groceriesDays: number | null };
+  fading: { personalDays: number | null; workDays: number | null; overdueDays: number | null; groceriesDays: number | null; thoughtsDays: number | null };
   /** Two buttons on each reminder notification: 'done' or 'snooze:<preset>'. */
   notificationButtons: [string, string];
   /** Presets offered in the snooze sheet: '<n>m', '<n>h', 'tonight', 'tomorrow-morning'. */
   snoozePresets: string[];
-  prefixes: Record<ListId, string>;
+  prefixes: Record<VisibleList, string>;
   grocerySections: string[];
   llm: { enabled: boolean; dailyCap: number };
 }
@@ -25,7 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   timeZone: 'Europe/Amsterdam',
   vagueTimes: { morning: '07:45', afternoon: '13:00', evening: '20:00', weekend: '10:00' },
   digest: { time: '08:00', days: [0, 1, 2, 3, 4, 5, 6] },
-  fading: { personalDays: 14, workDays: 30, overdueDays: 7, groceriesDays: null },
+  fading: { personalDays: 14, workDays: 30, overdueDays: 7, groceriesDays: null, thoughtsDays: 30 },
   notificationButtons: ['done', 'snooze:1h'],
   snoozePresets: ['1h', 'tonight', 'tomorrow-morning'],
   prefixes: { work: 'w', personal: 'p', groceries: 'g' },
@@ -105,6 +105,7 @@ export function withDefaults(stored: unknown): Settings {
       workDays: days(fading.workDays, d.fading.workDays),
       overdueDays: days(fading.overdueDays, d.fading.overdueDays),
       groceriesDays: days(fading.groceriesDays, d.fading.groceriesDays),
+      thoughtsDays: days(fading.thoughtsDays, d.fading.thoughtsDays),
     },
     notificationButtons: [buttons[0] as string, buttons[1] as string],
     snoozePresets: presets.length ? [...new Set(presets)].slice(0, 6) : d.snoozePresets,

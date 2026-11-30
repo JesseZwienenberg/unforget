@@ -2,7 +2,10 @@
 // asked for a strict shape, but we never trust it: anything off fails the attempt.
 import type { Settings } from '../../../shared/src/settings';
 import { fromWallTime } from '../../../shared/src/time';
-import { LISTS, type Grocery, type ListId } from '../../../shared/src/types';
+import type { Grocery, ListId } from '../../../shared/src/types';
+
+/** The lists the model may choose from. Thoughts is added when the prompt learns about it. */
+const SORTER_LISTS: readonly ListId[] = ['work', 'personal', 'groceries'];
 
 export interface SortedItem {
   title: string;
@@ -83,7 +86,7 @@ export function parseSortOutput(input: unknown, settings: Settings): SortedItem[
   return items.map((raw, i) => {
     if (!raw || typeof raw !== 'object') return bad(`items[${i}]`);
     const r = raw as Record<string, unknown>;
-    const list = LISTS.includes(r.list as ListId) ? (r.list as ListId) : bad(`items[${i}].list`);
+    const list = SORTER_LISTS.includes(r.list as ListId) ? (r.list as ListId) : bad(`items[${i}].list`);
     const confidence = typeof r.confidence === 'number' && Number.isFinite(r.confidence) ? Math.min(1, Math.max(0, r.confidence)) : bad(`items[${i}].confidence`);
     const g = list === 'groceries' ? grocery(r.grocery, settings) : null;
     return {
