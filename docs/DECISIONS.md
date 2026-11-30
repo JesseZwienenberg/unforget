@@ -219,7 +219,7 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - Model titles are tidied (quotes, a final full stop, the first letter) and rejected when longer than 8 words or 60 characters.
 - Calls and tokens count in the spending overview like sorting calls.
 - A title eval set (`evals/titles.ts`, 13 notes in Dutch and English) runs in the same workflow as the sorting eval. A title must have 2 to 6 words and contain a key word of the note (so a translated title fails); the report lists every title, since a good title is partly taste.
-- The first eval run gave an English note a Dutch title ("Weer 's ochtends gaan hardlopen"). The prompt now says outright that the language comes from the note itself and that an English note always gets an English title, with an English example.
+- The first eval runs gave English notes Dutch titles ("Weer 's ochtends gaan hardlopen", "Boek dat ik uitleende"), even after the prompt said not to. So the language is now decided by code, by counting common Dutch and English small words ("de", "het", "ik" against "the", "and", "I"), and told to the model in the user message ("Write the title in English."). When it can't tell, the model picks.
 
 ## Later
 
