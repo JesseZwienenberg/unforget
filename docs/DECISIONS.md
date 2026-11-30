@@ -202,6 +202,11 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - The eval set gained 13 cases (thoughts in Dutch and English, a new topic, a mixed grocery-and-thought capture, to-dos about a person, and a "boodschappen:" list that must stay groceries). Every case is sorted with the known topics Annika and Padel.
 - The Eval workflow can also be started by putting the label `eval` on a pull request; it then posts its report as a comment on that pull request. This lets Claude run it without the Actions API (which its workspace cannot reach). The trigger only reacts to that label; pull requests from forks get no secrets.
 
+## After v1: no keyboard on open (Jesse, 30 Nov)
+
+- The capture box no longer takes focus when the app opens (Jesse's request, replacing the spec's "try to open the keyboard automatically"): now that Home is worth reading, the keyboard would cover it. Tapping the box or any empty space still brings the keyboard up, and after a capture it stays up for the next one.
+- Leaving the app with an empty box lets go of it, so returning to the running app (where Android would bring the keyboard back) does not open it either. Half-typed text keeps the box, so you can carry on.
+
 ## Later
 
 Nothing yet.
