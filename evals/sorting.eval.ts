@@ -33,6 +33,7 @@ function compare(expected: ExpectedItem, got: Settled | undefined, n: number): s
   const say = (what: string, want: unknown, have: unknown) => p.push(`item ${n} ${what}: expected ${JSON.stringify(want)}, got ${JSON.stringify(have)}`);
   if (got.list !== expected.list) say('list', expected.list, got.list);
   if (expected.title !== undefined && !got.title.toLowerCase().includes(expected.title)) say('title', `…${expected.title}…`, got.title);
+  if (expected.titleStart !== undefined && !got.title.toLowerCase().startsWith(expected.titleStart)) say('title start', `${expected.titleStart}…`, got.title);
   if (expected.remindAt !== undefined && local(got.remindAt) !== expected.remindAt) say('remindAt', expected.remindAt, local(got.remindAt));
   const due = got.dueAt ? dueDate(got.dueAt, S.timeZone) : null;
   if (expected.dueAt !== undefined && due !== expected.dueAt) say('dueAt', expected.dueAt, due);

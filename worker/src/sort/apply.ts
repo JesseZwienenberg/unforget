@@ -163,6 +163,12 @@ export function settle(
     const words = named && only.topic && named.topic.toLowerCase() === only.topic.toLowerCase() ? named.rest : context.text.trim();
     only.title = capitalizeFirst(words);
   }
+  // Words in quotation marks (a message to send) must reach the item exactly as typed.
+  // If the model changed or dropped them, the capture text is used as it is: nothing is lost.
+  if ((only?.list === 'personal' || only?.list === 'work') && context.text?.trim()) {
+    const title = squash(only.title);
+    if (quotedPassages(context.text).some((quote) => !title.includes(squash(quote)))) only.title = capitalizeFirst(context.text.trim());
+  }
   // The phone computed relative times exactly, from the moment of typing. Keep its value.
   // Not forced onto a thought: a time in a thought is usually part of what Jesse wants to say.
   if (deviceRemindAt) {
@@ -171,6 +177,18 @@ export function settle(
     else for (const item of settled) if (item.remindAt && Math.abs(Date.parse(item.remindAt) - device) <= SNAP_MS) item.remindAt = deviceRemindAt;
   }
   return settled;
+}
+
+const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+/** Passages in double quotation marks ("…", “…”, „…”), without the marks: words to keep exactly. */
+export function quotedPassages(text: string): string[] {
+  const found: string[] = [];
+  for (const m of text.matchAll(/"([^"]+)"|“([^“”]+)”|„([^„“”]+)[“”]/g)) {
+    const inner = (m[1] ?? m[2] ?? m[3] ?? '').trim();
+    if (inner) found.push(inner);
+  }
+  return found;
 }
 
 /** Only thoughts carry a topic, in the spelling already in use when there is one. */

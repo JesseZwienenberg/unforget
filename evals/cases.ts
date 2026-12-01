@@ -11,6 +11,8 @@ export interface ExpectedItem {
   list: ListId;
   /** Lowercase text the title must contain. */
   title?: string;
+  /** Lowercase text the title must start with. */
+  titleStart?: string;
   /** Local "YYYY-MM-DD HH:MM", or null for "must have none". */
   remindAt?: string | null;
   /** "YYYY-MM-DD", or null for "must have none". */
@@ -32,6 +34,10 @@ export interface EvalCase {
   /** Topics already in use; KNOWN_TOPICS when left out. */
   topics?: string[];
 }
+
+/** A real capture (1 Dec) that was filed as a thought instead of a to-do with a reminder. */
+const ANNIKA_MESSAGE =
+  'Hey are you free this weekend because I was wondering if you would want to do something together. Maybe we could go for a run and go to a restaurant in the evening? Or maybe something else if you have better ideas.';
 
 /** The topics every case starts with, like Jesse's real list. */
 export const KNOWN_TOPICS = ['Annika', 'Padel'];
@@ -139,4 +145,19 @@ export const CASES: EvalCase[] = [
   { text: 'Annika bellen over kerst', expect: [{ list: 'personal', title: 'annika bellen', topic: null }] },
   { text: 'Tandarts: morgen om 9 uur bellen', expect: [{ list: 'personal', title: 'tandarts', remindAt: '2026-11-27 09:00', topic: null }] },
   { text: 'boodschappen: melk en eieren', expect: [g('melk', ['milk'], ['Dairy & eggs']), g('eier', ['egg'], ['Dairy & eggs'])] },
+
+  // --- a message to send is a to-do; the words in quotation marks stay exactly as typed
+  {
+    text: `Tomorrow 18:00 send Annika message: "${ANNIKA_MESSAGE}"`,
+    expect: [{ list: 'personal', titleStart: 'send annika', title: ANNIKA_MESSAGE.toLowerCase(), remindAt: '2026-11-27 18:00', topic: null }],
+  },
+  {
+    text: 'vanavond om 9 uur Annika appen: "Hoe ging je presentatie? Ik ben benieuwd!"',
+    expect: [{ list: 'personal', titleStart: 'annika appen', title: 'hoe ging je presentatie? ik ben benieuwd!', remindAt: '2026-11-26 21:00', topic: null }],
+  },
+  {
+    text: 'mail Pieter van finance: "Kunnen we de budgetmeeting naar donderdag verzetten?"',
+    expect: [{ list: 'work', titleStart: 'mail pieter', title: 'kunnen we de budgetmeeting naar donderdag verzetten?', remindAt: null, dueAt: null }],
+  },
+  { text: 'Annika een berichtje sturen dat ik later ben', expect: [{ list: 'personal', title: 'later', topic: null }] },
 ];
