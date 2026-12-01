@@ -1,7 +1,8 @@
 // End-to-end check of speaking a capture, in real Chrome on the production build, with a
 // stand-in for Chrome's speech recogniser that the test drives: a tap listens in Dutch, a
-// long-press in English, the words show in the box and are saved when listening ends, and
-// problems are explained. `npm run e2e -w app`.
+// long-press in English, the words show in the box, listening carries on when Chrome ends a
+// session by itself and stops after a silence, the words are saved, and problems are
+// explained. `npm run e2e -w app`.
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
@@ -48,17 +49,27 @@ try {
   const hear = (words) => recogniser('r.onresult({ results: a.map((t) => [{ transcript: t }]) })', words);
   const end = () => recogniser('r.onend()');
 
-  // A tap listens in Dutch; the words show in the box and are saved when Chrome stops.
+  // A tap listens in Dutch; the words show in the box.
   await mic.tap();
   await stop.waitFor();
   if ((await box.getAttribute('placeholder')) !== 'Listening (Dutch)…') throw new Error('no Dutch listening hint');
-  if ((await recogniser('return [r.lang, r.started, r.continuous]')).join() !== 'nl-NL,true,false') throw new Error('did not start Dutch, single-shot listening');
+  if ((await recogniser('return [r.lang, r.started, r.continuous]')).join() !== 'nl-NL,true,true') throw new Error('did not start Dutch, continuous listening');
   if (await focused()) throw new Error('the mic took the box: the keyboard would open');
   await hear(['bel de']);
   if ((await box.inputValue()) !== 'bel de') throw new Error('the words so far are not in the box');
   await hear(['bel de tandarts']);
+  // Chrome ends the session after a pause (Android does): listening carries on in a new one.
+  const sessions = await page.evaluate(() => window.__made.length);
   await end();
-  await page.getByLabel(/^Mark done: bel de tandarts$/i).waitFor({ timeout: 5000 });
+  await page.waitForFunction((n) => window.__made.length === n + 1 && window.__made.at(-1).started, sessions);
+  if ((await stop.count()) !== 1) throw new Error('a pause ended listening');
+  const second = 'en daarna wil ik Annika vragen hoe haar presentatie op het werk ging';
+  await hear([second]);
+  if ((await box.inputValue()) !== `bel de tandarts ${second}`) throw new Error('the second session was not added to the first');
+  await page.waitForFunction(() => document.querySelector('input[aria-label="Capture"]').scrollLeft > 0);
+  // Four seconds without new words: listening stops and the words are saved.
+  await page.getByLabel(/^Mark done: bel de tandarts en daarna/i).waitFor({ timeout: 8000 });
+  if (!(await recogniser('return r.stopped'))) throw new Error('the silence did not stop the recogniser');
   await toast.getByRole('button', { name: 'Undo' }).waitFor();
   if ((await box.inputValue()) !== '') throw new Error('the box was not emptied after saving');
   await mic.waitFor();

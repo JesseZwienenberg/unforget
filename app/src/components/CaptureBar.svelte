@@ -76,7 +76,8 @@
 
   // The mic: a tap listens in Dutch, a long-press in English. Listening starts when the finger
   // lifts (a long touch on Android never becomes a click). Tapping it while listening stops
-  // and saves what was heard; so does a pause. The box keeps or leaves focus as it was.
+  // and saves what was heard; so do a few seconds of silence. The box keeps or leaves focus
+  // as it was.
   function press(event: PointerEvent) {
     event.preventDefault(); // keeps the keyboard as it is
     pressedAt = performance.now();
@@ -108,7 +109,14 @@
     }
     listening = lang;
     text = '';
-    const stop = listen(lang, (heard) => (text = heard), finish);
+    const stop = listen(
+      lang,
+      (heard) => {
+        text = heard;
+        requestAnimationFrame(() => (input.scrollLeft = input.scrollWidth)); // the newest words in view
+      },
+      finish,
+    );
     if (listening) stopListening = stop;
   }
 
@@ -139,6 +147,7 @@
       type="button"
       class="mic"
       class:listening
+      class:held
       aria-label={listening ? 'Stop listening' : 'Speak (hold for English)'}
       onpointerdown={press}
       onpointerup={release}
@@ -147,13 +156,8 @@
       onclick={(e) => e.detail === 0 && toggle('nl-NL')}
       oncontextmenu={(e) => e.preventDefault()}
     >
-      {#if listening}
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor" /></svg>
-      {:else if held}
-        <span aria-hidden="true">EN</span>
-      {:else}
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg>
-      {/if}
+      <!-- the mic and stop icons are drawn in CSS, which the JavaScript budget does not count -->
+      {#if held}<span aria-hidden="true">EN</span>{/if}
     </button>
   {:else}
     <!-- pointerdown is cancelled so tapping the button never closes the keyboard -->
@@ -227,6 +231,23 @@
     -webkit-touch-callout: none;
     font-size: 0.85rem;
     font-weight: 700;
+  }
+  .mic::before {
+    content: '';
+    width: 22px;
+    height: 22px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  .held::before {
+    content: none;
+  }
+  .listening::before {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    mask: none;
   }
   .listening {
     animation: speaking 1.2s ease-in-out infinite alternate;

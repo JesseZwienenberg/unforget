@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { canListen, heardText, listen, outcome, type Outcome } from '../src/lib/speech';
+import { SILENCE_MS, canListen, heardText, listen, outcome, type Outcome } from '../src/lib/speech';
 
 /** Results as Chrome hands them over: a list of parts, each with its best guess first. */
 const results = (...parts: string[]) => parts.map((transcript) => [{ transcript }]);
@@ -16,6 +16,18 @@ describe('heardText', () => {
 
   it('does not double the words when Android repeats them in a later part', () => {
     expect(heardText(results('buy', 'Buy milk', 'buy milk and bread'))).toBe('buy milk and bread');
+  });
+
+  it('takes a corrected repeat as the new version', () => {
+    expect(heardText(results('morgen tandarts', 'morgen de tandarts bellen'))).toBe('morgen de tandarts bellen');
+    expect(heardText(results('morgen', 'Morgen, ik ga'))).toBe('Morgen, ik ga');
+    expect(heardText(results('bel de', 'Bel het ziekenhuis'))).toBe('Bel het ziekenhuis');
+  });
+
+  it('joins sentences that follow each other', () => {
+    expect(heardText(results('Ik wil Annika vragen hoe het ging.', 'Daarna over het weekend praten.'))).toBe(
+      'Ik wil Annika vragen hoe het ging. Daarna over het weekend praten.',
+    );
   });
 });
 
@@ -96,6 +108,7 @@ describe('listen', () => {
   });
 
   const start = (lang: 'nl-NL' | 'en-US' = 'nl-NL') => {
+    vi.useFakeTimers();
     vi.stubGlobal('webkitSpeechRecognition', FakeRecognition);
     const heard: string[] = [];
     const done: Outcome[] = [];
@@ -109,16 +122,65 @@ describe('listen', () => {
     expect(canListen()).toBe(true);
   });
 
-  it('listens once in the chosen language, shows the words as they come and saves them at the end', () => {
+  it('listens in the chosen language, shows the words as they come and saves them after a silence', () => {
     const { heard, done, r } = start('en-US');
-    expect(r).toMatchObject({ lang: 'en-US', continuous: false, interimResults: true, started: true });
+    expect(r).toMatchObject({ lang: 'en-US', continuous: true, interimResults: true, started: true });
     r.hear('buy');
     r.hear('buy milk');
     expect(heard).toEqual(['buy', 'buy milk']);
+    vi.advanceTimersByTime(SILENCE_MS - 1);
+    expect(r.stopped).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(r.stopped).toBe(true);
     expect(done).toEqual([]);
     r.onend?.();
     r.onend?.(); // Chrome saying it twice must not save twice
     expect(done).toEqual([{ save: 'buy milk' }]);
+  });
+
+  it('a pause shorter than the silence does not end it', () => {
+    const { done, r } = start();
+    r.hear('ik wil Annika vragen');
+    vi.advanceTimersByTime(SILENCE_MS - 500);
+    r.hear('ik wil Annika vragen hoe het ging');
+    vi.advanceTimersByTime(SILENCE_MS - 500);
+    expect(r.stopped).toBe(false);
+    expect(done).toEqual([]);
+  });
+
+  it('carries on in a new session when Chrome ends one by itself, and adds its words', () => {
+    const { heard, done, r } = start();
+    r.hear('Ik wil Annika vragen hoe het ging.');
+    r.onend?.(); // Android ends the session after a pause
+    const next = FakeRecognition.last!;
+    expect(next).not.toBe(r);
+    expect(next).toMatchObject({ lang: 'nl-NL', started: true });
+    next.hear('Daarna');
+    next.hear('Daarna over het weekend.');
+    expect(heard.at(-1)).toBe('Ik wil Annika vragen hoe het ging. Daarna over het weekend.');
+    expect(done).toEqual([]);
+    vi.advanceTimersByTime(SILENCE_MS);
+    expect(next.stopped).toBe(true);
+    next.onend?.();
+    expect(done).toEqual([{ save: 'Ik wil Annika vragen hoe het ging. Daarna over het weekend.' }]);
+  });
+
+  it('stops by itself when nothing is said at all', () => {
+    const { done, r } = start();
+    vi.advanceTimersByTime(SILENCE_MS);
+    expect(r.stopped).toBe(false); // the first word gets more time
+    vi.advanceTimersByTime(8000 - SILENCE_MS);
+    expect(r.stopped).toBe(true);
+    r.onend?.();
+    expect(done).toEqual([{ say: "Didn't catch that" }]);
+  });
+
+  it('a new session that Chrome refuses to start ends listening with what was heard', () => {
+    const { done, r } = start();
+    r.hear('melk');
+    FakeRecognition.failStart = true;
+    r.onend?.();
+    expect(done).toEqual([{ keep: 'melk', say: 'Could not listen (already started)', warning: 'What was heard is in the box.' }]);
   });
 
   it('stopping by hand saves what was heard so far', () => {
@@ -131,7 +193,6 @@ describe('listen', () => {
   });
 
   it('gives up waiting three seconds after a stop that Chrome never confirms', () => {
-    vi.useFakeTimers();
     const { stop, done, r } = start();
     r.hear('melk');
     stop();
@@ -144,12 +205,21 @@ describe('listen', () => {
     expect(done).toHaveLength(1);
   });
 
-  it('reports an error once listening ends', () => {
+  it('reports an error once listening ends, without starting a new session', () => {
     const { done, r } = start();
     r.onerror?.({ error: 'not-allowed' });
     expect(done).toEqual([]);
     r.onend?.();
+    expect(FakeRecognition.last).toBe(r);
     expect(done[0]?.say).toBe('Microphone blocked');
+  });
+
+  it('saves what was heard when Chrome gives up because the speaking stopped', () => {
+    const { done, r } = start();
+    r.hear('brood');
+    r.onerror?.({ error: 'no-speech' });
+    r.onend?.();
+    expect(done).toEqual([{ save: 'brood' }]);
   });
 
   it('ends at once when Chrome refuses to start', () => {
