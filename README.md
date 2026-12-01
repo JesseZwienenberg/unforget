@@ -108,8 +108,10 @@ The app stores the token on the device and removes it from the address bar.
   message to send ("morgen 18:00 Annika appen: "…""), with its reminder. Thoughts are kept
   word for word, and so is anything in quotation marks. **Talked about** ticks off all of a
   topic's thoughts at once.
-- A long thought shows a short title. Tap a thought to read it in full; tap it again to edit.
-  Type your own short title there if you like; Unforget then never replaces it.
+- A long thought, Personal or Work item shows a short title. Tap it to read it in full; tap it
+  again to edit. Type your own short title there if you like; Unforget then never replaces it.
+- A message in quotation marks ("Annika appen: "…"") gets a **Copy message** button, in that
+  full view and in the sheet a reminder opens, so you can paste it straight into WhatsApp.
 - "in 10 min", "over een kwartier", "in an hour", "over 2 uur" set a reminder time at once;
   "morgen om 9", "vanavond", "voor vrijdag" and the like are understood a second later.
 - Several things in one line ("melk, brood en bel de tandarts") become separate items.

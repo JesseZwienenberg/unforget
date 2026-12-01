@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '../src/capture';
 import { addUsage, costUsd, formatUsd, NO_USAGE } from '../src/cost';
 import { DEFAULT_SETTINGS } from '../src/settings';
-import { capitalizeFirst } from '../src/text';
+import { capitalizeFirst, quotedPassages } from '../src/text';
 
 describe('capitalizeFirst', () => {
   it.each([
@@ -51,5 +51,12 @@ describe('cost', () => {
     expect(formatUsd(0.00042)).toBe('$0.0004');
     expect(formatUsd(0.0123)).toBe('$0.01');
     expect(formatUsd(1.234)).toBe('$1.23');
+  });
+});
+
+describe('quotedPassages: the message to copy', () => {
+  it('takes the words inside double quotation marks, several in order', () => {
+    expect(quotedPassages('Send Annika message: "Hey, free this weekend?"')).toEqual(['Hey, free this weekend?']);
+    expect(quotedPassages('appen: “kom je?” en „tot zo”')).toEqual(['kom je?', 'tot zo']);
   });
 });

@@ -4,7 +4,7 @@ import { parseCapture, splitPrefix } from '../../../shared/src/parse';
 import type { Settings } from '../../../shared/src/settings';
 import { localDate } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
-import { capitalizeFirst } from '../../../shared/src/text';
+import { capitalizeFirst, quotedPassages } from '../../../shared/src/text';
 import { matchTopic, splitTopic } from '../../../shared/src/topics';
 import { recordTokens } from '../usage';
 import type { Sorter } from './llm';
@@ -180,16 +180,6 @@ export function settle(
 }
 
 const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
-
-/** Passages in double quotation marks ("…", “…”, „…”), without the marks: words to keep exactly. */
-export function quotedPassages(text: string): string[] {
-  const found: string[] = [];
-  for (const m of text.matchAll(/"([^"]+)"|“([^“”]+)”|„([^„“”]+)[“”]/g)) {
-    const inner = (m[1] ?? m[2] ?? m[3] ?? '').trim();
-    if (inner) found.push(inner);
-  }
-  return found;
-}
 
 /** Only thoughts carry a topic, in the spelling already in use when there is one. */
 function withTopic<T extends SortedItem>(item: T, topics: readonly string[] = []): T {

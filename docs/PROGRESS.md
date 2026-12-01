@@ -44,8 +44,9 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 - PR #12: stars, step 2: the star in the app. Waiting for Jesse's phone test.
 - PR #13: a message to send ("Tomorrow 18:00 send Annika message: "…"") is a Personal to-do with its reminder, not a thought; quoted words are kept exactly. Waiting for Jesse's phone test. Proposed next: short titles for long Personal and Work items.
 - Short titles for long to-dos (Jesse said "go" on 1 Dec, and asked for the Copy message button too), two PRs:
-  1. **Server**: long Personal and Work items get a short title like long thoughts; reminders show the short title on top and the full text below; the digest uses short titles. Title eval with to-do cases.
-  2. **App**: rows show the short title; tapping a long item opens the popup with the full text (tap again to edit); the edit sheet gets a multi-line box and the Short title field; a "Copy message" button in the popup and the snooze sheet copies the quoted part of the text.
+  1. **Server** (PR #14): long Personal and Work items get a short title like long thoughts; reminders show the short title on top and the full text below; the digest uses short titles. Title eval 18 of 18.
+  2. **App** (done in step 2): rows show the short title; tapping a long item opens the popup with the full text (tap again to edit); the edit sheet gets a multi-line box and the Short title field; a "Copy message" button in the popup and the snooze sheet copies the quoted part of the text. Waiting for Jesse's phone test.
+  Left out: short titles in toasts; a Copy button for texts without quotation marks.
 
 Stars (Jesse said "go" on 30 Nov), two PRs:
 1. **Server**: a `starred` flag per item (D1 column), synced; an older app that leaves it out keeps the star; a star set before sorting carries over. Done in PR #11.
@@ -65,7 +66,7 @@ Left out for now: the "seeing Annika" link (a reminder that mentions a topic als
 
 ## Exact next step
 
-1. Jesse tests Home, the archive, Thoughts, the short titles and stars on his phone. Fix what he reports. Next candidate he agreed to in principle: the "seeing Annika" link (not started; ask first).
+1. Jesse tests Home, the archive, Thoughts, the short titles (thoughts and to-dos), Copy message and stars on his phone. Fix what he reports. Next candidate he agreed to in principle: the "seeing Annika" link (not started; ask first).
 2. Still open from M5: Jesse's report on a normal day of use (anything slow or awkward, the "Ready to type in … ms" number, and the M2 and M4 phone checks: a reminder with the phone locked, the overnight reminder, the digest, clean-up). Fix what he reports.
 3. v1 is then done. The spec's success test: two weeks later Jesse no longer texts himself on WhatsApp. v2 ideas are in SPEC.md section 8; do not start them without him asking.
 

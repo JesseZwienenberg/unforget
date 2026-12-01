@@ -223,11 +223,11 @@
   {/if}
 </Sheet>
 
-<Sheet open={app.viewing !== null} title="Thought" onclose={() => (app.viewingId = null)}>
+<Sheet open={app.viewing !== null} title={app.viewing && app.viewing.list !== 'thoughts' ? LIST_NAMES[app.viewing.list] : 'Thought'} onclose={() => (app.viewingId = null)}>
   {#if app.viewing}
     {@const item = app.viewing}
-    {#await import('./components/ThoughtView.svelte') then { default: ThoughtView }}
-      {#key item.id}<ThoughtView {item} />{/key}
+    {#await import('./components/ItemView.svelte') then { default: ItemView }}
+      {#key item.id}<ItemView {item} />{/key}
     {/await}
   {/if}
 </Sheet>

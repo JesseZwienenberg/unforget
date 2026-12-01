@@ -14,7 +14,7 @@ import { currentPushState, sendTest, subscribe, type PushState } from './push';
 import { registerServiceWorker, requestPersistentStorage, type ShellStatus } from './pwa';
 import type { Config, Storage } from './storage/types';
 import { OfflineError, runSync, UnauthorizedError } from './sync';
-import { groceryAfterEdit } from './views';
+import { groceryAfterEdit, opensInFull } from './views';
 
 export type Tab = 'home' | VisibleList;
 export type SyncState = 'unconfigured' | 'idle' | 'syncing' | 'offline' | 'unauthorized' | 'error';
@@ -54,7 +54,7 @@ class App {
 
   toast = $state<Toast | null>(null);
   editingId = $state<string | null>(null);
-  /** The thought whose full text is open in the popup; tapping it there opens the edit sheet. */
+  /** The item whose full text is open in the popup (a thought or a long to-do); tapping it there opens the edit sheet. */
   viewingId = $state<string | null>(null);
   moreOpen = $state(false);
   settingsOpen = $state(false);
@@ -474,9 +474,9 @@ class App {
     this.editingId = id;
   }
 
-  /** Tapping a row: a thought first opens in full, anything else goes straight to the edit sheet. */
+  /** Tapping a row: a thought or a long to-do first opens in full, anything else goes straight to the edit sheet. */
   open(item: Item): void {
-    if (item.list !== 'thoughts') return this.edit(item.id);
+    if (!opensInFull(item)) return this.edit(item.id);
     this.dismissToast();
     this.viewingId = item.id;
   }
