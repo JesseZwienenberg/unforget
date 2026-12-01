@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.sw.json",
-    "e2e": "node test/e2e-offline.mjs && node test/e2e-capture.mjs"
+    "e2e": "node test/e2e-offline.mjs && node test/e2e-keyboard.mjs && node test/e2e-capture.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.1",

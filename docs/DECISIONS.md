@@ -281,6 +281,13 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - Toasts ("Saved → …", "Done · …") still name the full text; they are one line and cut off by the screen.
 - Frontend: 78.4 KB of the 80 KB budget (+0.7 KB). The next feature that adds to the main bundle should move something out of it first.
 
+## After v1: a closed keyboard stays closed (Jesse, 1 Dec)
+
+- Closing the keyboard with Android's back gesture leaves the box focused, and Chrome on Android then brings the keyboard back on the next tap anywhere on the page. Tabs (and the send and Undo buttons) cancel their pointerdown to keep the box, so every tab tap reopened the keyboard.
+- Fix: a touch anywhere outside the box lets go of it while the keyboard is closed. While the keyboard is up, tabs, send and Undo still keep the box, so the keyboard stays up between captures (unchanged). A tap on empty space still opens the keyboard (it lets go and then focuses the box). Mouse clicks are left alone, so the laptop behaves as before.
+- Android has no keyboard event, so the app infers it: with `interactive-widget=resizes-content` the view gets shorter while the keyboard is up. The keyboard counts as open when the visible height (pinch zoom ignored) is more than 100 px below the tallest seen at the same width (each width keeps its own tallest, so rotating doesn't look like a keyboard). Kept in `app/src/lib/keyboard.ts` with unit tests; the browser test (`app/test/e2e-keyboard.mjs`) taps tabs with a simulated keyboard.
+- Known limits: in split screen the app looks shorter than it was, so it falls back to the old behaviour (the box is kept). A floating keyboard doesn't shrink the view, so a tab tap closes it.
+
 ## Later
 
 Nothing yet.
