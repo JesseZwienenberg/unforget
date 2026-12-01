@@ -117,6 +117,10 @@ The app stores the token on the device and removes it from the address bar.
 - Several things in one line ("melk, brood en bel de tandarts") become separate items.
 - Tap the toast to fix the list, time or title; Undo removes the capture.
 - Share text or a link from any Android app to Unforget to capture it.
+- Or speak it: while the box is empty, tap the mic and talk in Dutch, or hold it until it
+  says **EN** and talk in English. The words show in the box and are saved as soon as you
+  stop talking (or tap stop), with the usual Undo. Chrome sends the audio to Google, so this
+  needs a connection; one language per recording.
 - The dot in the top right shows sync status; tap it for Sync now, notifications and Export.
 - The keyboard does not open by itself, so you can read Home first: tap the box, or any empty
   space, to type. After a capture the keyboard stays up for the next one, also when you switch
@@ -151,6 +155,7 @@ device. The one deploy-time setting is the list of allowed browser origins:
 | GitHub Pages         | €0                                                          |
 | Cloudflare Worker+D1 | €0 (free plan: 100,000 requests/day; the app uses a tiny fraction) |
 | Claude Haiku         | About $0.0003 per capture; capped at 300 calls/day (≈ $0.10) |
+| Speaking a capture   | €0 (Chrome's built-in speech recognition)                   |
 
 The app shows the running total: tap the dot in the top right → **Spending** (today, this
 month, all time). It is calculated from the tokens each capture used, at the prices in
@@ -177,6 +182,7 @@ for the current launch.
 | An item vanished | It faded or was ticked off. Tap the dot → **Open archive** → tap it to restore. |
 | The Deploy run is red | Open it in the Actions tab and give Claude the red line. |
 | A new version does not show | Close the app and open it again (twice after a deploy). |
+| "Microphone blocked" | In Chrome: ⋮ → Settings → Site settings → Microphone → allow jessezwienenberg.github.io. |
 
 Everything you ever typed is in the export: Settings → **Export everything (JSON)**.
 

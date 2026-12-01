@@ -308,6 +308,21 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - Contrast: the coloured text (open tab, time pills) has its own darker shade in light mode, so it stays readable.
 - Frontend: 78.71 KB of the 80 KB budget (+38 bytes).
 
+## After v1: speaking a capture (Jesse, 1 Dec)
+
+- Replaces the spec's "voice only via the keyboard's own mic key" (Jesse asked for a mic in the app). The keyboard's mic still works as before.
+- Chrome's built-in speech recognition (Web Speech API): no dependency, no server change, no cost. On Android Chrome hands the audio to Google's recogniser; Chrome's on-device mode (`processLocally`) is desktop-only, so it needs a connection. A `network` error says "Speaking needs a connection · Typing works offline." The app does not check for a connection first, in case the phone can recognise offline after all.
+- The recogniser hears one language per recording. A tap listens in Dutch (`nl-NL`), a long-press (450 ms; the button shows "EN" and the phone buzzes) in English (`en-US`). The box's placeholder says which ("Listening (Dutch)…"). Plan B if mixed sentences come out badly: Whisper on Cloudflare Workers AI (understands the mix, about $0.0005 per minute within the free allowance, but an architecture change and slower).
+- The mic sits where the send arrow is while the box is empty; typing turns it into the send arrow, as in WhatsApp. Without speech recognition (e.g. Firefox on the laptop) the disabled arrow stays.
+- Jesse chose "save right away": when Chrome stops after a pause, or when you tap the stop button, what was heard is saved like a typed capture, with the usual toast and Undo. Leaving the app while speaking also saves what was heard. After an error (blocked microphone, no connection) nothing is saved: the words heard go back into the box, so you can send or fix them.
+- Listening starts when the finger lifts, not on `click`: a long touch on Android becomes a long-press gesture and never fires a click. Mic and stop are one button element, so the tap that starts listening can't land on a new stop button and stop it at once. Its pointerdown is cancelled like the send button's, so the keyboard stays as it was (closed stays closed).
+- Voice captures are sent with source `typed`: the server only accepts `typed` and `share`, and nothing uses the difference. A separate `voice` source would need a server change first.
+- If Chrome never reports the end after a stop, the app stops waiting after 3 seconds and saves what was heard, so the button can't stay stuck on "listening".
+- Chrome on Android sometimes repeats the earlier words at the start of a later result; such a result replaces what came before instead of being added (`heardText`, unit-tested).
+- The microphone permission belongs to the origin, so it also covers Jesse's other app on the same github.io address (that app never asks for the mic). A revert does not take the permission back; it can be removed in Chrome's site settings.
+- Tests: `app/test/speech.test.ts` (joining results, every outcome, the stop timeout) and `app/test/e2e-voice.mjs` (real Chrome with a stand-in recogniser: tap = Dutch, real long touch = English, words in the box, saved with Undo, errors explained, keyboard kept).
+- Frontend: 79.93 KB of the 80 KB budget (+1.2 KB). The budget is now full: the next change that adds JavaScript must first remove some, or Jesse decides to raise the budget.
+
 ## Later
 
 Nothing yet.

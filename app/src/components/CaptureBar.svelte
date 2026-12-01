@@ -2,9 +2,18 @@
   import { onMount } from 'svelte';
   import { app } from '../lib/app.svelte';
   import { KeyboardWatch } from '../lib/keyboard';
+  import { HOLD_MS, canListen, listen, type Outcome, type SpeechLang } from '../lib/speech';
 
   let text = $state('');
   let input: HTMLInputElement;
+  const speech = canListen();
+  /** The language being listened to, or null when not listening. */
+  let listening = $state<SpeechLang | null>(null);
+  let stopListening: (() => void) | null = null;
+  /** The mic has been held long enough for English. */
+  let held = $state(false);
+  let pressedAt: number | null = null;
+  let holdTimer: ReturnType<typeof setTimeout> | undefined;
 
   // The app opens on Home without the keyboard: you read first, and tap the box to type.
   onMount(() => {
@@ -16,7 +25,9 @@
     // Leaving the app with an empty box lets go of it, so coming back does not bring the
     // keyboard up by itself. Half-typed text keeps the box, to carry on where you were.
     const leave = () => {
-      if (document.visibilityState === 'hidden' && !text.trim()) input.blur();
+      if (document.visibilityState !== 'hidden') return;
+      stopListening?.(); // leaving while speaking saves what was heard
+      if (!text.trim()) input.blur();
     };
     document.addEventListener('visibilitychange', leave);
 
@@ -43,6 +54,7 @@
       window.removeEventListener('resize', measure);
       window.visualViewport?.removeEventListener('resize', measure);
       document.removeEventListener('pointerdown', touch, true);
+      stopListening?.();
     };
   });
 
@@ -54,11 +66,58 @@
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
+    if (listening) return;
     const value = text;
     if (!value.trim()) return;
     text = '';
     input.focus();
     void app.capture(value, 'typed');
+  }
+
+  // The mic: a tap listens in Dutch, a long-press in English. Listening starts when the finger
+  // lifts (a long touch on Android never becomes a click). Tapping it while listening stops
+  // and saves what was heard; so does a pause. The box keeps or leaves focus as it was.
+  function press(event: PointerEvent) {
+    event.preventDefault(); // keeps the keyboard as it is
+    pressedAt = performance.now();
+    clearTimeout(holdTimer);
+    if (!listening)
+      holdTimer = setTimeout(() => {
+        held = true;
+        navigator.vibrate?.(15);
+      }, HOLD_MS);
+  }
+
+  function letGo() {
+    clearTimeout(holdTimer);
+    held = false;
+    pressedAt = null;
+  }
+
+  function release() {
+    if (pressedAt === null) return;
+    const long = performance.now() - pressedAt >= HOLD_MS;
+    letGo();
+    toggle(long ? 'en-US' : 'nl-NL');
+  }
+
+  function toggle(lang: SpeechLang) {
+    if (listening) {
+      stopListening?.();
+      return;
+    }
+    listening = lang;
+    text = '';
+    const stop = listen(lang, (heard) => (text = heard), finish);
+    if (listening) stopListening = stop;
+  }
+
+  function finish(result: Outcome) {
+    listening = null;
+    stopListening = null;
+    text = result.keep ?? '';
+    if (result.say) app.say(result.say, result.warning);
+    if (result.save) void app.capture(result.save, 'typed');
   }
 </script>
 
@@ -70,13 +129,38 @@
     enterkeyhint="send"
     autocomplete="off"
     autocapitalize="sentences"
-    placeholder="Type anything, press enter"
+    placeholder={listening ? `Listening (${listening === 'en-US' ? 'English' : 'Dutch'})…` : 'Type anything, press enter'}
+    readonly={!!listening}
     aria-label="Capture"
   />
-  <!-- pointerdown is cancelled so tapping the button never closes the keyboard -->
-  <button type="submit" aria-label="Save" disabled={!text.trim()} onpointerdown={(e) => e.preventDefault()}>
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V6m0 0-6 6m6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-  </button>
+  {#if speech && (listening || !text.trim())}
+    <!-- one element for mic and stop, so the tap that starts listening can't also stop it -->
+    <button
+      type="button"
+      class="mic"
+      class:listening
+      aria-label={listening ? 'Stop listening' : 'Speak (hold for English)'}
+      onpointerdown={press}
+      onpointerup={release}
+      onpointercancel={letGo}
+      onpointerleave={letGo}
+      onclick={(e) => e.detail === 0 && toggle('nl-NL')}
+      oncontextmenu={(e) => e.preventDefault()}
+    >
+      {#if listening}
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor" /></svg>
+      {:else if held}
+        <span aria-hidden="true">EN</span>
+      {:else}
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg>
+      {/if}
+    </button>
+  {:else}
+    <!-- pointerdown is cancelled so tapping the button never closes the keyboard -->
+    <button type="submit" aria-label="Save" disabled={!text.trim()} onpointerdown={(e) => e.preventDefault()}>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V6m0 0-6 6m6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </button>
+  {/if}
 </form>
 
 <style>
@@ -136,9 +220,31 @@
     opacity: 0.4;
     box-shadow: none;
   }
+  .mic {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .listening {
+    animation: speaking 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes speaking {
+    to {
+      box-shadow:
+        0 0 0 0.45rem var(--glow),
+        0 0 1.6rem var(--glow);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     form {
       transition: none;
+    }
+    .listening {
+      animation: none;
+      box-shadow: 0 0 0 0.3rem var(--glow);
     }
   }
 </style>
