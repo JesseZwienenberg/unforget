@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MAX_HEADLINE_LENGTH } from '$shared/headline';
+  import { hasShortTitles, MAX_HEADLINE_LENGTH, needsHeadline } from '$shared/headline';
   import { dueDate, fromInputValue, toInputValue } from '$shared/time';
   import { cleanTopic, knownTopics } from '$shared/topics';
   import { LIST_NAMES, LISTS, type Item, type ListId } from '$shared/types';
@@ -23,6 +23,13 @@
   // svelte-ignore state_referenced_locally
   const original = { remind, due };
   const topics = knownTopics(app.items);
+  // A long text gets a multi-line box, like a thought. Decided once, so the box does not
+  // change shape while you type.
+  // svelte-ignore state_referenced_locally
+  const long = needsHeadline(item.title);
+  const multiline = $derived(list === 'thoughts' || (long && list !== 'groceries'));
+  // Every thought can have a short title; a to-do once its text is long (or it has one).
+  const withShortTitle = $derived(list === 'thoughts' || (hasShortTitles(list) && (needsHeadline(title) || Boolean(item.shortTitle))));
 
   /**
    * A title typed here is yours and is never replaced. Leaving Unforget's own title as
@@ -43,8 +50,9 @@
       // Untouched fields keep their exact stored value.
       remindAt: remind === original.remind ? item.remindAt : remind ? fromInputValue(remind, app.timeZone) : null,
       dueAt: due === original.due ? item.dueAt : due || null,
-      // Only a thought's topic and short title are edited here; other items keep whatever they had.
-      ...(list === 'thoughts' ? { topic: cleanTopic(topic), shortTitle: ownTitle() } : {}),
+      // Only a thought's topic and a short title shown here are edited; anything else keeps what it had.
+      ...(list === 'thoughts' ? { topic: cleanTopic(topic) } : {}),
+      ...(withShortTitle ? { shortTitle: ownTitle() } : {}),
     });
   }
 </script>
@@ -52,7 +60,7 @@
 <form onsubmit={save}>
   <label class="field">
     <span>{list === 'thoughts' ? 'Thought' : 'Title'}</span>
-    {#if list === 'thoughts'}
+    {#if multiline}
       <textarea bind:value={title} rows="4"></textarea>
     {:else}
       <input type="text" bind:value={title} autocomplete="off" enterkeyhint="done" />
@@ -71,12 +79,14 @@
     </div>
   </fieldset>
 
-  {#if list === 'thoughts'}
+  {#if withShortTitle}
     <label class="field">
       <span>Short title</span>
       <input type="text" bind:value={shortTitle} maxlength={MAX_HEADLINE_LENGTH} placeholder="A few words; empty = Unforget makes one" autocomplete="off" enterkeyhint="done" />
     </label>
+  {/if}
 
+  {#if list === 'thoughts'}
     <label class="field">
       <span>Topic</span>
       <input type="text" bind:value={topic} list="edit-topics" placeholder="Annika, Padel, …" autocomplete="off" enterkeyhint="done" />

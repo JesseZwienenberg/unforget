@@ -86,6 +86,7 @@ let failed = false;
 
 async function device(name) {
   const context = await browser.newContext({ viewport: { width: 412, height: 915 }, acceptDownloads: true });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(APP).origin });
   const page = await context.newPage();
   page.on('pageerror', (e) => {
     failed = true;
@@ -404,6 +405,28 @@ try {
   const stored = (await server({ since: 0 })).items.find((i) => i.title === longText);
   if (stored?.shortTitle !== 'Lissabon-plan') throw new Error(`the server did not keep the typed title: ${JSON.stringify(stored?.shortTitle)}`);
 
+  step('to-dos: a long Personal item shows a short title; the popup shows it in full and copies the quoted message');
+  const message = 'Hoi! Zin om zaterdag te gaan hardlopen en daarna uit eten?';
+  const todoText = `Annika appen: "${message}"`;
+  await phone.tab('Personal');
+  await phone.capture(`p ${todoText}`);
+  const todoRow = phone.page.locator('main li', { hasText: SHORT_TITLE });
+  await todoRow.waitFor({ timeout: 10000 });
+  if (await phone.page.locator('main li .title', { hasText: 'hardlopen' }).count()) throw new Error('the row shows the full text of a long to-do');
+  await todoRow.locator('button.body').click();
+  const todoPopup = phone.page.getByRole('dialog', { name: 'Personal' });
+  await todoPopup.getByText(todoText, { exact: true }).waitFor({ timeout: 5000 });
+  await todoPopup.getByRole('button', { name: 'Copy message' }).click();
+  await todoPopup.getByRole('button', { name: 'Copied ✓' }).waitFor({ timeout: 5000 });
+  const copied = await phone.page.evaluate(() => navigator.clipboard.readText());
+  if (copied !== message) throw new Error(`Copy message copied: ${JSON.stringify(copied)}`);
+  await todoPopup.getByText(todoText, { exact: true }).click();
+  const fixTodo = phone.page.getByRole('dialog', { name: 'Fix item' });
+  if ((await fixTodo.getByLabel('Title', { exact: true }).inputValue()) !== todoText) throw new Error('the edit sheet does not hold the full text');
+  if ((await fixTodo.getByLabel('Short title', { exact: true }).inputValue()) !== SHORT_TITLE) throw new Error('the edit sheet does not show the short title');
+  await fixTodo.getByRole('button', { name: 'Delete' }).click();
+  await fixTodo.waitFor({ state: 'hidden' });
+
   step('stars: a starred item goes to the top of its tab and onto Home, and reaches the server and the laptop');
   await phone.tab('Personal');
   await phone.capture('p paspoort verlengen');
@@ -470,7 +493,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 18) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 19) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 

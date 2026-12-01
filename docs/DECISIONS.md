@@ -271,6 +271,16 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - The digest names such items by their short title, so each stays one line.
 - App versions from before this ignore `headline` on Personal and Work items and keep showing the full text.
 
+## After v1: short titles for long to-dos, app, and Copy message (Jesse, 1 Dec)
+
+- Rows of long Personal and Work items show their short title (or their first 8 words and "…" until it arrives), exactly like long thoughts; the label comes from the shared `shortTitleOf`. Home and the archive use the same label.
+- Tapping such a row first opens the popup with the full text (tap it to edit). A to-do opens the popup only when its row does not show all of it: a long text, or a short title typed by hand. Short to-dos still go straight to the edit sheet; every thought still opens the popup. The popup's heading is the list name ("Personal", "Work") instead of the topic, and it shows the deadline and "done" where they apply. `ThoughtView` became `ItemView`.
+- The edit sheet gives a long Personal or Work item the multi-line box and the "Short title" field, with the same rules as for thoughts. The box is chosen when the sheet opens, so it never changes shape while typing; the Short title field appears as soon as the text gets long.
+- "Copy message" (Jesse's request) copies the words in quotation marks, without the marks; several quoted parts are copied together, a blank line apart. It shows only when the text has a quoted part, and does not depend on the list. It is in the popup and in the snooze sheet, because tapping a reminder opens the snooze sheet: that sheet now also shows the short title on top and the full text below it. The button itself says "Copied ✓" (or "Could not copy"): the toast is hidden behind an open sheet.
+- `quotedPassages` moved to `shared/src/text.ts`, so the sorter's check and the app's button find the same quoted parts.
+- Toasts ("Saved → …", "Done · …") still name the full text; they are one line and cut off by the screen.
+- Frontend: 78.4 KB of the 80 KB budget (+0.7 KB). The next feature that adds to the main bundle should move something out of it first.
+
 ## Later
 
 Nothing yet.

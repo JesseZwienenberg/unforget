@@ -282,9 +282,14 @@ describe('itemLabel', () => {
     expect(itemLabel(item(`t Annika: ${LONG}`))).toBe('Vragen hoe de presentatie bij de klant is…');
   });
 
-  it('a short thought, and anything that is not a thought, shows its text', () => {
+  it('a long Personal or Work item does the same', () => {
+    expect(itemLabel(item(`p ${LONG}`, { headline: 'Presentatie bij de klant' }))).toBe('Presentatie bij de klant');
+    expect(itemLabel(item(`w ${LONG}`))).toBe('Vragen hoe de presentatie bij de klant is…');
+  });
+
+  it('a short item shows its text, and a grocery its name and quantity', () => {
     expect(itemLabel(item('t Annika: samen naar de film?', { headline: 'Film' }))).toBe('Samen naar de film?');
-    expect(itemLabel(item(`p ${LONG}`, { headline: 'Presentatie bij de klant' }))).toBe(item(`p ${LONG}`).title);
+    expect(itemLabel(item('p garage bellen', { headline: 'Garage' }))).toBe('Garage bellen');
     expect(itemLabel(item('g melk', { grocery: { canonicalName: 'milk', displayName: 'Melk', quantity: 2, section: 'Dairy & eggs' } }))).toBe('Melk × 2');
   });
 });

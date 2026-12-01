@@ -1,5 +1,5 @@
 // Pure functions that decide what each screen shows. Tested without a browser.
-import { firstWords, needsHeadline } from '$shared/headline';
+import { firstWords, hasShortTitles, needsHeadline, shortTitleOf } from '$shared/headline';
 import type { Settings } from '$shared/settings';
 import { addDays, dueDate, localDate } from '$shared/time';
 import { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
@@ -169,20 +169,27 @@ export function groceryKey(item: Item): string {
 }
 
 /**
- * What a row shows. A thought with a short title typed by hand shows that; a long one
- * shows the model's short title (or its first words until the title arrives). The popup
- * shows the full text. Groceries show their quantity.
+ * What a row shows. A thought, Personal or Work item with a short title shows that: one
+ * typed by hand, else the model's for a long text (its first words until that arrives).
+ * The popup shows the full text. Groceries show their quantity.
  */
 export function itemLabel(item: Item): string {
   if (item.list === 'groceries') return groceryLabel(item);
-  if (item.list === 'thoughts' && item.shortTitle) return item.shortTitle;
-  if (item.list === 'thoughts' && needsHeadline(item.title)) return item.headline ?? firstWords(item.title);
-  return item.title;
+  const short = shortTitleOf(item);
+  if (short) return short;
+  return needsHeadline(item.title) ? firstWords(item.title) : item.title;
 }
 
-/** The heading of a thought's popup: the title typed by hand, else the model's for a long thought. */
-export function thoughtHeading(item: Item): string | null {
-  return item.shortTitle || (needsHeadline(item.title) ? (item.headline ?? null) : null);
+/** The heading of an item's popup: its short title, or null when the text is its own title. */
+export const popupHeading = (item: Item): string | null => shortTitleOf(item);
+
+/**
+ * Whether tapping the row first opens the popup with the full text. Every thought does,
+ * so thoughts always behave the same; a to-do only when its row does not show all of it.
+ */
+export function opensInFull(item: Item): boolean {
+  if (item.list === 'thoughts') return true;
+  return hasShortTitles(item.list) && (needsHeadline(item.title) || Boolean(item.shortTitle));
 }
 
 /** What a grocery line shows. The title is the truth: it is what an edit changes. */

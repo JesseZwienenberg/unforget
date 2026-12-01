@@ -5,3 +5,16 @@ export function capitalizeFirst(text: string): string {
   const first = String.fromCodePoint(trimmed.codePointAt(0)!);
   return first.toLocaleUpperCase('nl') + trimmed.slice(first.length);
 }
+
+/**
+ * Passages in double quotation marks ("…", “…”, „…”), without the marks: the words of a
+ * message Jesse wants to send, kept exactly. Apostrophes ("avocado's") never count.
+ */
+export function quotedPassages(text: string): string[] {
+  const found: string[] = [];
+  for (const m of text.matchAll(/"([^"]+)"|“([^“”]+)”|„([^„“”]+)[“”]/g)) {
+    const inner = (m[1] ?? m[2] ?? m[3] ?? '').trim();
+    if (inner) found.push(inner);
+  }
+  return found;
+}

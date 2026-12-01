@@ -3,8 +3,13 @@
   import { formatWhen, fromInputValue, toInputValue } from '$shared/time';
   import type { Item } from '$shared/types';
   import { app } from '../lib/app.svelte';
+  import { popupHeading } from '../lib/views';
+  import CopyMessage from './CopyMessage.svelte';
 
   let { item }: { item: Item } = $props();
+
+  // A long item is named by its short title, with its full text below (a message to send).
+  const heading = $derived(popupHeading(item));
 
   const presets = $derived(
     app.settings.snoozePresets
@@ -23,8 +28,10 @@
 </script>
 
 <div class="snooze">
-  <p class="title">{item.title}</p>
+  <p class="title">{heading ?? item.title}</p>
   {#if item.remindAt}<p class="muted">⏰ {formatWhen(item.remindAt, app.timeZone, app.now)}</p>{/if}
+  {#if heading}<p class="text">{item.title}</p>{/if}
+  <CopyMessage text={item.title} />
 
   <div class="options">
     {#each presets as preset (preset.id)}
@@ -60,6 +67,11 @@
   .title {
     font-size: 1.15rem;
     font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .text {
+    line-height: 1.5;
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
   .muted {
