@@ -53,6 +53,7 @@ Changes now ship as pull requests that merge themselves once the checks are gree
   2. **List colours** (PR #18): the glow takes the colour of the open tab (Home blue/purple, Work blue, Personal purple, Groceries green, Thoughts amber), and rows on Home get a coloured dot for their list. Waiting for Jesse's phone test.
   Left out: new features, icons, a new layout for the sheets, the date line under the title from the mockup.
 - PR #19: speaking a capture (Jesse said "go" on 1 Dec and chose "save right away"). A mic in the box while it is empty: tap = Dutch, long-press = English; the words show in the box and are saved when you stop talking or tap stop, with the usual Undo. Uses Chrome's built-in recognition (via Google, needs a connection). Waiting for Jesse's phone test. Left out: Whisper for mixed Dutch/English sentences (plan B), offline speaking, speaking from a notification or widget. The JavaScript budget is now full (79.93 of 80 KB).
+- PR #20: speaking no longer stops at the first pause (Jesse's report, 1 Dec: cut off mid-sentence while speaking a thought of 2 or 3 sentences). It keeps listening until 4 seconds of silence or a tap on the square, then saves. Waiting for Jesse's phone test. JavaScript 79.85 of 80 KB.
 
 Stars (Jesse said "go" on 30 Nov), two PRs:
 1. **Server**: a `starred` flag per item (D1 column), synced; an older app that leaves it out keeps the star; a star set before sorting carries over. Done in PR #11.

@@ -118,9 +118,10 @@ The app stores the token on the device and removes it from the address bar.
 - Tap the toast to fix the list, time or title; Undo removes the capture.
 - Share text or a link from any Android app to Unforget to capture it.
 - Or speak it: while the box is empty, tap the mic and talk in Dutch, or hold it until it
-  says **EN** and talk in English. The words show in the box and are saved as soon as you
-  stop talking (or tap stop), with the usual Undo. Chrome sends the audio to Google, so this
-  needs a connection; one language per recording.
+  says **EN** and talk in English. The words show in the box; it keeps listening through
+  pauses and saves once you have been quiet for 4 seconds (or tap the square), with the
+  usual Undo. Chrome sends the audio to Google, so this needs a connection; one language per
+  recording.
 - The dot in the top right shows sync status; tap it for Sync now, notifications and Export.
 - The keyboard does not open by itself, so you can read Home first: tap the box, or any empty
   space, to type. After a capture the keyboard stays up for the next one, also when you switch
