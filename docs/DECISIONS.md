@@ -323,6 +323,16 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - Tests: `app/test/speech.test.ts` (joining results, every outcome, the stop timeout) and `app/test/e2e-voice.mjs` (real Chrome with a stand-in recogniser: tap = Dutch, real long touch = English, words in the box, saved with Undo, errors explained, keyboard kept).
 - Frontend: 79.93 KB of the 80 KB budget (+1.2 KB). The budget is now full: the next change that adds JavaScript must first remove some, or Jesse decides to raise the budget.
 
+## After v1: speaking a longer thought (Jesse, 1 Dec)
+
+- Jesse was cut off mid-sentence while speaking a thought of two or three sentences: with `continuous = false`, Android's recogniser ends at the first short pause.
+- Listening now runs `continuous`, which also asks Android for dictation (that allows longer pauses), and the app decides when you are done: 4 seconds without new words (8 before the first word), or a tap on the stop square. Then it saves, as before.
+- When Chrome still ends a session by itself, a new one starts at once and its words are added to what was heard; only silence, the stop square, leaving the app or an error end listening. A word spoken in the split second of the restart can be missed.
+- In continuous mode Chrome on Android repeats the whole utterance in every result, sometimes with earlier words corrected. A result that holds at least half of the previous one's words replaces it; other results are joined. Two sentences in a row that share half their words could be taken as one corrected sentence; rare, and the item can be fixed.
+- The box scrolls along while you speak, so the newest words stay in view.
+- The mic and stop icons are now drawn in CSS (a mask in the mic's shape, a rounded square), and Svelte's version marker is left out of the bundle (`discloseVersion: false`): without that the fix did not fit in the JavaScript budget.
+- Frontend: 79.85 KB of the 80 KB budget (−0.08 KB).
+
 ## Later
 
 Nothing yet.
