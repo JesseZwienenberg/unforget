@@ -61,8 +61,9 @@ happens inside the sync request when it is fast enough (3.5 seconds); otherwise 
 provisional item stays and the cron retries. A prefix (`w `, `p `, `g `, `t `) always wins, and an
 item you fixed by hand is never overwritten.
 
-A thought longer than about one line (more than 10 words) also gets a short title of a few
-words from the same model, in its own language; the full text is never changed. Titles are
+A thought, Personal or Work item longer than about one line (more than 10 words) also gets a
+short title of a few words from the same model, in its own language; the full text is never
+changed. A reminder for such an item shows the short title on top and the full text below it. Titles are
 made inside the sync request when there is time, otherwise by the cron, and a new text gets a
 new title. Like sorting, this only happens while "Sort captures automatically" is on.
 

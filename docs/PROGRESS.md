@@ -42,7 +42,10 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 - PR #10: a "Short title" field in a thought's edit sheet; a title typed there is never replaced by the AI. Waiting for Jesse's phone test.
 - PR #11: stars, step 1: server groundwork (nothing visible).
 - PR #12: stars, step 2: the star in the app. Waiting for Jesse's phone test.
-- PR #13: a message to send ("Tomorrow 18:00 send Annika message: "…"") is a Personal to-do with its reminder, not a thought; quoted words are kept exactly. Waiting for Jesse's phone test. Proposed next (waiting for his go): short titles for long Personal and Work items.
+- PR #13: a message to send ("Tomorrow 18:00 send Annika message: "…"") is a Personal to-do with its reminder, not a thought; quoted words are kept exactly. Waiting for Jesse's phone test. Proposed next: short titles for long Personal and Work items.
+- Short titles for long to-dos (Jesse said "go" on 1 Dec, and asked for the Copy message button too), two PRs:
+  1. **Server**: long Personal and Work items get a short title like long thoughts; reminders show the short title on top and the full text below; the digest uses short titles. Title eval with to-do cases.
+  2. **App**: rows show the short title; tapping a long item opens the popup with the full text (tap again to edit); the edit sheet gets a multi-line box and the Short title field; a "Copy message" button in the popup and the snooze sheet copies the quoted part of the text.
 
 Stars (Jesse said "go" on 30 Nov), two PRs:
 1. **Server**: a `starred` flag per item (D1 column), synced; an older app that leaves it out keeps the star; a star set before sorting carries over. Done in PR #11.

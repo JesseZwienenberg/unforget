@@ -1,6 +1,7 @@
 // The morning digest: one notification that says what matters today. Sent only
 // when there is something to say.
 import { fadingSoon } from './fading';
+import { shortTitleOf } from './headline';
 import type { PushPayload } from './notify';
 import type { Settings } from './settings';
 import { formatWhen, localDate, toWallTime } from './time';
@@ -37,11 +38,13 @@ export function digestPayload(items: Item[], now: Date, settings: Settings): Pus
   ].filter(Boolean);
   if (!counts.length) return null;
 
+  // One line per item: a long item is named by its short title.
+  const name = (i: Item) => shortTitleOf(i) ?? i.title;
   const lines = [
-    ...c.reminders.map((i) => `⏰ ${formatWhen(i.remindAt!, settings.timeZone, now)} ${i.title}`),
-    ...c.due.map((i) => `Due today: ${i.title}`),
-    ...c.overdue.map((i) => `Overdue: ${i.title}`),
-    ...c.fading.map((i) => `Fading soon: ${i.title}`),
+    ...c.reminders.map((i) => `⏰ ${formatWhen(i.remindAt!, settings.timeZone, now)} ${name(i)}`),
+    ...c.due.map((i) => `Due today: ${name(i)}`),
+    ...c.overdue.map((i) => `Overdue: ${name(i)}`),
+    ...c.fading.map((i) => `Fading soon: ${name(i)}`),
   ];
   const shown = lines.length > MAX_LINES ? [...lines.slice(0, MAX_LINES - 1), `+ ${lines.length - (MAX_LINES - 1)} more`] : lines;
   return { kind: 'digest', title: `Today: ${counts.join(' · ')}`, body: shown.join('\n'), tag: 'digest', itemId: null, actions: [] };

@@ -20,7 +20,7 @@ interface Result {
 async function run(c: TitleCase, titler: ReturnType<typeof createTitler>): Promise<Result> {
   const started = Date.now();
   try {
-    const { output } = await titler({ text: c.text, topic: c.topic }, 30_000);
+    const { output } = await titler({ text: c.text, topic: c.topic, list: c.list }, 30_000);
     const title = parseHeadlineOutput(output);
     const problems: string[] = [];
     const words = wordCount(title);
@@ -51,9 +51,9 @@ it('title eval set against the real model', { timeout: 300_000 }, async () => {
     '',
     `Response time: median ${times[Math.floor(times.length / 2)]} ms, slowest ${times[times.length - 1]} ms.`,
     '',
-    '| Topic | Note | Title | Problems |',
+    '| Kind | Note | Title | Problems |',
     '| --- | --- | --- | --- |',
-    ...results.map((r) => `| ${r.case.topic ?? '–'} | ${r.case.text.slice(0, 60)}… | ${r.title ?? '–'} | ${r.problems.join('; ') || 'ok'} |`),
+    ...results.map((r) => `| ${r.case.list ? `to-do (${r.case.list})` : `thought: ${r.case.topic ?? '–'}`} | ${r.case.text.slice(0, 60).replace(/\|/g, '/')}… | ${r.title ?? '–'} | ${r.problems.join('; ') || 'ok'} |`),
     '',
   ].join('\n');
   console.log(report);
