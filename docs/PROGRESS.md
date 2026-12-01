@@ -47,6 +47,7 @@ Changes now ship as pull requests that merge themselves once the checks are gree
   1. **Server** (PR #14): long Personal and Work items get a short title like long thoughts; reminders show the short title on top and the full text below; the digest uses short titles. Title eval 18 of 18.
   2. **App** (done in step 2): rows show the short title; tapping a long item opens the popup with the full text (tap again to edit); the edit sheet gets a multi-line box and the Short title field; a "Copy message" button in the popup and the snooze sheet copies the quoted part of the text. Waiting for Jesse's phone test.
   Left out: short titles in toasts; a Copy button for texts without quotation marks.
+- PR #16: after closing the keyboard, switching tabs no longer brings it back (Jesse's report, 1 Dec). While the keyboard is up, tabs keep it up as before. Waiting for Jesse's phone test.
 
 Stars (Jesse said "go" on 30 Nov), two PRs:
 1. **Server**: a `starred` flag per item (D1 column), synced; an older app that leaves it out keeps the star; a star set before sorting carries over. Done in PR #11.

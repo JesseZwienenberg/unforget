@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { app } from '../lib/app.svelte';
+  import { KeyboardWatch } from '../lib/keyboard';
 
   let text = $state('');
   let input: HTMLInputElement;
@@ -18,8 +19,38 @@
       if (document.visibilityState === 'hidden' && !text.trim()) input.blur();
     };
     document.addEventListener('visibilitychange', leave);
-    return () => document.removeEventListener('visibilitychange', leave);
+
+    // Closing the keyboard with the back gesture leaves the box focused, and Android then
+    // brings the keyboard back on the next tap (a tab, the title, anything). So a touch
+    // outside the box lets go of it while the keyboard is closed. While the keyboard is up,
+    // tabs and the send button keep the box (their pointerdown is cancelled), as before.
+    const keyboard = new KeyboardWatch();
+    const measure = () => {
+      const { width, height } = viewSize();
+      keyboard.see(width, height);
+    };
+    const touch = (event: PointerEvent) => {
+      if (event.pointerType !== 'touch' || document.activeElement !== input || event.target === input) return;
+      const { width, height } = viewSize();
+      if (!keyboard.open(width, height)) input.blur();
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('resize', measure);
+    document.addEventListener('pointerdown', touch, true);
+    return () => {
+      document.removeEventListener('visibilitychange', leave);
+      window.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
+      document.removeEventListener('pointerdown', touch, true);
+    };
   });
+
+  /** The visible size in page pixels, ignoring pinch zoom. */
+  function viewSize() {
+    const v = window.visualViewport;
+    return { width: document.documentElement.clientWidth, height: v ? v.height * v.scale : window.innerHeight };
+  }
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
