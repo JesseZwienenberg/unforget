@@ -1,9 +1,10 @@
-// Gives long thoughts a short title. Runs inside the sync request (a few, quickly,
-// so a new thought gets its title in the same answer) and on the cron (the rest).
-// Each thought is claimed first, so two runs never title it twice, and a failure
-// waits longer before each retry and gives up after a few.
-import { HEADLINE_AFTER_WORDS, needsHeadline } from '../../../shared/src/headline';
+// Gives long thoughts and long Personal and Work items a short title. Runs inside the
+// sync request (a few, quickly, so a new item gets its title in the same answer) and on
+// the cron (the rest). Each item is claimed first, so two runs never title it twice, and
+// a failure waits longer before each retry and gives up after a few.
+import { HEADLINE_AFTER_WORDS, needsHeadline, TITLED_LISTS } from '../../../shared/src/headline';
 import type { Settings } from '../../../shared/src/settings';
+import type { ListId } from '../../../shared/src/types';
 import type { Env } from '../env';
 import { reserveCall } from '../sort/apply';
 import { callModel, type ModelAnswer } from '../sort/llm';
@@ -11,7 +12,7 @@ import { recordTokens } from '../usage';
 import { parseHeadlineOutput } from './output';
 import { buildHeadlineRequest, HEADLINE_TOOL_NAME, type HeadlineInput } from './prompt';
 
-/** Sends one thought to the model. Throws on any failure. */
+/** Sends one long text to the model. Throws on any failure. */
 export type Titler = (input: HeadlineInput, timeoutMs: number) => Promise<ModelAnswer>;
 
 export function createTitler(env: Env, fetchFn: typeof fetch = fetch): Titler {
@@ -21,7 +22,7 @@ export function createTitler(env: Env, fetchFn: typeof fetch = fetch): Titler {
 export const MAX_HEADLINE_TRIES = 5;
 /** Minutes to wait after the 1st, 2nd, … failed attempt. */
 const BACKOFF_MINUTES = [1, 5, 30, 180, 720];
-/** While a run holds a thought, nobody else tries it for this long. */
+/** While a run holds an item, nobody else tries it for this long. */
 const LEASE_MS = 2 * 60_000;
 const REV = '(SELECT seq FROM sync_state WHERE id = 1)';
 
@@ -36,20 +37,21 @@ export type HeadlineOutcome = 'titled' | 'failed' | 'capped' | 'busy';
 
 interface Candidate {
   id: string;
+  list: ListId;
   title: string;
   topic: string | null;
 }
 
 const plusMs = (date: Date, ms: number) => new Date(date.getTime() + ms).toISOString();
 
-/** Long thoughts without a headline (or one typed by hand) that may be tried now, newest first. */
+/** Long items without a headline (or one typed by hand) that may be tried now, newest first. */
 async function candidates(db: D1Database, now: Date, limit: number): Promise<Candidate[]> {
-  // Counting spaces and line breaks in SQL keeps short thoughts out cheaply; the
+  // Counting spaces and line breaks in SQL keeps short texts out cheaply; the
   // exact word count is checked in code.
   const { results } = await db
     .prepare(
-      `SELECT id, title, topic FROM items
-       WHERE list = 'thoughts' AND deleted_at IS NULL AND headline IS NULL AND short_title IS NULL AND headline_tries < ?1
+      `SELECT id, list, title, topic FROM items
+       WHERE list IN (${TITLED_LISTS.map((l) => `'${l}'`).join(', ')}) AND deleted_at IS NULL AND headline IS NULL AND short_title IS NULL AND headline_tries < ?1
          AND (headline_next_at IS NULL OR headline_next_at <= ?2)
          AND (length(title) - length(replace(title, ' ', ''))) + (length(title) - length(replace(title, char(10), ''))) >= ?3
        ORDER BY created_at DESC LIMIT ?4`,
@@ -83,7 +85,7 @@ async function titleOne(deps: HeadlineDeps, c: Candidate, timeoutMs: number): Pr
     return 'capped';
   }
   try {
-    const answer = await deps.titler({ text: c.title, topic: c.topic }, timeoutMs);
+    const answer = await deps.titler({ text: c.title, topic: c.list === 'thoughts' ? c.topic : null, list: c.list }, timeoutMs);
     // Count the tokens before validating: a useless answer still cost money.
     await recordTokens(db, settings, now, answer.tokens);
     const headline = parseHeadlineOutput(answer.output);
@@ -104,7 +106,7 @@ async function titleOne(deps: HeadlineDeps, c: Candidate, timeoutMs: number): Pr
   }
 }
 
-/** Titles up to `limit` long thoughts, at the same time. */
+/** Titles up to `limit` long items, at the same time. */
 export async function titlePending(deps: HeadlineDeps, limit: number, timeoutMs: number): Promise<Record<HeadlineOutcome, number>> {
   const tally: Record<HeadlineOutcome, number> = { titled: 0, failed: 0, capped: 0, busy: 0 };
   const outcomes = await Promise.all((await candidates(deps.db, deps.now, limit)).map((c) => titleOne(deps, c, timeoutMs)));

@@ -1,4 +1,4 @@
-// Long thoughts get a short title from the model. CI never calls the real model:
+// Long thoughts and long Personal and Work items get a short title from the model. CI never calls the real model:
 // a stand-in answers.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCapture } from '../../shared/src/capture';
@@ -38,6 +38,15 @@ describe('reading the title from the model', () => {
     const request = buildHeadlineRequest(input);
     expect(request).toMatchObject({ model: 'claude-haiku-5-5', tool_choice: { type: 'tool', name: HEADLINE_TOOL_NAME } });
     expect(request).not.toHaveProperty('temperature');
+  });
+
+  it('says whether it is a thought (with its topic) or a to-do', () => {
+    expect(buildHeadlineMessage({ text: LONG, topic: 'Annika' })).toContain('Kind: thought');
+    expect(buildHeadlineMessage({ text: LONG, topic: 'Annika', list: 'thoughts' })).toContain('Kind: thought');
+    const todo = buildHeadlineMessage({ text: LONG, topic: null, list: 'work' });
+    expect(todo).toContain('Kind: to-do (work)');
+    expect(todo).not.toContain('Topic:');
+    expect(buildHeadlineMessage({ text: LONG, topic: null, list: 'personal' })).toContain('Kind: to-do (personal)');
   });
 
   it('tells the model the language of the note, so an English note keeps an English title', () => {
@@ -81,17 +90,31 @@ beforeEach(() => {
   answer = () => ({ title: 'Presentatie bij de klant' });
 });
 
-describe('titling long thoughts', () => {
+describe('titling long items', () => {
   it('titles a long thought, and only long thoughts', async () => {
     const long = await put(`t Annika: ${LONG}`);
     await put('t Annika: samen naar de film?');
-    await put(`p ${LONG}`); // long, but not a thought
     expect(await titlePending(deps(), 5, 1000)).toMatchObject({ titled: 1, failed: 0 });
-    expect(calls).toEqual([{ text: 'Vragen hoe de presentatie bij de klant is gegaan, ze was er vorige week heel zenuwachtig voor', topic: 'Annika' }]);
+    expect(calls).toEqual([{ text: 'Vragen hoe de presentatie bij de klant is gegaan, ze was er vorige week heel zenuwachtig voor', topic: 'Annika', list: 'thoughts' }]);
     expect(await find(long.id)).toMatchObject({ headline: 'Presentatie bij de klant', title: long.title });
     // Nothing left to do: no second call.
     await titlePending(deps(6), 5, 1000);
     expect(calls).toHaveLength(1);
+  });
+
+  it('titles long Personal and Work items too, without a topic; never groceries or short ones', async () => {
+    const personal = await put(`p ${LONG}`, 1);
+    const work = await put(`w ${LONG}`, 2);
+    await put('p Annika appen', 3);
+    await put(`g ${LONG}`, 4);
+    answer = (input) => ({ title: input.list === 'work' ? 'Presentatie klant nabespreken' : 'Annika vragen over presentatie' });
+    expect(await titlePending(deps(), 5, 1000)).toMatchObject({ titled: 2, failed: 0 });
+    expect(calls.map((c) => [c.list, c.topic])).toEqual([
+      ['work', null],
+      ['personal', null],
+    ]);
+    expect(await find(personal.id)).toMatchObject({ list: 'personal', headline: 'Annika vragen over presentatie' });
+    expect(await find(work.id)).toMatchObject({ list: 'work', headline: 'Presentatie klant nabespreken' });
   });
 
   it('reaches devices without changing updatedAt, so a device edit keeps winning', async () => {

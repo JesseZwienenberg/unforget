@@ -136,6 +136,14 @@ describe('morning digest', () => {
     });
   });
 
+  it('names a long item by its short title', () => {
+    const long = item('p Annika appen: "Hoi! Zin om zaterdag samen te koken? Ik neem de wijn mee"', 26, {
+      remindAt: '2026-11-27T17:00:00.000Z',
+      headline: 'Annika appen over koken',
+    });
+    expect(digestPayload([long], now, S)!.body).toBe('⏰ 18:00 Annika appen over koken');
+  });
+
   it('is not sent when there is nothing to say', () => {
     expect(digestPayload([item('p nog lang niet', 26), item('g melk', 1)], now, S)).toBeNull();
     expect(digestPayload([], now, S)).toBeNull();

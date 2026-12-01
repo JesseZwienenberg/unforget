@@ -261,6 +261,16 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - The first eval run kept everything except the verb ("Annika message: …" instead of "send Annika message: …"), so the title rule now says to always keep the verb that says what to do. The eval checks that the title starts with it, which also shows when the code had to step in. Eval 55 of 55.
 - Not done here: a short title for long Personal and Work items (as long thoughts have); proposed to Jesse separately.
 
+## After v1: short titles for long to-dos, server (Jesse, 1 Dec)
+
+- Long Personal and Work items (more than 10 words) get a short title too, made by the same job, prompt and rules as for long thoughts (`headline`, no new column, no migration). Groceries never do: their title is a product name. Jesse asked for it after a long message to send filled a whole row.
+- The title prompt now knows two kinds: a thought (topic shown next to it, so left out of the title) and a to-do (starts with the action and keeps the person or thing it is for: "Message Annika about the weekend"). The user message says which kind; to-dos get no topic. A message to send is summarised, never quoted. The title eval set gained 5 to-do cases.
+- No new text goes to Anthropic for this: Personal and Work items already pass through the sorter. Only a text edited later is sent again for its new title, as for thoughts.
+- Which short title an item shows is decided by one shared function (`shortTitleOf`): one typed by hand wins, otherwise the model's while the text is long. The app (next PR), the reminder and the digest all use it.
+- A reminder for an item with a short title shows the short title as the notification's title and the full text as its body, followed by the usual time line ("⏰ 18:00 · Personal", or "Late · …"). Full text first, so the collapsed notification already shows the start of the message. Without a short title (not made yet, or a short text) the notification is unchanged. This applies to long thoughts too.
+- The digest names such items by their short title, so each stays one line.
+- App versions from before this ignore `headline` on Personal and Work items and keep showing the full text.
+
 ## Later
 
 Nothing yet.
