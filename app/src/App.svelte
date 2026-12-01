@@ -78,7 +78,7 @@
   });
 </script>
 
-<div class="shell">
+<div class="shell" data-tab={app.tab}>
   <header>
     <h1>{TABS.find((t) => t.id === app.tab)?.name}</h1>
     <button type="button" class="status {status.tone}" class:busy={app.syncState === 'syncing'} data-sync={app.syncState} data-waiting={app.waiting} aria-label="Sync status and more" onclick={() => (app.moreOpen = true)}>
@@ -284,6 +284,11 @@
     --late-chip: rgb(200 30 66 / 0.1);
     --seg: rgb(255 255 255 / 0.7);
     --seg-on: #ffffff;
+    /* one colour per list, for the dots on Home */
+    --c-work: #3d7bff;
+    --c-personal: #a35cff;
+    --c-groceries: #10b981;
+    --c-thoughts: #f59e0b;
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     font-size: 17px;
     line-height: 1.4;
@@ -344,6 +349,69 @@
     isolation: isolate;
     /* the glow below is wider than the screen; never let it make the page scroll sideways */
     overflow: clip;
+  }
+  /* The glow takes the colour of the open tab. Home keeps the blue/purple from :root. */
+  .shell[data-tab='work'] {
+    --g1: #2f6bff;
+    --g2: #22b4f0;
+    --g3: #6c7bff;
+    --glow: rgb(47 107 255 / 0.22);
+    --pool: rgb(47 120 255 / 0.15);
+    --chip: rgb(47 107 255 / 0.12);
+    --chip-ink: #1d58d0;
+  }
+  .shell[data-tab='personal'] {
+    --g1: #9a5cff;
+    --g2: #e05cf0;
+    --g3: #ff7ab0;
+    --glow: rgb(170 90 255 / 0.22);
+    --pool: rgb(170 90 255 / 0.15);
+    --chip: rgb(154 92 255 / 0.12);
+    --chip-ink: #7428d0;
+  }
+  .shell[data-tab='groceries'] {
+    --g1: #10b981;
+    --g2: #06b6d4;
+    --g3: #a3e635;
+    --glow: rgb(16 185 129 / 0.24);
+    --pool: rgb(16 185 129 / 0.15);
+    --chip: rgb(16 185 129 / 0.13);
+    --chip-ink: #047857;
+  }
+  .shell[data-tab='thoughts'] {
+    --g1: #f59e0b;
+    --g2: #f97316;
+    --g3: #facc15;
+    --glow: rgb(245 140 11 / 0.24);
+    --pool: rgb(245 150 11 / 0.15);
+    --chip: rgb(245 158 11 / 0.14);
+    --chip-ink: #a05a00;
+  }
+  @media (prefers-color-scheme: dark) {
+    .shell[data-tab='work'] {
+      --glow: rgb(47 120 255 / 0.45);
+      --pool: rgb(47 120 255 / 0.2);
+      --chip: rgb(47 120 255 / 0.17);
+      --chip-ink: #9cc4ff;
+    }
+    .shell[data-tab='personal'] {
+      --glow: rgb(170 90 255 / 0.45);
+      --pool: rgb(170 90 255 / 0.2);
+      --chip: rgb(170 90 255 / 0.17);
+      --chip-ink: #d6b3ff;
+    }
+    .shell[data-tab='groceries'] {
+      --glow: rgb(16 200 140 / 0.45);
+      --pool: rgb(16 185 129 / 0.2);
+      --chip: rgb(16 185 129 / 0.16);
+      --chip-ink: #6ee7b7;
+    }
+    .shell[data-tab='thoughts'] {
+      --glow: rgb(245 150 11 / 0.42);
+      --pool: rgb(245 150 11 / 0.18);
+      --chip: rgb(245 158 11 / 0.16);
+      --chip-ink: #ffc56b;
+    }
   }
   /* Light from the box pools up behind the bottom of the screen. */
   .shell::after {
@@ -520,11 +588,11 @@
   }
   nav button[aria-current] {
     background: var(--seg-on);
-    color: var(--fg);
+    color: var(--chip-ink);
     font-weight: 600;
     box-shadow:
-      0 1px 2px rgb(0 0 0 / 0.08),
-      inset 0 0 0 1px var(--panel-line);
+      0 0 0.9rem -0.25rem var(--glow),
+      inset 0 0 0 1px color-mix(in srgb, var(--g1) 45%, transparent);
   }
   nav b {
     display: inline-grid;
