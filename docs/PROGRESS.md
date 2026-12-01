@@ -52,6 +52,7 @@ Changes now ship as pull requests that merge themselves once the checks are gree
   1. **The look** (PR #17, live): dark navy and light frost colours, each section a glass panel, tabs in a glass pill, the box with a gradient edge and a glow that brightens while typing, times and deadlines as small pills with a clock icon, a glowing sync dot. Sheets take the new colours but keep their layout. Waiting for Jesse's phone test.
   2. **List colours** (PR #18): the glow takes the colour of the open tab (Home blue/purple, Work blue, Personal purple, Groceries green, Thoughts amber), and rows on Home get a coloured dot for their list. Waiting for Jesse's phone test.
   Left out: new features, icons, a new layout for the sheets, the date line under the title from the mockup.
+- PR #19: speaking a capture (Jesse said "go" on 1 Dec and chose "save right away"). A mic in the box while it is empty: tap = Dutch, long-press = English; the words show in the box and are saved when you stop talking or tap stop, with the usual Undo. Uses Chrome's built-in recognition (via Google, needs a connection). Waiting for Jesse's phone test. Left out: Whisper for mixed Dutch/English sentences (plan B), offline speaking, speaking from a notification or widget. The JavaScript budget is now full (79.93 of 80 KB).
 
 Stars (Jesse said "go" on 30 Nov), two PRs:
 1. **Server**: a `starred` flag per item (D1 column), synced; an older app that leaves it out keeps the star; a star set before sorting carries over. Done in PR #11.
@@ -71,7 +72,7 @@ Left out for now: the "seeing Annika" link (a reminder that mentions a topic als
 
 ## Exact next step
 
-1. Jesse tests Home, the archive, Thoughts, the short titles (thoughts and to-dos), Copy message and stars on his phone. Fix what he reports. Next candidate he agreed to in principle: the "seeing Annika" link (not started; ask first).
+1. Jesse tests Home, the archive, Thoughts, the short titles (thoughts and to-dos), Copy message, stars, the Glow look and speaking a capture on his phone. Fix what he reports. Next candidate he agreed to in principle: the "seeing Annika" link (not started; ask first).
 2. Still open from M5: Jesse's report on a normal day of use (anything slow or awkward, the "Ready to type in … ms" number, and the M2 and M4 phone checks: a reminder with the phone locked, the overnight reminder, the digest, clean-up). Fix what he reports.
 3. v1 is then done. The spec's success test: two weeks later Jesse no longer texts himself on WhatsApp. v2 ideas are in SPEC.md section 8; do not start them without him asking.
 

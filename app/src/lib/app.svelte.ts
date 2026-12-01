@@ -489,6 +489,11 @@ class App {
     this.toastTimer = setTimeout(() => (this.toast = null), TOAST_MS);
   }
 
+  /** A plain message in the toast, such as a problem with the microphone. */
+  say(text: string, warning?: string): void {
+    this.showToast({ text, warning, itemId: null, undo: null });
+  }
+
   dismissToast(): void {
     clearTimeout(this.toastTimer);
     this.toast = null;
