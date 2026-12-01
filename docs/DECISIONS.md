@@ -258,6 +258,7 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 
 - "Tomorrow 18:00 send Annika message: "…"" was filed as a thought (word for word, no reminder). The sorter's rule now says that sending someone a message, a text, an app or a mail is a to-do Jesse does himself, also when the words of the message are written out; saying or asking something in a conversation is still a thought.
 - Text in quotation marks is copied exactly into a to-do's title, quotation marks included (the prompt says so, with an example). Code checks it: when one Personal or Work item comes out of a capture and its title lacks a quoted passage of the capture (compared without regard to spacing; straight, curly and „Dutch” quotation marks count, apostrophes don't), the capture text is used as typed instead. Nothing of a message gets lost or "corrected", at worst the time words stay in the title.
+- The first eval run kept everything except the verb ("Annika message: …" instead of "send Annika message: …"), so the title rule now says to always keep the verb that says what to do. The eval checks that the title starts with it, which also shows when the code had to step in. Eval 55 of 55.
 - Not done here: a short title for long Personal and Work items (as long thoughts have); proposed to Jesse separately.
 
 ## Later
