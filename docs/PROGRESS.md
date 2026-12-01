@@ -41,7 +41,8 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 - PR #9: short titles for long thoughts, app part: titles on the rows, the popup, tap again to edit. Waiting for Jesse's phone test.
 - PR #10: a "Short title" field in a thought's edit sheet; a title typed there is never replaced by the AI. Waiting for Jesse's phone test.
 - PR #11: stars, step 1: server groundwork (nothing visible).
-- Stars, step 2: the star in the app. Waiting for Jesse's phone test.
+- PR #12: stars, step 2: the star in the app. Waiting for Jesse's phone test.
+- A message to send ("Tomorrow 18:00 send Annika message: "…"") is a Personal to-do with its reminder, not a thought; quoted words are kept exactly. Waiting for Jesse's phone test. Proposed next (waiting for his go): short titles for long Personal and Work items.
 
 Stars (Jesse said "go" on 30 Nov), two PRs:
 1. **Server**: a `starred` flag per item (D1 column), synced; an older app that leaves it out keeps the star; a star set before sorting carries over. Done in PR #11.

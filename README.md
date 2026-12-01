@@ -103,8 +103,10 @@ The app stores the token on the device and removes it from the address bar.
 - Thoughts are things to bring up or remember for a while, grouped by topic. `t Annika: …`
   starts a topic; after that `Annika: …` is enough, and those never go to the sorter. Without
   that, the sorter recognises a thought too ("vragen aan Annika hoe haar presentatie ging")
-  and files it under the right topic; "Annika bellen" stays a Personal to-do. Thoughts are
-  kept word for word. **Talked about** ticks off all of a topic's thoughts at once.
+  and files it under the right topic; "Annika bellen" stays a Personal to-do, and so does a
+  message to send ("morgen 18:00 Annika appen: "…""), with its reminder. Thoughts are kept
+  word for word, and so is anything in quotation marks. **Talked about** ticks off all of a
+  topic's thoughts at once.
 - A long thought shows a short title. Tap a thought to read it in full; tap it again to edit.
   Type your own short title there if you like; Unforget then never replaces it.
 - "in 10 min", "over een kwartier", "in an hour", "over 2 uur" set a reminder time at once;
