@@ -300,6 +300,14 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - The status bar colour (`theme-color` in index.html) follows the new background. The manifest's colours (splash screen) are unchanged, so Chrome does not need to rebuild the installed app.
 - Frontend: 78.67 KB of the 80 KB budget (+12 bytes): the look is CSS, which the budget does not count.
 
+## After v1: the Glow look, step 2: list colours (Jesse, 1 Dec)
+
+- The open tab is written on the page (`data-tab` on the app's outer box); CSS swaps the glow colours for it. Home keeps the blue/purple of step 1; Work is blue/cyan, Personal purple/pink, Groceries green/teal, Thoughts amber/orange.
+- Everything that uses the glow colours follows the tab: the box's edge and glow, the send button, the light behind the bottom of the screen, the time pills, the open tab in the tab pill, the Home count badge and the "+" on Recent groceries. The pop-up sheets keep the neutral colours.
+- Rows on Home show a small dot in their list's colour before the list name. The dot colours are fixed per list (`--c-work`, …), so they don't change with the open tab. An item still being sorted shows no dot.
+- Contrast: the coloured text (open tab, time pills) has its own darker shade in light mode, so it stays readable.
+- Frontend: 78.71 KB of the 80 KB budget (+38 bytes).
+
 ## Later
 
 Nothing yet.

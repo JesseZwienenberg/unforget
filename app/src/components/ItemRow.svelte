@@ -25,7 +25,7 @@
       <span class="meta">
         {#if item.remindAt}<span class="pill when" class:late={remindLate}>{formatWhen(item.remindAt, app.timeZone, app.now)}</span>{/if}
         {#if due}<span class="pill" class:late={dueLate}>due {formatDay(due, today)}</span>{/if}
-        {#if showList}<span>{app.sorting.has(item.id) ? 'sorting…' : item.list === 'thoughts' && item.topic ? `${LIST_NAMES.thoughts} › ${item.topic}` : LIST_NAMES[item.list]}</span>{/if}
+        {#if showList}{@const sorting = app.sorting.has(item.id)}<span class="list" data-list={sorting ? undefined : item.list}>{sorting ? 'sorting…' : item.list === 'thoughts' && item.topic ? `${LIST_NAMES.thoughts} › ${item.topic}` : LIST_NAMES[item.list]}</span>{/if}
         {#if item.unsorted}<span>unsorted</span>{/if}
       </span>
     {/if}
@@ -125,6 +125,32 @@
     gap: 0.25rem 0.6rem;
     font-size: 0.78rem;
     color: var(--muted);
+  }
+  /* On Home each row says its list with a small dot in that list's colour. */
+  .list[data-list] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .list[data-list]::before {
+    content: '';
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 50%;
+    background: var(--dot);
+    box-shadow: 0 0 0.45rem var(--dot);
+  }
+  .list[data-list='work'] {
+    --dot: var(--c-work);
+  }
+  .list[data-list='personal'] {
+    --dot: var(--c-personal);
+  }
+  .list[data-list='groceries'] {
+    --dot: var(--c-groceries);
+  }
+  .list[data-list='thoughts'] {
+    --dot: var(--c-thoughts);
   }
   /* times and deadlines are small glowing pills */
   .pill {
