@@ -254,20 +254,36 @@
 </Sheet>
 
 <style>
+  /* "Glow": quiet glass panels, and the box is the one thing that glows. */
   :global(:root) {
     color-scheme: light dark;
-    --bg: #f7f7f4;
+    --bg: #edf0f7;
     --surface: #ffffff;
-    --fg: #16191d;
-    --muted: #5d6670;
-    --line: #dedfda;
-    --accent: #16324f;
+    --fg: #0a1124;
+    --muted: #56607a;
+    --line: #d9deea;
+    --accent: #3d55e6;
     --on-accent: #ffffff;
-    --ok: #1a7f4b;
+    --ok: #10a36f;
     --warn: #a15c00;
-    --bad: #b3261e;
-    --star: #9a6700;
-    --star-bg: #fcf1cf;
+    --bad: #c81e42;
+    --star: #b87400;
+    --star-bg: rgb(255 190 60 / 0.16);
+    /* glass, glow and pills */
+    --panel: rgb(255 255 255 / 0.78);
+    --panel-line: rgb(20 30 60 / 0.07);
+    --ring: #9aa3b8;
+    --g1: #4e7bff;
+    --g2: #9a5cff;
+    --g3: #12c2b0;
+    --glow: rgb(110 100 255 / 0.22);
+    --pool: rgb(120 110 255 / 0.16);
+    --field: #ffffff;
+    --chip: rgb(78 123 255 / 0.12);
+    --chip-ink: #2f4fcf;
+    --late-chip: rgb(200 30 66 / 0.1);
+    --seg: rgb(255 255 255 / 0.7);
+    --seg-on: #ffffff;
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     font-size: 17px;
     line-height: 1.4;
@@ -275,18 +291,29 @@
   }
   @media (prefers-color-scheme: dark) {
     :global(:root) {
-      --bg: #111417;
-      --surface: #1b1f24;
-      --fg: #eceef0;
-      --muted: #9aa3ad;
-      --line: #2a2f35;
-      --accent: #9cc4ee;
-      --on-accent: #0c1a28;
-      --ok: #5fd08f;
+      --bg: #060914;
+      --surface: #0f1426;
+      --fg: #eaf0ff;
+      --muted: #8e9ab8;
+      --line: #1e2538;
+      --accent: #8c9bff;
+      --on-accent: #060914;
+      --ok: #34e3a0;
       --warn: #f0b354;
-      --bad: #ff8a80;
-      --star: #f0b354;
-      --star-bg: #2a2414;
+      --bad: #ff7088;
+      --star: #ffc65c;
+      --star-bg: rgb(255 198 92 / 0.08);
+      --panel: rgb(255 255 255 / 0.045);
+      --panel-line: rgb(255 255 255 / 0.07);
+      --ring: #56617d;
+      --glow: rgb(110 120 255 / 0.45);
+      --pool: rgb(100 90 255 / 0.2);
+      --field: #0b1022;
+      --chip: rgb(91 140 255 / 0.16);
+      --chip-ink: #a9c0ff;
+      --late-chip: rgb(255 92 120 / 0.14);
+      --seg: rgb(255 255 255 / 0.06);
+      --seg-on: rgb(255 255 255 / 0.13);
     }
   }
   :global(html),
@@ -313,17 +340,34 @@
     margin: 0 auto;
     display: flex;
     flex-direction: column;
+    position: relative;
+    isolation: isolate;
+    /* the glow below is wider than the screen; never let it make the page scroll sideways */
+    overflow: clip;
+  }
+  /* Light from the box pools up behind the bottom of the screen. */
+  .shell::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: -20%;
+    right: -20%;
+    bottom: -7rem;
+    height: 27rem;
+    background: radial-gradient(closest-side, var(--pool), transparent);
+    pointer-events: none;
   }
   header {
     flex: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: max(0.4rem, env(safe-area-inset-top)) 0.25rem 0 1rem;
+    padding: max(0.6rem, env(safe-area-inset-top)) 0.25rem 0 1.3rem;
   }
   h1 {
-    font-size: 1.45rem;
-    letter-spacing: -0.01em;
+    font-size: 1.65rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
     margin: 0;
   }
   .status {
@@ -341,16 +385,18 @@
     gap: 0.5rem;
   }
   .status i {
-    width: 0.6rem;
-    height: 0.6rem;
+    width: 0.5rem;
+    height: 0.5rem;
     border-radius: 50%;
-    background: var(--ok);
+    color: var(--ok);
+    background: currentColor;
+    box-shadow: 0 0 0.6rem currentColor;
   }
   .status.warn i {
-    background: var(--warn);
+    color: var(--warn);
   }
   .status.bad i {
-    background: var(--bad);
+    color: var(--bad);
   }
   .status.busy i {
     animation: pulse 1s ease-in-out infinite;
@@ -367,27 +413,40 @@
     overflow-x: hidden;
     /* Up/down scrolls; sideways is ours (swipe between tabs). */
     touch-action: pan-y;
-    padding-bottom: 1rem;
+    padding: 0 0.85rem 1.75rem;
+    /* the list fades out just above the tabs */
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
   }
+  /* Each section is one glass panel. No blur: nothing scrolls behind it, so it would cost
+     scrolling speed for nothing. */
   ul {
     list-style: none;
     margin: 0;
     padding: 0;
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 1.3rem;
+    overflow: hidden;
+  }
+  ul:not(:has(li)) {
+    display: none;
+  }
+  .view > ul:first-child {
+    margin-top: 0.75rem;
   }
   h2 {
     font-size: 0.8rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.01em;
     color: var(--muted);
-    margin: 1.1rem 1rem 0.2rem;
+    margin: 1rem 0.5rem 0.45rem;
   }
   h2.late {
     color: var(--bad);
   }
   .empty {
     color: var(--muted);
-    padding: 1.5rem 1rem;
+    padding: 1.5rem 0.5rem;
     margin: 0;
   }
   .topic {
@@ -395,7 +454,6 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    padding-right: 0.6rem;
   }
   .topic h2 {
     min-width: 0;
@@ -407,8 +465,8 @@
     margin-top: 0.5rem;
     padding: 0 0.9rem;
     border-radius: 1.4rem;
-    border: 1.5px solid var(--line);
-    background: none;
+    border: 1px solid var(--panel-line);
+    background: var(--panel);
     color: var(--muted);
     font: inherit;
     font-size: 0.85rem;
@@ -417,61 +475,80 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    padding: 0.4rem 1rem;
+    padding: 0 0.1rem;
   }
   .recent button {
-    min-height: 2.75rem;
-    padding: 0 0.9rem;
-    border-radius: 1.4rem;
-    border: 1.5px solid var(--line);
-    background: none;
-    color: var(--muted);
+    min-height: 2.6rem;
+    padding: 0 0.9rem 0 0.75rem;
+    border-radius: 1.3rem;
+    border: 1px solid var(--panel-line);
+    background: var(--panel);
+    color: var(--fg);
     font: inherit;
+    font-size: 0.9rem;
+  }
+  .recent span {
+    color: var(--g1);
+    font-weight: 700;
   }
   .dock {
     flex: none;
-    border-top: 1px solid var(--line);
-    background: var(--bg);
     position: relative;
+    padding: 0.35rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
   }
+  /* Tabs: a glass pill, the open tab a lighter segment. */
   nav {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    display: flex;
+    padding: 0.25rem;
+    margin-bottom: 0.6rem;
+    border-radius: 1.6rem;
+    background: var(--seg);
+    border: 1px solid var(--panel-line);
   }
   nav button {
-    height: 2.9rem;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 2.6rem;
+    padding: 0 0.3rem;
     border: 0;
+    border-radius: 1.3rem;
     background: none;
     color: var(--muted);
     font: inherit;
-    font-size: 0.92rem;
-    border-top: 2.5px solid transparent;
-    margin-top: -1px;
+    font-size: 0.83rem;
+    white-space: nowrap;
   }
   nav button[aria-current] {
+    background: var(--seg-on);
     color: var(--fg);
-    font-weight: 650;
-    border-top-color: var(--accent);
+    font-weight: 600;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.08),
+      inset 0 0 0 1px var(--panel-line);
   }
   nav b {
-    margin-left: 0.35rem;
-    font-size: 0.75rem;
-    padding: 0.05rem 0.4rem;
-    border-radius: 1rem;
-    background: var(--accent);
-    color: var(--on-accent);
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    margin-left: 0.3rem;
+    padding: 0 0.3rem;
+    font-size: 0.66rem;
+    border-radius: 0.55rem;
+    background: linear-gradient(135deg, var(--g1), var(--g2));
+    color: #fff;
   }
   .toast {
     position: absolute;
-    left: 0.6rem;
-    right: 0.6rem;
-    bottom: calc(100% + 0.6rem);
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(100% + 0.4rem);
     display: flex;
     align-items: stretch;
-    background: var(--fg);
+    background: color-mix(in srgb, var(--fg) 94%, transparent);
     color: var(--bg);
-    border-radius: 0.9rem;
-    box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+    border-radius: 1.2rem;
+    box-shadow: 0 14px 40px rgb(0 0 0 / 0.3);
     overflow: hidden;
     animation: rise 0.16s ease-out;
   }
@@ -501,10 +578,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    margin: 0.5rem 0.75rem;
+    margin: 0.5rem 0 0;
     padding: 0.6rem 0.6rem 0.6rem 0.9rem;
-    border-radius: 0.8rem;
+    border-radius: 1.1rem;
     border: 1.5px solid var(--warn);
+    background: var(--panel);
     font-size: 0.92rem;
   }
   .banner.bad {
@@ -525,7 +603,7 @@
     flex: none;
     min-height: 2.75rem;
     padding: 0 0.9rem;
-    border-radius: 0.6rem;
+    border-radius: 1.4rem;
     border: 0;
     background: var(--accent);
     color: var(--on-accent);

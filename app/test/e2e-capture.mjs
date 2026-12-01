@@ -264,7 +264,7 @@ try {
   await phone.page.getByLabel('Mark done: Melk').waitFor({ timeout: 5000 });
   await phone.tab('Personal');
   await see(phone.page, 'Tandarts bellen');
-  await phone.page.getByText('⏰ Mon 7 Jan 2030 07:45').waitFor({ timeout: 5000 });
+  await phone.page.getByText('Mon 7 Jan 2030 07:45', { exact: true }).waitFor({ timeout: 5000 });
   const sortCall = modelCalls.find((c) => c.capture.startsWith('sorteer'));
   if (sortCall?.key !== 'e2e-key' || sortCall?.model !== 'claude-haiku-5-5') throw new Error(`unexpected model call: ${JSON.stringify(sortCall)}`);
 

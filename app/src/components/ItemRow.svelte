@@ -14,7 +14,7 @@
   const label = $derived(itemLabel(item));
 </script>
 
-<li class:starred={item.starred}>
+<li class:starred={item.starred} class:late={remindLate || dueLate}>
   <button type="button" class="check" aria-label="Mark done: {label}" onclick={() => app.setDone(item.id, true)}>
     <span aria-hidden="true"></span>
   </button>
@@ -23,8 +23,8 @@
     {#if warning}<span class="warning">⚠ {warning}</span>{/if}
     {#if item.remindAt || due || showList || item.unsorted}
       <span class="meta">
-        {#if item.remindAt}<span class:late={remindLate}>⏰ {formatWhen(item.remindAt, app.timeZone, app.now)}</span>{/if}
-        {#if due}<span class:late={dueLate}>due {formatDay(due, today)}</span>{/if}
+        {#if item.remindAt}<span class="pill when" class:late={remindLate}>{formatWhen(item.remindAt, app.timeZone, app.now)}</span>{/if}
+        {#if due}<span class="pill" class:late={dueLate}>due {formatDay(due, today)}</span>{/if}
         {#if showList}<span>{app.sorting.has(item.id) ? 'sorting…' : item.list === 'thoughts' && item.topic ? `${LIST_NAMES.thoughts} › ${item.topic}` : LIST_NAMES[item.list]}</span>{/if}
         {#if item.unsorted}<span>unsorted</span>{/if}
       </span>
@@ -39,7 +39,17 @@
   li {
     display: flex;
     align-items: stretch;
-    border-bottom: 1px solid var(--line);
+    position: relative;
+  }
+  /* a thin line between rows, starting under the text */
+  li + li::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 3.1rem;
+    right: 0.9rem;
+    height: 1px;
+    background: var(--panel-line);
   }
   li.starred {
     background: var(--star-bg);
@@ -50,7 +60,7 @@
     min-height: 3.25rem;
     border: 0;
     background: none;
-    color: var(--muted);
+    color: var(--ring);
     display: grid;
     place-items: center;
   }
@@ -67,10 +77,11 @@
   }
   .starred .star svg {
     fill: currentColor;
+    filter: drop-shadow(0 0 0.35rem color-mix(in srgb, var(--star) 70%, transparent));
   }
   .check {
     flex: none;
-    width: 3.25rem;
+    width: 3.1rem;
     min-height: 3.25rem;
     border: 0;
     background: none;
@@ -78,14 +89,17 @@
     place-items: center;
   }
   .check span {
-    width: 1.45rem;
-    height: 1.45rem;
+    width: 1.3rem;
+    height: 1.3rem;
     border-radius: 50%;
-    border: 2px solid var(--muted);
+    border: 1.6px solid var(--ring);
+  }
+  li.late .check span {
+    border-color: var(--bad);
   }
   .check:active span {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: linear-gradient(135deg, var(--g1), var(--g2));
+    border-color: transparent;
   }
   .body {
     flex: 1;
@@ -99,7 +113,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 0.15rem;
+    gap: 0.3rem;
   }
   .title {
     overflow-wrap: anywhere;
@@ -107,16 +121,41 @@
   .meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 0.75rem;
-    font-size: 0.82rem;
+    align-items: center;
+    gap: 0.25rem 0.6rem;
+    font-size: 0.78rem;
     color: var(--muted);
+  }
+  /* times and deadlines are small glowing pills */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 1.35rem;
+    padding: 0 0.5rem;
+    border-radius: 0.7rem;
+    background: var(--chip);
+    color: var(--chip-ink);
+    font-weight: 600;
+    font-size: 0.74rem;
+  }
+  .pill.late {
+    background: var(--late-chip);
+  }
+  /* clock icon drawn in CSS, so it costs no JavaScript */
+  .when::before {
+    content: '';
+    width: 0.78rem;
+    height: 0.78rem;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7.5V12l3 2'/%3E%3C/svg%3E") center / contain no-repeat;
   }
   .warning {
     font-size: 0.82rem;
     font-weight: 600;
     color: var(--warn);
   }
-  .late {
+  .meta .late {
     color: var(--bad);
     font-weight: 600;
   }

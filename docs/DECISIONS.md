@@ -288,6 +288,18 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - Android has no keyboard event, so the app infers it: with `interactive-widget=resizes-content` the view gets shorter while the keyboard is up. The keyboard counts as open when the visible height (pinch zoom ignored) is more than 100 px below the tallest seen at the same width (each width keeps its own tallest, so rotating doesn't look like a keyboard). Kept in `app/src/lib/keyboard.ts` with unit tests; the browser test (`app/test/e2e-keyboard.mjs`) taps tabs with a simulated keyboard.
 - Known limits: in split screen the app looks shorter than it was, so it falls back to the old behaviour (the box is kept). A floating keyboard doesn't shrink the view, so a tab tap closes it.
 
+## After v1: the Glow look, step 1 (Jesse, 1 Dec)
+
+- Jesse chose design "2b" (Glow with list colours) from mockups; it ships in two PRs: the look first, the list colours second, so each can be reverted on its own.
+- The colour variables keep their names (`--bg`, `--fg`, `--accent`, …), so the sheets get the new colours without changes. New ones (`--panel`, `--g1`–`--g3`, `--glow`, `--chip`, …) carry the glass and the glow.
+- No backdrop blur anywhere: nothing scrolls behind the panels or the tabs, so blur would only cost scrolling smoothness.
+- The box's focus indicator is its glow getting brighter while you type, instead of an outline.
+- Rows show a clock drawn in CSS instead of ⏰, so the icon costs no JavaScript. Toasts, the popup, the snooze sheet and notifications keep ⏰.
+- The glow behind the bottom of the screen is wider than the screen. The page clips it (`overflow: clip`); without that the page could scroll sideways (seen when a sheet opened).
+- Section headings are sentence case instead of capitals.
+- The status bar colour (`theme-color` in index.html) follows the new background. The manifest's colours (splash screen) are unchanged, so Chrome does not need to rebuild the installed app.
+- Frontend: 78.67 KB of the 80 KB budget (+12 bytes): the look is CSS, which the budget does not count.
+
 ## Later
 
 Nothing yet.
