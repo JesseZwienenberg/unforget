@@ -80,41 +80,65 @@
 </form>
 
 <style>
+  /* The signature of the design: the box has a gradient edge and a soft glow, which gets
+     brighter while you type (that is also its focus indicator). */
   form {
     display: flex;
-    gap: 0.5rem;
-    padding: 0.5rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+    align-items: center;
+    height: 3.45rem;
+    padding: 0 0.3rem 0 0;
+    border-radius: 1.75rem;
+    border: 1.5px solid transparent;
+    background:
+      linear-gradient(var(--field), var(--field)) padding-box,
+      linear-gradient(100deg, var(--g1), var(--g2) 55%, var(--g3)) border-box;
+    box-shadow:
+      0 0 1.6rem var(--glow),
+      0 0.7rem 2.4rem -0.6rem var(--glow);
+    transition: box-shadow 0.2s;
+  }
+  form:focus-within {
+    box-shadow:
+      0 0 2.2rem var(--glow),
+      0 0 0.9rem var(--glow),
+      0 0.7rem 2.4rem -0.6rem var(--glow);
   }
   input {
     flex: 1;
     min-width: 0;
-    height: 3rem;
-    padding: 0 1.1rem;
-    border-radius: 1.5rem;
-    border: 1.5px solid var(--line);
-    background: var(--surface);
+    height: 100%;
+    padding: 0 0.5rem 0 1.15rem;
+    border: 0;
+    border-radius: 1.75rem;
+    background: none;
     color: inherit;
     font: inherit;
   }
   input:focus {
     outline: none;
-    border-color: var(--accent);
   }
   input::placeholder {
     color: var(--muted);
   }
   button {
     flex: none;
-    width: 3rem;
-    height: 3rem;
+    width: 2.75rem;
+    height: 2.75rem;
     border-radius: 50%;
     border: 0;
-    background: var(--accent);
-    color: var(--on-accent);
+    background: linear-gradient(135deg, var(--g1), var(--g2));
+    color: #fff;
+    box-shadow: 0 0.25rem 1rem var(--glow);
     display: grid;
     place-items: center;
   }
   button:disabled {
-    opacity: 0.35;
+    opacity: 0.4;
+    box-shadow: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    form {
+      transition: none;
+    }
   }
 </style>

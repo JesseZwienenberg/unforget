@@ -48,6 +48,10 @@ Changes now ship as pull requests that merge themselves once the checks are gree
   2. **App** (done in step 2): rows show the short title; tapping a long item opens the popup with the full text (tap again to edit); the edit sheet gets a multi-line box and the Short title field; a "Copy message" button in the popup and the snooze sheet copies the quoted part of the text. Waiting for Jesse's phone test.
   Left out: short titles in toasts; a Copy button for texts without quotation marks.
 - PR #16: after closing the keyboard, switching tabs no longer brings it back (Jesse's report, 1 Dec). While the keyboard is up, tabs keep it up as before. Waiting for Jesse's phone test.
+- New look "Glow" (Jesse picked design 2b from screenshots of four designs and four variations on 1 Dec, and said "go"), two PRs:
+  1. **The look** (PR #17): dark navy and light frost colours, each section a glass panel, tabs in a glass pill, the box with a gradient edge and a glow that brightens while typing, times and deadlines as small pills with a clock icon, a glowing sync dot. Sheets take the new colours but keep their layout. Waiting for Jesse's phone test.
+  2. **List colours** (next): the glow takes the colour of the open tab (Home blue/purple, Work blue, Personal purple, Groceries green, Thoughts amber), and rows on Home get a coloured dot for their list.
+  Left out: new features, icons, a new layout for the sheets, the date line under the title from the mockup.
 
 Stars (Jesse said "go" on 30 Nov), two PRs:
 1. **Server**: a `starred` flag per item (D1 column), synced; an older app that leaves it out keeps the star; a star set before sorting carries over. Done in PR #11.

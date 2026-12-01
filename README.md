@@ -125,7 +125,7 @@ The app stores the token on the device and removes it from the address bar.
   captured in the last 7 days (except groceries), newest first, with its list on each row.
 - Swipe sideways, or tap the tabs above the box, to move between Home, Work, Personal,
   Groceries and Thoughts.
-- Tap the star at the right of a row to star it: it gets a yellow background, moves to the top of
+- Tap the star at the right of a row to star it: it gets a soft gold background, moves to the top of
   its tab, shows under **Starred** on Home and never fades, until you tick it off. Tap again to
   unstar.
 - Tap the circle to mark something done; tap the text to change it. Ticked-off items stay in
