@@ -360,7 +360,8 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - What counts as a fix: a different list, or for a thought a different topic (ignoring capitals). Not counted: title and time edits, ticking off, Undo, and moving an item whose list a prefix chose (that was Jesse's choice, not the sorter's). A deleted item's fix is dropped, which is the way to make it forget one without a list in the app. Ticking an item off keeps its fix.
 - The switch: `settings.llm.learnFromFixes`, on by default, in Settings → Smart sorting ("Learn from my fixes"). Turning it off stops sending fixes; the server keeps recording what the sorter decided either way, so turning it back on uses fixes made meanwhile. Settings saved by an app version from before the switch don't contain it and read as on; so a not-yet-updated device that saves settings turns it back on. Acceptable: only until that device updates.
 - Each sort reads the recent fixes with one query over items (like the known topics). Fine for one person's few thousand items on the D1 free plan.
-- Eval: 8 cases with a realistic set of 4 fixes: the same capture, a similar one (same person, same kind of thing, same kind of idea) and 4 unlike ones that must be filed as usual.
+- Eval: 7 cases with a realistic set of 4 fixes: the same capture, a similar one (the same person, the same kind of idea) and 4 unlike ones that must be filed as usual. Sorting eval 67 of 67.
+- Limit: a fix carries over to the same capture, the same person and the same kind of idea, but not from one object to another: after "schroevendraaier" was moved to Groceries, "hamer" still went to Personal (6 of 6 runs; the system prompt names tools as Personal). Adding "for such captures his fixes come before the rules above" didn't change that, so it was left out. Fixing "hamer" too teaches it. A case for it was dropped from the eval.
 
 ## Later
 

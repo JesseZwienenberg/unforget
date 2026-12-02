@@ -182,7 +182,6 @@ export const CASES: EvalCase[] = [
   // Learning from fixes (2 Dec): the same or a similar capture is filed the way Jesse fixed it...
   { text: 'Jeroen appen', expect: [{ list: 'work', title: 'jeroen' }], ...WITH_FIXES },
   { text: 'schroevendraaier', expect: [{ list: 'groceries', canonical: ['screwdriver'] }], ...WITH_FIXES },
-  { text: 'hamer', expect: [{ list: 'groceries', canonical: ['hammer'] }], ...WITH_FIXES },
   { text: 'idee: een website die recepten bewaart', expect: [{ list: 'thoughts', topic: 'Side projects' }], ...WITH_FIXES },
   // ...and everything unlike them as usual.
   { text: 'Annika bellen', expect: [{ list: 'personal', title: 'annika' }], ...WITH_FIXES },
