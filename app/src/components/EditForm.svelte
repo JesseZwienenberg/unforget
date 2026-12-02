@@ -28,8 +28,10 @@
   // svelte-ignore state_referenced_locally
   const long = needsHeadline(item.title);
   const multiline = $derived(list === 'thoughts' || (long && list !== 'groceries'));
-  // Every thought can have a short title; a to-do once its text is long (or it has one).
-  const withShortTitle = $derived(list === 'thoughts' || (hasShortTitles(list) && (needsHeadline(title) || Boolean(item.shortTitle))));
+  // Every thought, Personal and Work item can have a short title. A long text gets one
+  // from Unforget; a short one only when typed here.
+  const withShortTitle = $derived(hasShortTitles(list));
+  const titlePlaceholder = $derived(needsHeadline(title) ? 'A few words; empty = Unforget makes one' : 'Optional: a few words to show instead');
 
   /**
    * A title typed here is yours and is never replaced. Leaving Unforget's own title as
@@ -82,7 +84,7 @@
   {#if withShortTitle}
     <label class="field">
       <span>Short title</span>
-      <input type="text" bind:value={shortTitle} maxlength={MAX_HEADLINE_LENGTH} placeholder="A few words; empty = Unforget makes one" autocomplete="off" enterkeyhint="done" />
+      <input type="text" bind:value={shortTitle} maxlength={MAX_HEADLINE_LENGTH} placeholder={titlePlaceholder} autocomplete="off" enterkeyhint="done" />
     </label>
   {/if}
 

@@ -213,7 +213,7 @@ try {
   await phone.capture('w taart bestellen');
   await phone.page.getByText('Tap to fix').click();
   const dialog = phone.page.getByRole('dialog', { name: 'Fix item' });
-  await dialog.getByLabel('Title').fill('taart bestellen voor zaterdag');
+  await dialog.getByLabel('Title', { exact: true }).fill('taart bestellen voor zaterdag');
   await dialog.getByText('Personal', { exact: true }).click();
   // A deadline a month ahead, whenever this test runs.
   await dialog.getByLabel('Deadline').fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10));
@@ -279,7 +279,7 @@ try {
   await phone.tab('Groceries');
   await phone.page.locator('li', { hasText: 'Brood' }).locator('button.body').click();
   const rename = phone.page.getByRole('dialog', { name: 'Fix item' });
-  await rename.getByLabel('Title').fill('volkoren brood');
+  await rename.getByLabel('Title', { exact: true }).fill('volkoren brood');
   await rename.getByRole('button', { name: 'Save' }).click();
   await phone.page.getByLabel('Mark done: Volkoren brood × 2').waitFor({ timeout: 5000 });
   // Wait until the rename has really reached the server before reloading.
@@ -427,6 +427,49 @@ try {
   await fixTodo.getByRole('button', { name: 'Delete' }).click();
   await fixTodo.waitFor({ state: 'hidden' });
 
+  step('to-dos: a long thought moved to Work keeps its short title');
+  const moveText = 'Bespreken dat de releases elke keer te laat zijn omdat de review veel te lang duurt';
+  await phone.tab('Thoughts');
+  await phone.capture(`t ${moveText}`);
+  const movingRow = phone.page.locator('main li', { hasText: SHORT_TITLE });
+  await movingRow.waitFor({ timeout: 10000 });
+  await movingRow.locator('button.body').click();
+  await phone.page.getByRole('dialog', { name: 'Thought' }).getByText(moveText, { exact: true }).click();
+  const fixMove = phone.page.getByRole('dialog', { name: 'Fix item' });
+  await fixMove.getByText('Work', { exact: true }).click();
+  if ((await fixMove.getByLabel('Short title', { exact: true }).inputValue()) !== SHORT_TITLE) throw new Error('the short title field lost the title when switching to Work');
+  await fixMove.getByRole('button', { name: 'Save' }).click();
+  await fixMove.waitFor({ state: 'hidden' });
+  await phone.tab('Work');
+  const movedRow = phone.page.locator('main li', { hasText: SHORT_TITLE });
+  await movedRow.waitFor({ timeout: 5000 });
+  await phone.synced();
+  const moved = (await server({ since: 0 })).items.find((i) => i.title === moveText);
+  if (moved?.list !== 'work' || moved.headline !== SHORT_TITLE) throw new Error(`the moved thought on the server: ${JSON.stringify(moved)}`);
+  if ((await movedRow.count()) !== 1) throw new Error('the short title is gone after syncing');
+  await movedRow.locator('button.body').click();
+  await phone.page.getByRole('dialog', { name: 'Work' }).getByText(moveText, { exact: true }).click();
+  await fixMove.getByRole('button', { name: 'Delete' }).click();
+  await fixMove.waitFor({ state: 'hidden' });
+
+  step('to-dos: a short Work item can get a short title typed by hand');
+  await phone.capture('j Mark bellen over de offerte'); // the Work prefix is "j" since the settings step
+  await phone.page.getByText('Saved → Work · Mark bellen over de offerte').waitFor({ timeout: 5000 });
+  await phone.page.locator('main li', { hasText: 'Mark bellen over de offerte' }).locator('button.body').click();
+  const fixShort = phone.page.getByRole('dialog', { name: 'Fix item' });
+  await fixShort.getByLabel('Short title', { exact: true }).fill('Offerte Mark');
+  await fixShort.getByRole('button', { name: 'Save' }).click();
+  await fixShort.waitFor({ state: 'hidden' });
+  const shortRow = phone.page.locator('main li', { hasText: 'Offerte Mark' });
+  await shortRow.waitFor({ timeout: 5000 });
+  await shortRow.locator('button.body').click();
+  await phone.page.getByRole('dialog', { name: 'Work' }).getByText('Mark bellen over de offerte', { exact: true }).click();
+  await phone.synced();
+  const short = (await server({ since: 0 })).items.find((i) => i.title === 'Mark bellen over de offerte');
+  if (short?.shortTitle !== 'Offerte Mark') throw new Error(`the server did not keep the typed title: ${JSON.stringify(short?.shortTitle)}`);
+  await fixShort.getByRole('button', { name: 'Delete' }).click();
+  await fixShort.waitFor({ state: 'hidden' });
+
   step('stars: a starred item goes to the top of its tab and onto Home, and reaches the server and the laptop');
   await phone.tab('Personal');
   await phone.capture('p paspoort verlengen');
@@ -493,7 +536,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 19) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 21) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 
