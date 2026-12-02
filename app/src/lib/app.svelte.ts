@@ -93,8 +93,8 @@ class App {
   /** Set by the capture box: puts text back when saving it failed. */
   restoreText: (text: string) => void = () => {};
 
-  // The database code (Dexie) is the largest part of the app. It is loaded right
-  // after the first paint instead of before it, so the box appears sooner.
+  // The database code is loaded right after the first paint instead of before it,
+  // so the box appears sooner.
   private storage!: Storage;
   private config: Config | null = null;
   private started: Promise<void> | null = null;
@@ -137,7 +137,7 @@ class App {
 
   private async init(): Promise<void> {
     try {
-      this.storage = new (await import('./storage/dexie')).DexieStorage();
+      this.storage = new (await import('./storage/idb')).IdbStorage();
       await this.load();
     } catch (err) {
       console.error(err);
