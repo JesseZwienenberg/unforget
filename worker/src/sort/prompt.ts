@@ -242,10 +242,12 @@ export function buildUserMessage(input: PromptInput): string {
     `Grocery sections: ${settings.grocerySections.join(' | ')}`,
     `Fixed list: ${input.fixedList ?? 'none'}`,
     `Known topics: ${input.topics?.length ? input.topics.join(' | ') : 'none'}`,
+    // About lists and topics, so next to the topics. Not between the time lines and the
+    // capture: there it made the model misread "morgen om 9 uur" (eval, 2 Dec). Left out
+    // entirely when there are none, so the message is then exactly as before.
+    describeFixes(input.fixes ?? []),
     `Device reminder: ${input.deviceRemindAt ? toLocalIso(new Date(input.deviceRemindAt), tz) : 'none'}`,
     `Clock hints: ${[...dutchClockHints(input.text), ...bareHourHints(input.text, capturedAt, tz)].join('; ') || 'none'}`,
-    // Left out entirely when there are none, so the message is as before.
-    describeFixes(input.fixes ?? []),
     `Capture:\n<capture>\n${input.text}\n</capture>`,
   ]
     .filter(Boolean)
