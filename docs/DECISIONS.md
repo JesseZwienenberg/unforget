@@ -370,6 +370,16 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - Nothing else had to change: rows, the popup, reminders and the digest already showed a typed short title on a short to-do, and such a to-do already opened in the popup first.
 - The browser test's "Title" field lookups are exact now, since "Short title" also matches "Title".
 
+## After v1: a thought loses its time words (Jesse, 2 Dec)
+
+- "Om 5 uur Demi vragen of het allemaal gelukt is" became a thought with a reminder at 17:00, but kept "Om 5 uur" in its text: for a single thought the server always put back Jesse's exact words, whatever title the model wrote. Jesse wants the time out, as for to-dos.
+- The prompt now tells the model to leave the time words it turned into remindAt or dueAt out of a thought's title, and nothing else. It also says when a thought gets a reminder: when the time says when to bring it up ("vanavond Demi vragen …"), not when the time is part of what he wants to ask ("vragen of ze vrijdag kan"). Before, it said "only when he asks to be reminded", which the model did not follow for Jesse's capture anyway. New example: "Bram morgenavond vertellen over de nieuwe baan".
+- The examples matter. With "om 5 uur Demi vragen …" in the rule, "morgen om 9 uur garage bellen" became 21:00 (2 of 2 eval runs): no bare clock hours in the examples. With the only full example's time at the start, a time in the middle stayed in the text (2 of 2), so the full example has its time in the middle.
+- Code still guards the exact words (`worker/src/sort/timewords.ts`): the model's title is used only when the thought has a reminder or deadline, and the title is the text with some words taken out (compared without capitals and punctuation), every word taken out is a time word (a number, a day, a month, a part of the day, "uur", or a small word like "om", "the", "voor"), and at least one of them says when on its own. Otherwise the text stays as typed. The result is cut from Jesse's own text, so capitals, punctuation and line breaks stay his; a comma or dash left at either end goes too.
+- Thoughts filed on the phone itself (`t …`, or "Demi: …" once Demi is a topic) never reach the sorter, so they keep their time words and get no reminder, as before.
+- Items sorted before this keep their text.
+- Eval: 4 cases (time at the start, in the middle, in English at the start, and a time that is part of the question and must stay). Sorting eval 71 of 71, title eval 18 of 18.
+
 ## Later
 
 Nothing yet.
