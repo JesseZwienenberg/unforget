@@ -196,6 +196,13 @@ describe('settings validation', () => {
     expect(withDefaults(JSON.parse(JSON.stringify(S)))).toEqual(S);
   });
 
+  it('learns from fixes unless turned off, also for settings saved before the switch existed', () => {
+    expect(S.llm.learnFromFixes).toBe(true);
+    expect(withDefaults({ llm: { enabled: true, dailyCap: 300 } }).llm.learnFromFixes).toBe(true);
+    expect(withDefaults({ llm: { enabled: true, dailyCap: 300, learnFromFixes: false } }).llm.learnFromFixes).toBe(false);
+    expect(withDefaults({ llm: { learnFromFixes: 'no' } }).llm.learnFromFixes).toBe(true);
+  });
+
   it('replaces malformed stored values with defaults, one field at a time', () => {
     const s = withDefaults({
       timeZone: 'Mars/Olympus',
@@ -216,11 +223,11 @@ describe('settings validation', () => {
     expect(s.snoozePresets).toEqual(['2h']);
     expect(s.prefixes).toEqual(S.prefixes);
     expect(s.grocerySections).toEqual(['Groente']);
-    expect(s.llm).toEqual({ enabled: true, dailyCap: 50 });
+    expect(s.llm).toEqual({ enabled: true, dailyCap: 50, learnFromFixes: true });
   });
 
   it('explains what to fix', () => {
-    const bad: Settings = { ...S, timeZone: 'Nowhere', prefixes: { work: 'w', personal: 'w', groceries: 'g', thoughts: 't' }, grocerySections: [], llm: { enabled: true, dailyCap: 1.5 } };
+    const bad: Settings = { ...S, timeZone: 'Nowhere', prefixes: { work: 'w', personal: 'w', groceries: 'g', thoughts: 't' }, grocerySections: [], llm: { ...S.llm, dailyCap: 1.5 } };
     const problems = settingsProblems(bad);
     expect(problems).toHaveLength(4);
     expect(problems[0]).toContain('Time zone');

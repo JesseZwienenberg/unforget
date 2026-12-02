@@ -61,6 +61,13 @@ happens inside the sync request when it is fast enough (3.5 seconds); otherwise 
 provisional item stays and the cron retries. A prefix (`w `, `p `, `g `, `t `) always wins, and an
 item you fixed by hand is never overwritten.
 
+Learning from your fixes (Settings → Smart sorting → "Learn from my fixes", on by default): the
+server keeps what the sorter decided for each item (`items.sorted_list`, `items.sorted_topic`).
+When you move an item to another list, or give a thought another topic, that difference is a
+fix. Your 30 most recent fixes go along with each new capture as examples
+(`worker/src/sort/fixes.ts`), so the same or a similar capture is filed your way. Deleting an
+item drops its fix. A move of an item whose list a prefix chose teaches nothing.
+
 A thought, Personal or Work item longer than about one line (more than 10 words) also gets a
 short title of a few words from the same model, in its own language; the full text is never
 changed. A reminder for such an item shows the short title on top and the full text below it. Titles are

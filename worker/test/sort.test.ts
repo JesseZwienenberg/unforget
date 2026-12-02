@@ -480,7 +480,7 @@ describe('failures, retries and the daily cap', () => {
   });
 
   it('stops calling the model at the daily cap and picks up again the next day', async () => {
-    const capped = { ...S, llm: { enabled: true, dailyCap: 2 } };
+    const capped = { ...S, llm: { ...S.llm, dailyCap: 2 } };
     const made = [await captureText('a'), await captureText('b'), await captureText('c')];
     const tally = await sortPending({ ...deps(4, capped) }, 10, 1000);
     expect(tally).toMatchObject({ sorted: 2, capped: 1 });

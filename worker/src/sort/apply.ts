@@ -7,6 +7,7 @@ import type { ListId } from '../../../shared/src/types';
 import { capitalizeFirst, quotedPassages } from '../../../shared/src/text';
 import { matchTopic, splitTopic } from '../../../shared/src/topics';
 import { recordTokens } from '../usage';
+import { recentFixes } from './fixes';
 import type { Sorter } from './llm';
 import { parseSortOutput, type SortedItem } from './output';
 
@@ -330,10 +331,11 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   const { list: fixedList, rest } = splitPrefix(capture.text, settings.prefixes);
   const deviceRemindAt = parseCapture(capture.text, capturedAt, settings.prefixes).remindAt;
   const topics = await knownTopics(db);
+  const fixes = settings.llm.learnFromFixes ? await recentFixes(db, settings.prefixes) : [];
 
   let sorted: SortedItem[];
   try {
-    const answer = await deps.sorter({ text: rest, capturedAt, settings, fixedList, deviceRemindAt, topics }, timeoutMs);
+    const answer = await deps.sorter({ text: rest, capturedAt, settings, fixedList, deviceRemindAt, topics, fixes }, timeoutMs);
     // Count the tokens before validating: a useless answer still cost money.
     await recordTokens(db, settings, now, answer.tokens);
     sorted = parseSortOutput(answer.output, settings);

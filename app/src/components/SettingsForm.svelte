@@ -154,6 +154,11 @@
     <p class="muted">
       On: captures are split, filed and timed by Claude Haiku on the server. Off: they stay as typed, under Personal unless you use a prefix.
     </p>
+    <label class="toggle">
+      <input type="checkbox" bind:checked={s.llm.learnFromFixes} />
+      <span>Learn from my fixes</span>
+    </label>
+    <p class="muted">On: when you move an item to another list or topic, similar captures are filed that way from then on. Delete an item to drop its fix.</p>
     <label class="wide">Most captures sorted per day <input type="number" min="0" max="5000" step="1" inputmode="numeric" bind:value={s.llm.dailyCap} /></label>
   </section>
 

@@ -3,6 +3,7 @@
 //
 // Every case is captured at the same moment: Thursday 26 November 2026, 14:03 in
 // Amsterdam. Only the fields given in `expect` are checked.
+import type { Fix } from '../worker/src/sort/fixes';
 import type { ListId } from '../shared/src/types';
 
 export const CAPTURED_AT = '2026-11-26T13:03:00.000Z';
@@ -33,6 +34,8 @@ export interface EvalCase {
   expect: ExpectedItem[];
   /** Topics already in use; KNOWN_TOPICS when left out. */
   topics?: string[];
+  /** Jesse's earlier fixes, as the sorter gets them when learning from fixes is on; none when left out. */
+  fixes?: Fix[];
 }
 
 /** A real capture (1 Dec) that was filed as a thought instead of a to-do with a reminder. */
@@ -51,6 +54,15 @@ const g = (title: string, canonical: string[], section: string[], quantity: numb
   remindAt: null,
   dueAt: null,
 });
+
+/** A realistic set of fixes: the sorter always gets all recent ones, not only the one that matters. */
+const FIXES: Fix[] = [
+  { text: 'Jeroen bellen', title: 'Jeroen bellen', sortedList: 'personal', sortedTopic: null, list: 'work', topic: null },
+  { text: 'schroevendraaier', title: 'Schroevendraaier', sortedList: 'personal', sortedTopic: null, list: 'groceries', topic: null },
+  { text: 'idee voor een app die planten water geeft', title: 'Idee voor een app die planten water geeft', sortedList: 'thoughts', sortedTopic: null, list: 'thoughts', topic: 'Side projects' },
+  { text: 'Sanne vragen hoe de demo ging', title: 'Sanne vragen hoe de demo ging', sortedList: 'personal', sortedTopic: null, list: 'work', topic: null },
+];
+const WITH_FIXES = { fixes: FIXES, topics: [...KNOWN_TOPICS, 'Side projects'] };
 
 export const CASES: EvalCase[] = [
   // --- groceries: single, lists, quantities, mixed languages
@@ -167,4 +179,14 @@ export const CASES: EvalCase[] = [
     expect: [{ list: 'work', titleStart: 'mail pieter', title: 'kunnen we de budgetmeeting naar donderdag verzetten?', remindAt: null, dueAt: null }],
   },
   { text: 'Annika een berichtje sturen dat ik later ben', expect: [{ list: 'personal', title: 'later', topic: null }] },
+  // Learning from fixes (2 Dec): the same or a similar capture is filed the way Jesse fixed it...
+  { text: 'Jeroen appen', expect: [{ list: 'work', title: 'jeroen' }], ...WITH_FIXES },
+  { text: 'schroevendraaier', expect: [{ list: 'groceries', canonical: ['screwdriver'] }], ...WITH_FIXES },
+  { text: 'hamer', expect: [{ list: 'groceries', canonical: ['hammer'] }], ...WITH_FIXES },
+  { text: 'idee: een website die recepten bewaart', expect: [{ list: 'thoughts', topic: 'Side projects' }], ...WITH_FIXES },
+  // ...and everything unlike them as usual.
+  { text: 'Annika bellen', expect: [{ list: 'personal', title: 'annika' }], ...WITH_FIXES },
+  { text: 'melk', expect: [{ list: 'groceries', canonical: ['milk'] }], ...WITH_FIXES },
+  { text: 'morgen om 9 uur garage bellen', expect: [{ list: 'personal', remindAt: '2026-11-27 09:00' }], ...WITH_FIXES },
+  { text: 'vragen hoe het met de knie van Annika gaat', expect: [{ list: 'thoughts', topic: 'Annika' }], ...WITH_FIXES },
 ];
