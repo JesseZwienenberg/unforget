@@ -10,6 +10,7 @@ import { recordTokens } from '../usage';
 import { recentFixes } from './fixes';
 import type { Sorter } from './llm';
 import { parseSortOutput, type SortedItem } from './output';
+import { withoutTimeWords } from './timewords';
 
 export type SortOutcome =
   | 'sorted'
@@ -157,12 +158,14 @@ export function settle(
     return withTopic({ ...item, unsorted: false }, context.topics);
   });
   // A capture that is a single thought keeps Jesse's own words, whatever the model made of
-  // them; a leading "Topic:" is dropped, the topic says it already.
+  // them; a leading "Topic:" is dropped, the topic says it already, and so are the time
+  // words the model turned into its reminder or deadline (checked by code: nothing else).
   const only = settled.length === 1 ? settled[0] : undefined;
   if (only?.list === 'thoughts' && context.text?.trim()) {
     const named = splitTopic(context.text);
     const words = named && only.topic && named.topic.toLowerCase() === only.topic.toLowerCase() ? named.rest : context.text.trim();
-    only.title = capitalizeFirst(words);
+    const timed = only.remindAt || only.dueAt ? withoutTimeWords(words, only.title) : null;
+    only.title = capitalizeFirst(timed ?? words);
   }
   // Words in quotation marks (a message to send) must reach the item exactly as typed.
   // If the model changed or dropped them, the capture text is used as it is: nothing is lost.

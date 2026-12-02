@@ -73,6 +73,21 @@ describe('settling a thought', () => {
     expect(unsure).not.toHaveProperty('topic');
   });
 
+  it('leaves out the time words the model turned into its reminder, and nothing else', () => {
+    const remindAt = '2026-12-02T16:00:00.000Z';
+    const text = 'Om 5 uur Demi vragen of het allemaal gelukt is';
+    const settled = settle([{ ...base, title: 'Demi vragen of het allemaal gelukt is', topic: 'Demi', remindAt }], null, null, S, { text })[0]!;
+    expect(settled).toMatchObject({ title: 'Demi vragen of het allemaal gelukt is', remindAt, topic: 'Demi' });
+    // Without a reminder or deadline the words stay, whatever the model wrote.
+    expect(settle([{ ...base, title: 'Demi vragen of het allemaal gelukt is' }], null, null, S, { text })[0]!.title).toBe(text);
+    // A model that drops more than the time, or rewords, gets the text as typed.
+    expect(settle([{ ...base, title: 'Vragen of het allemaal gelukt is', remindAt }], null, null, S, { text })[0]!.title).toBe(text);
+    expect(settle([{ ...base, title: 'Demi vragen of alles gelukt is', remindAt }], null, null, S, { text })[0]!.title).toBe(text);
+    // With a "Name:" topic the time goes too.
+    const named = settle([{ ...base, title: 'Vragen hoe het ging', topic: 'Demi', remindAt }], null, null, S, { text: 'Demi: morgen vragen hoe het ging' })[0]!;
+    expect(named.title).toBe('Vragen hoe het ging');
+  });
+
   it('several items from one capture keep the model titles', () => {
     const two = settle([{ ...base, title: 'eerste ding' }, { ...base, title: 'twee', list: 'personal' }], null, null, S, { text: 'eerst iets en dan twee' });
     expect(two.map((i) => i.title)).toEqual(['Eerste ding', 'Twee']);

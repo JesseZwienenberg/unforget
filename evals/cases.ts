@@ -154,6 +154,12 @@ export const CASES: EvalCase[] = [
   { text: 'padel tip: bij de bandeja de bal meer zijwaarts raken', expect: [{ list: 'thoughts', topic: 'Padel', title: 'bandeja' }] },
   { text: 'padel: vaker aan het net na een goede lob', topics: [], expect: [{ list: 'thoughts', topic: 'Padel', title: 'aan het net' }] },
   { text: 'aan Bram vragen of hij nog hulp nodig heeft met verhuizen', expect: [{ list: 'thoughts', topic: 'Bram', title: 'verhuizen' }] },
+  // A time that says when to bring a thought up becomes its reminder and leaves the text;
+  // a time that is part of what he wants to ask stays (Jesse, 2 Dec).
+  { text: 'Om 5 uur Demi vragen of het allemaal gelukt is', expect: [{ list: 'thoughts', topic: 'Demi', titleStart: 'demi vragen of het allemaal gelukt is', remindAt: '2026-11-26 17:00' }] },
+  { text: 'Annika vanavond vertellen over het nieuwe project', expect: [{ list: 'thoughts', topic: 'Annika', title: 'annika vertellen over het nieuwe project', remindAt: '2026-11-26 20:00' }] },
+  { text: 'tomorrow morning ask Bram how the move went', expect: [{ list: 'thoughts', topic: 'Bram', titleStart: 'ask bram how the move went', remindAt: '2026-11-27 07:45' }] },
+  { text: 'vragen aan Annika of ze vrijdag kan', expect: [{ list: 'thoughts', topic: 'Annika', title: 'vragen aan annika of ze vrijdag kan', remindAt: null }] },
   {
     text: 'melk halen en Annika vragen hoe haar presentatie ging',
     expect: [g('melk', ['milk'], ['Dairy & eggs']), { list: 'thoughts', topic: 'Annika', title: 'presentatie' }],

@@ -55,7 +55,9 @@ New captures are sorted on the server by Claude Haiku (`claude-haiku-5-5`): spli
 items, filed under Work, Personal, Groceries or Thoughts, titles cleaned (never translated), times
 extracted, groceries given a canonical name, quantity and section. A thought gets a topic,
 reusing the topics you already have (they are sent along with the capture), and keeps your
-exact words; a phone-computed reminder is not forced onto it. The model must answer
+exact words, except the time the sorter turned into its reminder ("Om 5 uur Demi vragen …"
+becomes "Demi vragen …" at 17:00; code checks that only time words went). A
+phone-computed reminder is not forced onto a thought. The model must answer
 through a forced tool call and its answer is validated before anything is stored. Sorting
 happens inside the sync request when it is fast enough (3.5 seconds); otherwise the phone's
 provisional item stays and the cron retries. A prefix (`w `, `p `, `g `, `t `) always wins, and an
@@ -113,8 +115,8 @@ The app stores the token on the device and removes it from the address bar.
   that, the sorter recognises a thought too ("vragen aan Annika hoe haar presentatie ging")
   and files it under the right topic; "Annika bellen" stays a Personal to-do, and so does a
   message to send ("morgen 18:00 Annika appen: "…""), with its reminder. Thoughts are kept
-  word for word, and so is anything in quotation marks. **Talked about** ticks off all of a
-  topic's thoughts at once.
+  word for word (only a time that became its reminder is left out), and so is anything in
+  quotation marks. **Talked about** ticks off all of a topic's thoughts at once.
 - A long thought, Personal or Work item shows a short title. Tap it to read it in full; tap it
   again to edit. Type your own short title there if you like; Unforget then never replaces it.
   A short item can get a short title too, but only one you type in its edit sheet. Moving an
