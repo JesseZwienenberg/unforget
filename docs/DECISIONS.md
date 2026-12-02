@@ -351,6 +351,12 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - Items sorted before this keep their label; saving them in the edit sheet clears it, as before.
 - The title eval missed once per run on "Call insurer about car door dent" (the check wants the word "insurance"). The title prompt is not part of this change; left alone.
 
+## After v1: learning from Jesse's fixes (Jesse, 2 Dec)
+
+Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. No list of what was learned in the app: Jesse didn't want the clutter or the kilobytes.
+
+- Step 1 (server only): when the sorter writes an item it also stores what it decided, in `items.sorted_list` and `items.sorted_topic` (migration 0010, nullable). The device never sends these columns, so a later edit changes `list`/`topic` but not them: a difference between the two is a fix. NULL means the sorter didn't write the item (made on the phone, or fixed by hand before sorting). The choice is stored even when a prefix forced the list; whether the list was the sorter's own choice is read from the capture text when the fixes are used (a prefix's topic is still the sorter's choice). Fixes made before this shipped can't be recovered: the sorter's original answer wasn't kept.
+
 ## Later
 
 Nothing yet.

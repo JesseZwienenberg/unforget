@@ -192,9 +192,11 @@ const UPSERT_ITEM = `
 INSERT INTO items (
   id, capture_id, list, title, remind_at, due_at, notified_at, status, touched_at,
   grocery_canonical, grocery_display, grocery_quantity, grocery_section,
-  unsorted, provisional, created_at, updated_at, deleted_at, rev, topic, starred)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, 'open', ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13, ?14, NULL, ${REV} - ?15, ?16, ?17)
+  unsorted, provisional, created_at, updated_at, deleted_at, rev, topic, starred, sorted_list, sorted_topic)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, 'open', ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13, ?14, NULL, ${REV} - ?15, ?16, ?17, ?3, ?16)
 ON CONFLICT (id) DO UPDATE SET
+  -- What the sorter decided, kept apart: a later edit changes list and topic, not these.
+  sorted_list = excluded.sorted_list, sorted_topic = excluded.sorted_topic,
   headline = CASE WHEN excluded.title IS items.title THEN items.headline ELSE NULL END,
   headline_tries = CASE WHEN excluded.title IS items.title THEN items.headline_tries ELSE 0 END,
   headline_next_at = CASE WHEN excluded.title IS items.title THEN items.headline_next_at ELSE NULL END,

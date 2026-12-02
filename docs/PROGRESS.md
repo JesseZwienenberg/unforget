@@ -56,6 +56,7 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 - PR #20: speaking no longer stops at the first pause (Jesse's report, 1 Dec: cut off mid-sentence while speaking a thought of 2 or 3 sentences). It keeps listening until 4 seconds of silence or a tap on the square, then saves. Waiting for Jesse's phone test. JavaScript 79.85 of 80 KB.
 - PR #21: room in the JavaScript budget (Jesse said "yes" on 2 Dec): Dexie replaced by the app's own plain IndexedDB code, same database, nothing converted. JavaScript 49.82 of 80 KB (was 79.85). Waiting for Jesse's phone test (everything still there after the update).
 - PR #22: a single thing ("schroevendraaier") is a Personal to-do instead of Personal marked "unsorted" (Jesse's report and choice, 2 Dec). Supermarket products still go to Groceries; unreadable captures stay unsorted. Eval 60 of 60. Waiting for Jesse's phone test.
+- Learning from Jesse's fixes (agreed 2 Dec, with an on/off switch in settings; no "learned" list in the app). Step 1 (this PR): the server keeps what the sorter decided for each item, so later fixes can be recognised. Nothing visible. Step 2 next: the sorter gets recent fixes as examples, with the switch.
 
 Stars (Jesse said "go" on 30 Nov), two PRs:
 1. **Server**: a `starred` flag per item (D1 column), synced; an older app that leaves it out keeps the star; a star set before sorting carries over. Done in PR #11.
