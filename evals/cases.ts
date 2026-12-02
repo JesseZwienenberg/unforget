@@ -125,6 +125,13 @@ export const CASES: EvalCase[] = [
   { text: 'nieuwe serie kijken: Severance', expect: [{ list: 'personal', title: 'severance', remindAt: null, dueAt: null }] },
   { text: 'bellen en afspraak maken met de fysio', expect: [{ list: 'personal', title: 'fysio', remindAt: null, dueAt: null }] },
   { text: 'fgdh', expect: [{ list: 'personal', unsorted: true }] },
+  // A single thing that is not from the supermarket: a Personal to-do, not "unsorted" (Jesse, 2 Dec).
+  { text: 'schroevendraaier', expect: [{ list: 'personal', title: 'schroevendraaier', unsorted: false, remindAt: null, dueAt: null }] },
+  { text: 'screwdriver', expect: [{ list: 'personal', title: 'screwdriver', unsorted: false }] },
+  { text: 'lampje fiets', expect: [{ list: 'personal', title: 'lamp', unsorted: false }] },
+  { text: 'boormachine lenen van Bram', expect: [{ list: 'personal', title: 'boormachine', unsorted: false }] },
+  // ...while one supermarket product is still a grocery.
+  { text: 'batterijen', expect: [g('batterij', ['battery', 'batteries'], ['Household', 'Other'])] },
 
   // --- thoughts: something to bring up with someone or keep in mind, under a topic
   { text: 'vragen aan Annika hoe haar presentatie ging', expect: [{ list: 'thoughts', topic: 'Annika', title: 'presentatie', remindAt: null }] },

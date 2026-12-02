@@ -4,7 +4,7 @@
 
 - **M0 – Bootstrap** (accepted 26 Nov 2026).
 - **M1 – Capture** (accepted 27 Nov 2026). Finding: no automatic keyboard on a cold start; handled with tap-anywhere-to-type.
-- **M3 – LLM sorting** (in use since 27 Nov). Follow-ups done: no list jump while sorting, capitalised titles, spending overview, grocery rename fix. Eval set: 55 of 55 (1 Dec, after "a message to send is a to-do"; median response about 0.8 s).
+- **M3 – LLM sorting** (in use since 27 Nov). Follow-ups done: no list jump while sorting, capitalised titles, spending overview, grocery rename fix. Eval set: 60 of 60 (2 Dec, after "a single thing is a Personal to-do"; median response about 0.9 s).
 
 ## Not yet confirmed by a phone test
 
@@ -54,7 +54,8 @@ Changes now ship as pull requests that merge themselves once the checks are gree
   Left out: new features, icons, a new layout for the sheets, the date line under the title from the mockup.
 - PR #19: speaking a capture (Jesse said "go" on 1 Dec and chose "save right away"). A mic in the box while it is empty: tap = Dutch, long-press = English; the words show in the box and are saved when you stop talking or tap stop, with the usual Undo. Uses Chrome's built-in recognition (via Google, needs a connection). Waiting for Jesse's phone test. Left out: Whisper for mixed Dutch/English sentences (plan B), offline speaking, speaking from a notification or widget. The JavaScript budget is now full (79.93 of 80 KB).
 - PR #20: speaking no longer stops at the first pause (Jesse's report, 1 Dec: cut off mid-sentence while speaking a thought of 2 or 3 sentences). It keeps listening until 4 seconds of silence or a tap on the square, then saves. Waiting for Jesse's phone test. JavaScript 79.85 of 80 KB.
-- Room in the JavaScript budget (Jesse said "yes" on 2 Dec): Dexie replaced by the app's own plain IndexedDB code, same database, nothing converted. JavaScript 49.82 of 80 KB (was 79.85). Waiting for Jesse's phone test (everything still there after the update).
+- PR #21: room in the JavaScript budget (Jesse said "yes" on 2 Dec): Dexie replaced by the app's own plain IndexedDB code, same database, nothing converted. JavaScript 49.82 of 80 KB (was 79.85). Waiting for Jesse's phone test (everything still there after the update).
+- PR #22: a single thing ("schroevendraaier") is a Personal to-do instead of Personal marked "unsorted" (Jesse's report and choice, 2 Dec). Supermarket products still go to Groceries; unreadable captures stay unsorted. Eval 60 of 60. Waiting for Jesse's phone test.
 
 Stars (Jesse said "go" on 30 Nov), two PRs:
 1. **Server**: a `starred` flag per item (D1 column), synced; an older app that leaves it out keeps the star; a star set before sorting carries over. Done in PR #11.
