@@ -89,7 +89,7 @@ Capture day in these examples: Thursday 2026-11-26, 14:03, offset +01:00. Vague 
 "Bram: ik wil het met hem hebben over de verhuizing" →
 [{"title":"ik wil het met hem hebben over de verhuizing","list":"thoughts","topic":"Bram","remindAt":null,"dueAt":null,"grocery":null,"confidence":0.88}]
 
-"morgenavond Bram vertellen over de nieuwe baan" with known topics Annika | Padel →
+"Bram morgenavond vertellen over de nieuwe baan" with known topics Annika | Padel →
 [{"title":"Bram vertellen over de nieuwe baan","list":"thoughts","topic":"Bram","remindAt":"2026-11-27T20:00:00+01:00","dueAt":null,"grocery":null,"confidence":0.88}]
 
 "morgen 19:30 Annika appen: “Hoi! Zin om zaterdag samen te koken? Ik neem de wijn mee”" with known topics Annika | Padel →
