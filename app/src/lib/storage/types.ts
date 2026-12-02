@@ -1,5 +1,5 @@
 // The app talks to local data only through this interface. Today it is IndexedDB
-// (dexie.ts); a native app can swap in SQLite without touching anything else.
+// (idb.ts); a native app can swap in SQLite without touching anything else.
 import type { Capture, Item, SettingsDoc, SyncResponse } from '$shared/types';
 
 export interface Config {

@@ -333,6 +333,16 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - The mic and stop icons are now drawn in CSS (a mask in the mic's shape, a rounded square), and Svelte's version marker is left out of the bundle (`discloseVersion: false`): without that the fix did not fit in the JavaScript budget.
 - Frontend: 79.85 KB of the 80 KB budget (−0.08 KB).
 
+## After v1: room in the JavaScript budget (Jesse, 2 Dec)
+
+- Dexie is replaced by the app's own plain IndexedDB code (`app/src/lib/storage/idb.ts`, behind the same `Storage` interface), replacing the spec's "IndexedDB via Dexie". Dexie was 32 KB of the 80 KB budget but was used only as a thin layer (about 15 simple reads and writes); the replacement is about 2 KB. JavaScript went from 79.85 to 49.82 KB, so there is room for new features again.
+- Lazy-loading code would not have helped: the CI budget counts every chunk, also those loaded later. Svelte's runtime and the app's own code were already lean, so Dexie was the only large saving.
+- The database is unchanged: same name (`unforget`), same IndexedDB version (10: Dexie stores its `version(1)` times ten), same stores, key paths and indexes, the same `dirty` 0/1 flag. Nothing is converted or rewritten. A database made by the new code is exactly what Dexie would make, so an older app version still opens it: the revert is clean.
+- If the database was raised to a later version (a future app version in another tab), the code opens it as it is instead of failing, and an open connection closes itself when another tab wants to upgrade, then reopens on its next use.
+- Every write resolves only after its transaction has committed, as with Dexie, so "Saved" still means saved; a capture and its items are still one transaction, and a sync round is one transaction.
+- Tests (`app/test/storage.test.ts`, on fake-indexeddb, a complete IndexedDB in plain JavaScript): the layout equals Dexie's; a database filled by the old Dexie code (kept unchanged as `app/test/old-dexie-storage.ts`, test-only) reads back identically; the old code reads what the new code wrote; and the same series of captures, edits and a sync round gives identical results with both. Dexie and fake-indexeddb are dev dependencies for these tests only. Also checked once by hand in real Chrome: the live build filled a profile, the new build opened it and added to it, the live build (a revert) opened everything.
+- The app's test TypeScript config now includes the DOM types, since a test imports the storage code.
+
 ## Later
 
 Nothing yet.

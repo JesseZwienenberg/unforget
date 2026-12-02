@@ -1,7 +1,11 @@
-import Dexie, { type Table } from 'dexie';
+// The app's storage code as it was until December 2026, when Dexie was replaced by
+// plain IndexedDB (app/src/lib/storage/idb.ts). Kept unchanged, only for tests: it
+// proves the new code reads and writes the same database, and behaves the same.
+// Not part of the app. The only change: the constructor takes the IndexedDB to use.
+import Dexie, { type DexieOptions, type Table } from 'dexie';
 import { incomingWins, mergeItem } from '$shared/merge';
 import type { Capture, Item, SettingsDoc, SyncResponse } from '$shared/types';
-import type { Config, ExportData, Outbox, Storage } from './types';
+import type { Config, ExportData, Outbox, Storage } from '../src/lib/storage/types';
 
 // `dirty` = 1 while a row still has to reach the server. Indexed, so the outbox
 // is a cheap lookup.
@@ -19,8 +23,8 @@ class UnforgetDb extends Dexie {
   items!: Table<Stored<Item>, string>;
   kv!: Table<Kv, string>;
 
-  constructor() {
-    super('unforget');
+  constructor(options: DexieOptions) {
+    super('unforget', options);
     this.version(1).stores({
       captures: 'id, dirty',
       items: 'id, dirty, status, captureId',
@@ -30,7 +34,11 @@ class UnforgetDb extends Dexie {
 }
 
 export class DexieStorage implements Storage {
-  private readonly db = new UnforgetDb();
+  readonly db: UnforgetDb;
+
+  constructor(options: DexieOptions) {
+    this.db = new UnforgetDb(options);
+  }
 
   private async get<T>(key: string): Promise<T | null> {
     return ((await this.db.kv.get(key))?.value as T | undefined) ?? null;

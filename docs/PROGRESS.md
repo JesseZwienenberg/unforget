@@ -54,6 +54,7 @@ Changes now ship as pull requests that merge themselves once the checks are gree
   Left out: new features, icons, a new layout for the sheets, the date line under the title from the mockup.
 - PR #19: speaking a capture (Jesse said "go" on 1 Dec and chose "save right away"). A mic in the box while it is empty: tap = Dutch, long-press = English; the words show in the box and are saved when you stop talking or tap stop, with the usual Undo. Uses Chrome's built-in recognition (via Google, needs a connection). Waiting for Jesse's phone test. Left out: Whisper for mixed Dutch/English sentences (plan B), offline speaking, speaking from a notification or widget. The JavaScript budget is now full (79.93 of 80 KB).
 - PR #20: speaking no longer stops at the first pause (Jesse's report, 1 Dec: cut off mid-sentence while speaking a thought of 2 or 3 sentences). It keeps listening until 4 seconds of silence or a tap on the square, then saves. Waiting for Jesse's phone test. JavaScript 79.85 of 80 KB.
+- Room in the JavaScript budget (Jesse said "yes" on 2 Dec): Dexie replaced by the app's own plain IndexedDB code, same database, nothing converted. JavaScript 49.82 of 80 KB (was 79.85). Waiting for Jesse's phone test (everything still there after the update).
 
 Stars (Jesse said "go" on 30 Nov), two PRs:
 1. **Server**: a `starred` flag per item (D1 column), synced; an older app that leaves it out keeps the star; a star set before sorting carries over. Done in PR #11.
@@ -73,7 +74,7 @@ Left out for now: the "seeing Annika" link (a reminder that mentions a topic als
 
 ## Exact next step
 
-1. Jesse tests Home, the archive, Thoughts, the short titles (thoughts and to-dos), Copy message, stars, the Glow look and speaking a capture on his phone. Fix what he reports. Next candidate he agreed to in principle: the "seeing Annika" link (not started; ask first).
+1. Jesse tests Home, the archive, Thoughts, the short titles (thoughts and to-dos), Copy message, stars, the Glow look, speaking a capture and the new database code on his phone. Fix what he reports. Next candidates (2 Dec, Claude's shortlist; ask first): the "seeing Annika" link (agreed in principle), then recurring reminders. The shortlist also had: Undo after a grocery merge, a new version on the first open, renaming topics, icon shortcuts, screen on while shopping, search, quiet hours for Work, grocery staples, learning from fixes, WhatsApp import, nightly backup.
 2. Still open from M5: Jesse's report on a normal day of use (anything slow or awkward, the "Ready to type in … ms" number, and the M2 and M4 phone checks: a reminder with the phone locked, the overnight reminder, the digest, clean-up). Fix what he reports.
 3. v1 is then done. The spec's success test: two weeks later Jesse no longer texts himself on WhatsApp. v2 ideas are in SPEC.md section 8; do not start them without him asking.
 

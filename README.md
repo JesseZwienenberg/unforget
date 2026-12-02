@@ -36,7 +36,7 @@ and merging it into `main` deploys.
 
 ## How data flows
 
-Everything is saved on the device first (IndexedDB), so capture never waits for the
+Everything is saved on the device first (IndexedDB, through the small `app/src/lib/storage/idb.ts`), so capture never waits for the
 network. Changed rows wait in an outbox and are sent to `POST /v1/sync`, which applies them
 (last write wins per row) and returns everything changed since the device's cursor. The
 raw text of every capture is kept forever.
@@ -165,10 +165,11 @@ month, all time). It is calculated from the tokens each capture used, at the pri
 ## Performance
 
 Budget: typing within about a second of tapping the icon, and under 80 KB of JavaScript
-(gzipped). Before the box appears the app loads about 36 KB; the database code and the
-sheets (another 38 KB) load right after. CI measures start-up on every push with the CPU
-slowed four times: about 240 ms. On the phone, the More sheet shows "Ready to type in … ms"
-for the current launch.
+(gzipped). The app uses about 50 KB: before the box appears it loads about 40 KB; the
+database code and the sheets (about 12 KB) load right after. The database code is the app's
+own (plain IndexedDB, about 2 KB) rather than a library. CI measures start-up on every push
+with the CPU slowed four times: about 220 ms. On the phone, the More sheet shows "Ready to
+type in … ms" for the current launch.
 
 ## If something is wrong
 
