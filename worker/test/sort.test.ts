@@ -270,6 +270,33 @@ describe('sortCapture', () => {
   });
 });
 
+describe('what the sorter chose', () => {
+  const chosen = (id: string) => db.raw.prepare('SELECT list, topic, sorted_list, sorted_topic FROM items WHERE id = ?').get(id) as Record<string, unknown>;
+
+  it('is kept with each item it writes, a topic only for a thought', async () => {
+    const { capture, item } = await captureText('schroevendraaier en Annika vragen naar haar knie');
+    answer = () => out({ title: 'schroevendraaier', list: 'personal', topic: 'Garage' }, { title: 'vragen naar haar knie', list: 'thoughts', topic: 'Annika' });
+    await sortCapture(deps(), capture.id, 1000);
+    expect(chosen(item.id)).toMatchObject({ list: 'personal', sorted_list: 'personal', sorted_topic: null });
+    expect(chosen(await derivedId(capture.id, 1))).toMatchObject({ list: 'thoughts', sorted_list: 'thoughts', topic: 'Annika', sorted_topic: 'Annika' });
+  });
+
+  it('stays as it was when Jesse moves the item later', async () => {
+    const { capture, item } = await captureText('schroevendraaier');
+    answer = () => out({ title: 'schroevendraaier', list: 'personal' });
+    await sortCapture(deps(), capture.id, 1000);
+    const sorted = (await live())[0]!;
+    const fixed = { ...sorted, list: 'groceries' as const, grocery: { canonicalName: 'screwdriver', displayName: 'Schroevendraaier', quantity: null, section: 'Other' }, updatedAt: at(10).toISOString() };
+    await sync(db.d1, { since: 0, captures: [], items: [fixed], settings: null }, at(10));
+    expect(chosen(item.id)).toMatchObject({ list: 'groceries', sorted_list: 'personal' });
+  });
+
+  it('is empty for an item the sorter never wrote', async () => {
+    const { item } = await captureText('t idee voor een app');
+    expect(chosen(item.id)).toMatchObject({ sorted_list: null, sorted_topic: null });
+  });
+});
+
 describe('grocery de-duplication', () => {
   it('merges across languages and bumps the quantity instead of adding a duplicate', async () => {
     const first = await captureText('g melk');
