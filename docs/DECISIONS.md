@@ -363,6 +363,13 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - Eval: 7 cases with a realistic set of 4 fixes: the same capture, a similar one (the same person, the same kind of idea) and 4 unlike ones that must be filed as usual. Sorting eval 67 of 67.
 - Limit: a fix carries over to the same capture, the same person and the same kind of idea, but not from one object to another: after "schroevendraaier" was moved to Groceries, "hamer" still went to Personal (6 of 6 runs; the system prompt names tools as Personal). Adding "for such captures his fixes come before the rules above" didn't change that, so it was left out. Fixing "hamer" too teaches it. A case for it was dropped from the eval.
 
+## After v1: a short title on every Work and Personal item (Jesse, 2 Dec)
+
+- Jesse moved a thought with a short title to Work and it lost the short title; which message it was is not known yet. A long text keeps Unforget's title when it moves (the title depends on the text, not the list); the browser test now checks this on the device and on the server, also after a sync. What Work and Personal did lack was a way to give a short item a short title: they had no Short title field, while every thought has one.
+- The edit sheet now shows the Short title field for every thought, Personal and Work item, long or short. A long text still gets one from Unforget when the field is left empty; a short text only gets one you type (placeholder "Optional: a few words to show instead"). Groceries never get the field.
+- Nothing else had to change: rows, the popup, reminders and the digest already showed a typed short title on a short to-do, and such a to-do already opened in the popup first.
+- The browser test's "Title" field lookups are exact now, since "Short title" also matches "Title".
+
 ## Later
 
 Nothing yet.
