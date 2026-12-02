@@ -81,7 +81,7 @@ export function describeFixes(fixes: readonly Fix[]): string {
     return `- "${text}"${item}: you filed it as ${filed(f.sortedList, f.sortedTopic)}; Jesse changed it to ${filed(f.list, f.topic)}.`;
   });
   return [
-    "Jesse's fixes: captures you filed earlier that Jesse corrected by hand, newest first. File the same or a similar capture the way he corrected it: the same person, place or kind of thing goes to the same list or topic. For such captures his fixes come before the rules above. When fixes disagree, the newest wins. Captures unlike these are filed as usual.",
+    "Jesse's fixes: captures you filed earlier that Jesse corrected by hand, newest first. File the same or a similar capture the way he corrected it: the same person, place or kind of thing goes to the same list or topic. When fixes disagree, the newest wins. Captures unlike these are filed as usual.",
     ...lines,
   ].join('\n');
 }
