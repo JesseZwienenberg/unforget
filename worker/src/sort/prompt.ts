@@ -3,6 +3,7 @@
 import type { Settings } from '../../../shared/src/settings';
 import { addDays, localDate, offsetMs, toWallTime } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
+import { describeFixes, type Fix } from './fixes';
 
 export const MODEL = 'claude-haiku-5-5';
 export const TOOL_NAME = 'file_items';
@@ -219,6 +220,8 @@ export interface PromptInput {
   deviceRemindAt: string | null;
   /** Topics already in use for thoughts, most recent first, so the model reuses them. */
   topics?: readonly string[];
+  /** Jesse's recent fixes, when learning from them is on. */
+  fixes?: readonly Fix[];
 }
 
 export function buildUserMessage(input: PromptInput): string {
@@ -239,10 +242,16 @@ export function buildUserMessage(input: PromptInput): string {
     `Grocery sections: ${settings.grocerySections.join(' | ')}`,
     `Fixed list: ${input.fixedList ?? 'none'}`,
     `Known topics: ${input.topics?.length ? input.topics.join(' | ') : 'none'}`,
+    // About lists and topics, so next to the topics. Not between the time lines and the
+    // capture: there it made the model misread "morgen om 9 uur" (eval, 2 Dec). Left out
+    // entirely when there are none, so the message is then exactly as before.
+    describeFixes(input.fixes ?? []),
     `Device reminder: ${input.deviceRemindAt ? toLocalIso(new Date(input.deviceRemindAt), tz) : 'none'}`,
     `Clock hints: ${[...dutchClockHints(input.text), ...bareHourHints(input.text, capturedAt, tz)].join('; ') || 'none'}`,
     `Capture:\n<capture>\n${input.text}\n</capture>`,
-  ].join('\n\n');
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 }
 
 export function buildRequest(input: PromptInput): Record<string, unknown> {

@@ -18,7 +18,8 @@ export interface Settings {
   snoozePresets: string[];
   prefixes: Record<VisibleList, string>;
   grocerySections: string[];
-  llm: { enabled: boolean; dailyCap: number };
+  /** learnFromFixes: the sorter gets Jesse's recent fixes (an item moved to another list or topic) as examples. */
+  llm: { enabled: boolean; dailyCap: number; learnFromFixes: boolean };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -43,7 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
     'Personal care',
     'Other',
   ],
-  llm: { enabled: true, dailyCap: 300 },
+  llm: { enabled: true, dailyCap: 300, learnFromFixes: true },
 };
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -119,6 +120,7 @@ export function withDefaults(stored: unknown): Settings {
     llm: {
       enabled: typeof llm.enabled === 'boolean' ? llm.enabled : d.llm.enabled,
       dailyCap: typeof llm.dailyCap === 'number' && Number.isInteger(llm.dailyCap) && llm.dailyCap >= 0 && llm.dailyCap <= 5000 ? llm.dailyCap : d.llm.dailyCap,
+      learnFromFixes: typeof llm.learnFromFixes === 'boolean' ? llm.learnFromFixes : d.llm.learnFromFixes,
     },
   };
 }
