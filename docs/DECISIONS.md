@@ -343,6 +343,14 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 - Tests (`app/test/storage.test.ts`, on fake-indexeddb, a complete IndexedDB in plain JavaScript): the layout equals Dexie's; a database filled by the old Dexie code (kept unchanged as `app/test/old-dexie-storage.ts`, test-only) reads back identically; the old code reads what the new code wrote; and the same series of captures, edits and a sync round gives identical results with both. Dexie and fake-indexeddb are dev dependencies for these tests only. Also checked once by hand in real Chrome: the live build filled a profile, the new build opened it and added to it, the live build (a revert) opened everything.
 - The app's test TypeScript config now includes the DOM types, since a test imports the storage code.
 
+## After v1: a single thing is a Personal to-do (Jesse, 2 Dec)
+
+- "schroevendraaier" was filed under Personal marked "unsorted": the prompt told the model a single word is a guess (confidence below 0.6). Jesse chose that a single thing becomes a Personal to-do without the label. The prompt now says a capture of one thing is clear: a supermarket product goes to Groceries, any other thing (a tool, a bike part, a present) is a Personal to-do named after it, confidence 0.8. Below 0.6 is kept for captures with no readable meaning (random letters, "blauw"). Non-supermarket purchases are named under Personal in the list definitions too. The code (`MIN_CONFIDENCE`) is unchanged.
+- The prompt's example is "verlengsnoer", not one of the eval words, so the eval checks that the rule generalises. Five eval cases added: schroevendraaier, screwdriver, lampje fiets, boormachine lenen van Bram (Personal, not unsorted) and batterijen (still Groceries). Sorting eval 60 of 60.
+- With only the new rule, "dit weekend schuur opruimen" became a deadline instead of a reminder in 3 of 3 runs (on `main` it was a reminder). "dit weekend" is now listed among the remindAt examples; then it passed on every run.
+- Items sorted before this keep their label; saving them in the edit sheet clears it, as before.
+- The title eval missed once per run on "Call insurer about car door dent" (the check wants the word "insurance"). The title prompt is not part of this change; left alone.
+
 ## Later
 
 Nothing yet.

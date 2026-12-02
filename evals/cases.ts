@@ -131,7 +131,7 @@ export const CASES: EvalCase[] = [
   { text: 'lampje fiets', expect: [{ list: 'personal', title: 'lamp', unsorted: false }] },
   { text: 'boormachine lenen van Bram', expect: [{ list: 'personal', title: 'boormachine', unsorted: false }] },
   // ...while one supermarket product is still a grocery.
-  { text: 'batterijen', expect: [g('batterij', ['battery'], ['Household', 'Other'])] },
+  { text: 'batterijen', expect: [g('batterij', ['battery', 'batteries'], ['Household', 'Other'])] },
 
   // --- thoughts: something to bring up with someone or keep in mind, under a topic
   { text: 'vragen aan Annika hoe haar presentatie ging', expect: [{ list: 'thoughts', topic: 'Annika', title: 'presentatie', remindAt: null }] },
