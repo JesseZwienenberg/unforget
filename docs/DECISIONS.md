@@ -380,6 +380,14 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - Items sorted before this keep their text.
 - Eval: 4 cases (time at the start, in the middle, in English at the start, and a time that is part of the question and must stay). Sorting eval 71 of 71, title eval 18 of 18.
 
+## After v1: Save at the top of the edit sheet (Jesse, 3 Dec)
+
+- Jesse had to scroll to the bottom of the edit sheet to save, with the keyboard in the way. Save moved from the bottom to the sheet's header, next to ✕. Delete stays at the bottom: rarely needed, and away from the thumb.
+- Every sheet's header now stays at the top while the sheet scrolls (sticky), so Close is always in reach too. `Sheet` takes an optional `submit` (a form id and a label) for a Save button in its header; only the edit sheet uses it. The settings screen still has "Save settings" at the bottom; it can use the same thing if wanted.
+- With `interactive-widget=resizes-content` the sheet sits right above the keyboard, so its header is on screen while typing. The Save button cancels its pointerdown, like the send button and the tabs: the tap doesn't move focus, so the keyboard doesn't start closing and shift the button away before the tap is finished.
+- The header button is the form's default button (`form="edit-form"`), so the keyboard's Done key in a one-line field still saves.
+- Browser test (`app/test/e2e-keyboard.mjs`): with a simulated keyboard, Save is in view while editing the title and after scrolling to the bottom, a tap saves, and Enter still saves. It fails on the old layout.
+
 ## Later
 
 Nothing yet.

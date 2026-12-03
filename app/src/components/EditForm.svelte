@@ -59,7 +59,9 @@
   }
 </script>
 
-<form onsubmit={save}>
+<!-- Save is in the sheet's header (form="edit-form"), so it is in reach with the keyboard up.
+     It is also the form's default button, so the keyboard's Done key in a one-line field saves. -->
+<form id="edit-form" onsubmit={save}>
   <label class="field">
     <span>{list === 'thoughts' ? 'Thought' : 'Title'}</span>
     {#if multiline}
@@ -116,7 +118,6 @@
 
   <div class="actions">
     <button type="button" class="danger" onclick={() => app.remove(item.id)}>Delete</button>
-    <button type="submit" class="primary">Save</button>
   </div>
 </form>
 
@@ -210,15 +211,7 @@
   }
   .actions {
     display: flex;
-    justify-content: space-between;
     margin-top: 0.25rem;
-  }
-  .primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
-    min-width: 8rem;
   }
   .danger {
     color: var(--bad);

@@ -41,6 +41,38 @@ try {
 
   await box.tap();
   if (!(await focused())) throw new Error('tapping the box did not take focus');
+
+  // The edit sheet: Save is in its header, in reach with the keyboard up, also after scrolling.
+  await box.fill('p fiets maken');
+  await box.press('Enter');
+  await keyboard(false);
+  await tapTab('Personal');
+  await page.locator('main li', { hasText: 'Fiets maken' }).getByRole('button', { name: /^Fiets maken/ }).tap();
+  const sheet = page.getByRole('dialog', { name: 'Fix item' });
+  const title = sheet.getByLabel('Title', { exact: true });
+  const save = sheet.getByRole('button', { name: 'Save' });
+  await title.tap();
+  await keyboard(true);
+  const inView = async () => {
+    const b = await save.boundingBox();
+    const height = await page.evaluate(() => window.innerHeight);
+    return b !== null && b.y >= 0 && b.y + b.height <= height && (await save.isVisible());
+  };
+  if (!(await inView())) throw new Error('with the keyboard up, Save was out of view while editing the title');
+  await sheet.locator('.sheet').evaluate((el) => el.scrollTo(0, el.scrollHeight)); // scrolled down to Delete
+  if (!(await inView())) throw new Error('with the keyboard up and the sheet scrolled down, Save was out of view');
+  await title.fill('fiets maken en banden oppompen');
+  await save.tap();
+  await sheet.waitFor({ state: 'hidden' });
+  await page.locator('main li', { hasText: 'Fiets maken en banden oppompen' }).waitFor();
+
+  // The keyboard's Done key (Enter) in a one-line field still saves.
+  await page.locator('main li', { hasText: 'Fiets maken en banden oppompen' }).getByRole('button', { name: /^Fiets maken/ }).tap();
+  await title.fill('fiets maken');
+  await title.press('Enter');
+  await sheet.waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => [...document.querySelectorAll('main li')].some((li) => /Fiets maken(?! en)/.test(li.textContent ?? '')));
+
   if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`);
   console.log('e2e keyboard: ok');
 } catch (err) {
