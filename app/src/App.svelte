@@ -214,7 +214,7 @@
 
 <!-- The sheets' contents are loaded when first opened, so they don't slow down the start.
      They are precached by the service worker, so this works offline too. -->
-<Sheet open={app.editing !== null} title="Fix item" onclose={() => (app.editingId = null)}>
+<Sheet open={app.editing !== null} title="Fix item" onclose={() => (app.editingId = null)} submit={{ form: 'edit-form', label: 'Save' }}>
   {#if app.editing}
     {@const item = app.editing}
     {#await import('./components/EditForm.svelte') then { default: EditForm }}
