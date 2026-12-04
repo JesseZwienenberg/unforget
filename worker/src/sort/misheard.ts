@@ -7,7 +7,7 @@
 
 /** Goes into the sorter's message for a spoken capture only. */
 export const SPOKEN_NOTE =
-  'Spoken: Jesse said this capture out loud, and speech recognition sometimes writes a word that sounds like the right one but makes no sense in the sentence ("de vaas ophangen" for "de was ophangen", "call the plumper" for "call the plumber"). In every title, also a thought\'s, write the word he meant in its place. Only a word that clearly does not fit, replaced by one that sounds alike; keep names, places and words that make sense, even unusual ones, and change nothing else.';
+  'Spoken: Jesse said this capture out loud, and speech recognition sometimes writes a word that sounds like the one he said but makes the sentence odd ("de vaas ophangen" for "de was ophangen", "call the plumper" for "call the plumber"). Read the sentence as a whole: when one word makes it odd and a word that sounds alike makes it ordinary, write that word instead, in every title, also a thought\'s. Keep names, places and words that fit, even unusual ones, and change nothing else.';
 
 /** A word without the punctuation around it, in lower case. */
 const core = (token: string): string => token.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').toLowerCase();

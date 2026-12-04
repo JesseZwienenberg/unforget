@@ -198,13 +198,14 @@ export const CASES: EvalCase[] = [
   { text: 'vragen hoe het met de knie van Annika gaat', expect: [{ list: 'thoughts', topic: 'Annika' }], ...WITH_FIXES },
   // Spoken (4 Dec): a word speech recognition misheard is put right...
   { text: 'morgen de vuilnisbak aan de straat zitten', expect: [{ list: 'personal', title: 'zetten' }], spoken: true },
-  { text: 'de hond uitladen voor het slapengaan', expect: [{ list: 'personal', title: 'uitlaten' }], spoken: true },
+  { text: 'huur overmaken voor de eerste van de mand', expect: [{ list: 'personal', title: 'maand' }], spoken: true },
+  { text: 'fiets naar de fietsenmaker brengen want de bank is lek', expect: [{ list: 'personal', title: 'band' }], spoken: true },
   { text: 'book a cable for four at the Italian place on Friday', expect: [{ list: 'personal', title: 'table' }], spoken: true },
   { text: 'email the landlord about the broken heather', expect: [{ list: 'personal', title: 'heater' }], spoken: true },
   { text: 'Annika vragen hoe haar presentatie bij de klant kink', expect: [{ list: 'thoughts', topic: 'Annika', title: 'presentatie bij de klant ging' }], spoken: true },
   // ...and words that make sense stay, also unusual ones and names.
   { text: 'kaarsje aansteken in de kapel voor oma', expect: [{ list: 'personal', title: 'kapel' }], spoken: true },
-  { text: 'call Bram about the Kafka book he lent me', expect: [{ list: 'personal', title: 'kafka' }], spoken: true },
+  { text: 'het Kafka boek terugbrengen naar Bram', expect: [{ list: 'personal', title: 'kafka' }], spoken: true },
   { text: 'zaterdag de dakgoot schoonmaken', expect: [{ list: 'personal', title: 'dakgoot' }], spoken: true },
   { text: 'Annika vragen of ze zin heeft om zondag te padellen', expect: [{ list: 'thoughts', title: 'padellen' }], spoken: true },
 ];
