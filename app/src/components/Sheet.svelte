@@ -5,18 +5,29 @@
   let { open, title, onclose, children, submit }: { open: boolean; title: string; onclose: () => void; children: Snippet; submit?: { form: string; label: string } } = $props();
   let dialog: HTMLDialogElement;
 
-  // A native <dialog>: the Android back gesture and Esc close it, and focus
-  // returns to the capture box afterwards.
+  // A native <dialog>: the Android back gesture and Esc close it.
+  let ringBefore = false;
   $effect(() => {
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
+    if (open && !dialog.open) {
+      ringBefore = document.activeElement?.matches(':focus-visible') ?? false;
+      dialog.showModal();
+    } else if (!open && dialog.open) dialog.close();
   });
+
+  // Closing puts focus back on what opened the sheet, such as a row. After typing in the
+  // sheet Chrome then draws a focus ring there (two coloured lines beside a row's text).
+  // The ring only comes back when it was there before: someone using Tab on a laptop.
+  function closed() {
+    const el = document.activeElement;
+    if (!ringBefore && el instanceof HTMLButtonElement && el.matches(':focus-visible')) el.blur();
+    onclose();
+  }
 </script>
 
 <dialog
   bind:this={dialog}
   aria-label={title}
-  {onclose}
+  onclose={closed}
   onclick={(e) => {
     if (e.target === dialog) dialog.close();
   }}

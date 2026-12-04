@@ -61,10 +61,16 @@ try {
   if (!(await inView())) throw new Error('with the keyboard up, Save was out of view while editing the title');
   await sheet.locator('.sheet').evaluate((el) => el.scrollTo(0, el.scrollHeight)); // scrolled down to Delete
   if (!(await inView())) throw new Error('with the keyboard up and the sheet scrolled down, Save was out of view');
-  await title.fill('fiets maken en banden oppompen');
+  await title.fill('fiets maken');
+  await title.pressSequentially(' en banden oppompen'); // real key presses, like the phone's keyboard
   await save.tap();
   await sheet.waitFor({ state: 'hidden' });
   await page.locator('main li', { hasText: 'Fiets maken en banden oppompen' }).waitFor();
+  // Closing the sheet puts focus back on the row; after typing, Chrome would draw its focus
+  // ring there (two purple lines beside the text, Jesse's report of 5 Dec).
+  const ring = () => page.evaluate(() => document.querySelector(':focus-visible')?.closest('main, nav, header')?.tagName ?? null);
+  await page.waitForTimeout(100); // the dialog's close event
+  if (await ring()) throw new Error(`after saving, a focus ring stayed on the page (${await ring()})`);
 
   // The keyboard's Done key (Enter) in a one-line field still saves.
   await page.locator('main li', { hasText: 'Fiets maken en banden oppompen' }).getByRole('button', { name: /^Fiets maken/ }).tap();
