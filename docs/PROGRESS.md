@@ -61,6 +61,7 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 - PR #26: a thought loses the time the sorter turned into its reminder ("Om 5 uur Demi vragen of het allemaal gelukt is" → "Demi vragen of het allemaal gelukt is", reminder 17:00; Jesse's report, 2 Dec). Code checks that only time words were left out. Waiting for Jesse's phone test.
 - PR #27: Save at the top of the edit sheet, next to ✕, in reach with the keyboard up (Jesse's request, 3 Dec: he had to scroll down and close the keyboard first). Every sheet's header now stays put while scrolling. Waiting for Jesse's phone test.
 - Misheard words in spoken captures put right by the sorter, in the same call (Jesse's idea, 4 Dec). The app marks mic captures as spoken; typed captures are untouched. Waiting for Jesse's phone test.
+- No purple lines beside a row after editing it (Jesse's report, 5 Dec): closing a sheet after typing left Chrome's focus ring on the row. Waiting for Jesse's phone test.
 
 Stars (Jesse said "go" on 30 Nov), two PRs:
 1. **Server**: a `starred` flag per item (D1 column), synced; an older app that leaves it out keeps the star; a star set before sorting carries over. Done in PR #11.

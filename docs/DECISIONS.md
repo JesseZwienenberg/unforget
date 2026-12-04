@@ -397,6 +397,11 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - The words as heard stay in the capture (`captures.text`), so nothing is lost; the item can be edited as always. Not shown in the app.
 - Eval: 9 spoken cases: 5 with a misheard word (Dutch and English, to-dos and a thought: zitten/zetten, mand/maand, bank/band, heather/heater, kink/ging) and 4 where unusual but right words and names must stay (kapel, Kafka, dakgoot, padellen). With the `misheard` list all 9 passed in 3 of 3 runs. Limit: "book a cable for four at the Italian place" was never flagged (3 of 3 runs), so the case was dropped; some misheard words will stay, and can be fixed by hand. "de hond uitladen" was dropped too: it is real Dutch (out of the car).
 
+## After v1: no focus ring on a row after editing (Jesse, 5 Dec)
+
+- Cause: a closed sheet (native `<dialog>`) puts focus back on the button that opened it, such as a row. After typing in the sheet, Chrome counts that as keyboard use and draws its focus ring there; the panel cuts off the top and bottom, so two purple lines stayed beside the row's text.
+- Fix in `Sheet.svelte`: on close, a button that got focus back loses it again, unless it had a focus ring when the sheet opened (someone using Tab on a laptop keeps their place). The capture box is never touched, so the keyboard behaves as before. Tested in `e2e-keyboard.mjs` with real key presses (Playwright's `fill` does not count as typing and hid the bug).
+
 ## Later
 
 Nothing yet.
