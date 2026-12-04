@@ -4,7 +4,7 @@ import type { Settings } from '../../../shared/src/settings';
 import { addDays, localDate, offsetMs, toWallTime } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
 import { describeFixes, type Fix } from './fixes';
-import { SPOKEN_NOTE } from './misheard';
+import { SAID_FIELD, SPOKEN_NOTE } from './misheard';
 
 export const MODEL = 'claude-haiku-5-5';
 export const TOOL_NAME = 'file_items';
@@ -148,6 +148,16 @@ export const TOOL = {
   },
 } as const;
 
+/** For a spoken capture: the same tool, with `said` first (what Jesse actually said). */
+export const SPOKEN_TOOL = {
+  ...TOOL,
+  input_schema: {
+    ...TOOL.input_schema,
+    properties: { said: SAID_FIELD, ...TOOL.input_schema.properties },
+    required: ['said', 'items'],
+  },
+} as const;
+
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -268,7 +278,8 @@ export function buildRequest(input: PromptInput): Record<string, unknown> {
     max_tokens: 1500,
     // No temperature: Anthropic's documentation says to omit sampling parameters for this model.
     system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-    tools: [TOOL],
+    // A typed capture gets exactly the request it got before.
+    tools: [input.spoken ? SPOKEN_TOOL : TOOL],
     // Forced tool: the answer is always a tool call with JSON input, never prose.
     tool_choice: { type: 'tool', name: TOOL_NAME },
     messages: [{ role: 'user', content: buildUserMessage(input) }],

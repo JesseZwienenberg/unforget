@@ -8,7 +8,7 @@ import { capitalizeFirst, quotedPassages } from '../../../shared/src/text';
 import { matchTopic, splitTopic } from '../../../shared/src/topics';
 import { recordTokens } from '../usage';
 import { recentFixes } from './fixes';
-import { withMisheardFixed } from './misheard';
+import { heardAsMeant } from './misheard';
 import type { Sorter } from './llm';
 import { parseSortOutput, type SortedItem } from './output';
 import { withoutTimeWords } from './timewords';
@@ -129,8 +129,6 @@ export interface SettleContext {
   text?: string;
   /** Topics already in use: a topic the model names is stored in the spelling it already has. */
   topics?: readonly string[];
-  /** Said out loud: a thought may have a misheard word put right (checked by code), nothing else. */
-  spoken?: boolean;
 }
 
 /** Applies the user's intent on top of the model's answer. */
@@ -169,9 +167,7 @@ export function settle(
     const named = splitTopic(context.text);
     const words = named && only.topic && named.topic.toLowerCase() === only.topic.toLowerCase() ? named.rest : context.text.trim();
     const timed = only.remindAt || only.dueAt ? withoutTimeWords(words, only.title) : null;
-    const base = timed ?? words;
-    const fixed = context.spoken ? withMisheardFixed(base, only.title) : null;
-    only.title = capitalizeFirst(fixed ?? base);
+    only.title = capitalizeFirst(timed ?? words);
   }
   // Words in quotation marks (a message to send) must reach the item exactly as typed.
   // If the model changed or dropped them, the capture text is used as it is: nothing is lost.
@@ -344,11 +340,14 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   const spoken = capture.spoken === 1;
 
   let sorted: SortedItem[];
+  // A spoken capture is filed from what Jesse actually said, when code accepts the model's `said`.
+  let text = rest;
   try {
     const answer = await deps.sorter({ text: rest, capturedAt, settings, fixedList, deviceRemindAt, topics, fixes, spoken }, timeoutMs);
     // Count the tokens before validating: a useless answer still cost money.
     await recordTokens(db, settings, now, answer.tokens);
     sorted = parseSortOutput(answer.output, settings);
+    if (spoken) text = heardAsMeant(rest, answer.output);
     if (!sorted.length) throw new Error('model returned no items');
   } catch (err) {
     const message = (err instanceof Error ? err.message : String(err)).slice(0, 300);
@@ -358,7 +357,7 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
     return 'failed';
   }
 
-  await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text: rest, topics, spoken }));
+  await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text, topics }));
   return 'sorted';
 }
 

@@ -63,9 +63,10 @@ happens inside the sync request when it is fast enough (3.5 seconds); otherwise 
 provisional item stays and the cron retries. A prefix (`w `, `p `, `g `, `t `) always wins, and an
 item you fixed by hand is never overwritten.
 
-Spoken captures (the app's mic) are marked `spoken`; for those the sorter also puts right a word
-the speech recognition misheard (`worker/src/sort/misheard.ts`). For a thought, code checks that
-only a few single words were swapped for similar ones; otherwise the words as heard are kept.
+Spoken captures (the app's mic) are marked `spoken`; for those the sorter first writes what you
+actually said (`said`, with misheard words put right) and files the items from that
+(`worker/src/sort/misheard.ts`). Code accepts `said` only when a few single words were swapped for
+similar ones; otherwise the words as heard are used. Typed captures get the same request as before.
 
 Learning from your fixes (Settings → Smart sorting → "Learn from my fixes", on by default): the
 server keeps what the sorter decided for each item (`items.sorted_list`, `items.sorted_topic`).

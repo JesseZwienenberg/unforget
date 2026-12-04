@@ -1,13 +1,19 @@
 // Spoken captures: speech recognition sometimes writes a word that sounds like the
 // right one but makes no sense in the sentence ("de vaas ophangen" for "de was
-// ophangen"). The sorter is told the capture was spoken and writes the word Jesse
-// meant. A thought otherwise keeps Jesse's words exactly (checked by code), so for a
-// spoken thought the code accepts the model's version only when it swapped a few
-// single words for similar ones and changed nothing else.
+// ophangen"). For a spoken capture the sorter first writes what Jesse actually said
+// (`said`, an extra field only in the spoken request), then files the items from that.
+// Code accepts `said` only when it swapped a few single words for similar ones and
+// changed nothing else; then it is the text a thought keeps word for word.
 
 /** Goes into the sorter's message for a spoken capture only. */
 export const SPOKEN_NOTE =
-  'Spoken: Jesse said this capture out loud, and speech recognition sometimes writes a word that sounds like the one he said but makes the sentence odd ("de vaas ophangen" for "de was ophangen", "call the plumper" for "call the plumber"). Read the sentence as a whole: when one word makes it odd and a word that sounds alike makes it ordinary, write that word instead, in every title, also a thought\'s. Keep names, places and words that fit, even unusual ones, and change nothing else.';
+  'Spoken: Jesse said this capture out loud, and speech recognition sometimes writes a word that sounds like the one he said but makes the sentence odd ("de vaas ophangen" for "de was ophangen", "call the plumper" for "call the plumber"). First write in `said` what he actually said: the capture with each such word replaced by the word that sounds alike and makes the sentence ordinary, everything else exactly as written. Keep names, places and words that fit, even unusual ones. Then file the items from `said`.';
+
+/** The extra field in the spoken request; it comes first, so the model writes it before the items. */
+export const SAID_FIELD = {
+  type: 'string',
+  description: 'What Jesse actually said: the capture with each misheard word replaced by the word he meant; everything else exactly as written.',
+} as const;
 
 /** A word without the punctuation around it, in lower case. */
 const core = (token: string): string => token.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').toLowerCase();
@@ -59,4 +65,10 @@ export function withMisheardFixed(text: string, modelTitle: string): string | nu
     out = out.slice(0, s.at) + word + out.slice(s.at + s.length);
   }
   return out;
+}
+
+/** The capture text to file a spoken capture from: `said` when it only put misheard words right, else the words as heard. */
+export function heardAsMeant(text: string, output: unknown): string {
+  const said = output && typeof output === 'object' ? (output as { said?: unknown }).said : undefined;
+  return typeof said === 'string' ? (withMisheardFixed(text, said) ?? text) : text;
 }
