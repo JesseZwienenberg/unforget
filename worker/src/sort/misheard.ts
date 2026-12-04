@@ -1,18 +1,24 @@
 // Spoken captures: speech recognition sometimes writes a word that sounds like the
 // right one but makes no sense in the sentence ("de vaas ophangen" for "de was
-// ophangen"). For a spoken capture the sorter first writes what Jesse actually said
-// (`said`, an extra field only in the spoken request), then files the items from that.
-// Code accepts `said` only when it swapped a few single words for similar ones and
-// changed nothing else; then it is the text a thought keeps word for word.
+// ophangen"). For a spoken capture the sorter's answer starts with `misheard`: each word
+// that makes the sentence odd, with the word that sounds alike and fits. Asked to write
+// the whole sentence again instead, the model mostly copied it unchanged (eval, 4 Dec).
+// Code applies the swaps to the capture only when they are few, alike and not names;
+// that text is what the capture is filed from, so a thought keeps the words put right.
 
 /** Goes into the sorter's message for a spoken capture only. */
 export const SPOKEN_NOTE =
-  'Spoken: Jesse said this capture out loud, and speech recognition sometimes writes a word that sounds like the one he said but makes the sentence odd ("de vaas ophangen" for "de was ophangen", "call the plumper" for "call the plumber"). First write in `said` what he actually said: the capture with each such word replaced by the word that sounds alike and makes the sentence ordinary, everything else exactly as written. Keep names, places and words that fit, even unusual ones. Then file the items from `said`.';
+  'Spoken: Jesse said this capture out loud, and speech recognition sometimes writes a word that sounds like the one he said but makes the sentence odd: "de vaas ophangen" (a vase is not hung out; "de was ophangen" is), "call the plumper about the leak" (meant: plumber), "een afspraak bij de kapsel maken" (meant: kapper). Check every word: could it really be meant here? List each word that makes the sentence odd in `misheard`, with the word that sounds alike and makes it ordinary, and use that word in the titles, also a thought\'s. Names, places and words that fit, even unusual ones, are not misheard.';
 
-/** The extra field in the spoken request; it comes first, so the model writes it before the items. */
-export const SAID_FIELD = {
-  type: 'string',
-  description: 'What Jesse actually said: the capture with each misheard word replaced by the word he meant; everything else exactly as written.',
+/** The extra field in the spoken request; it comes first, so the model checks the words before filing. */
+export const MISHEARD_FIELD = {
+  type: 'array',
+  description: 'Each word speech recognition misheard: heard = the word as written, meant = the word that sounds alike and fits. Empty when every word fits.',
+  items: {
+    type: 'object',
+    properties: { heard: { type: 'string' }, meant: { type: 'string' } },
+    required: ['heard', 'meant'],
+  },
 } as const;
 
 /** A word without the punctuation around it, in lower case. */
@@ -47,9 +53,9 @@ export function withMisheardFixed(text: string, modelTitle: string): string | nu
     const now = core(meant[i]!);
     if (was === now) return;
     const start = m.index! + m[0].search(/[\p{L}\p{N}]/u);
-    // A capital inside a sentence marks a name (speech recognition writes them that way): never swapped.
-    const first = i === 0 || /[.!?]$/.test(heard[i - 1]![0]);
-    const name = !first && /^\p{Lu}/u.test(text.slice(start));
+    // A capital may mark a name (speech recognition writes them that way), also at the start
+    // of a sentence: never swapped. Missing a fix is better than changing a name.
+    const name = /^\p{Lu}/u.test(text.slice(start));
     swaps.push({ at: start, length: was.length, word: now, name });
   });
   // At most one word in five, and never more than three: a fix, not a rewrite.
@@ -67,8 +73,19 @@ export function withMisheardFixed(text: string, modelTitle: string): string | nu
   return out;
 }
 
-/** The capture text to file a spoken capture from: `said` when it only put misheard words right, else the words as heard. */
+/** The capture text to file a spoken capture from: the misheard words put right when code accepts the swaps, else the words as heard. */
 export function heardAsMeant(text: string, output: unknown): string {
-  const said = output && typeof output === 'object' ? (output as { said?: unknown }).said : undefined;
-  return typeof said === 'string' ? (withMisheardFixed(text, said) ?? text) : text;
+  const list = output && typeof output === 'object' ? (output as { misheard?: unknown }).misheard : undefined;
+  if (!Array.isArray(list) || !list.length) return text;
+  const pairs = list.filter((p): p is { heard: string; meant: string } => !!p && typeof p === 'object' && typeof p.heard === 'string' && typeof p.meant === 'string');
+  if (pairs.length !== list.length) return text;
+  // Each heard word is swapped where it stands as a whole word; then the same checks as for any fix.
+  let said = text;
+  for (const { heard, meant } of pairs) {
+    const at = [...said.matchAll(/\S+/g)].find((m) => core(m[0]) === core(heard) && core(heard));
+    if (!at || !core(meant) || /\s/.test(meant.trim())) return text;
+    const start = at.index! + at[0].search(/[\p{L}\p{N}]/u);
+    said = said.slice(0, start) + core(meant) + said.slice(start + core(heard).length);
+  }
+  return withMisheardFixed(text, said) ?? text;
 }

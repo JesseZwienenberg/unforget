@@ -340,7 +340,7 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   const spoken = capture.spoken === 1;
 
   let sorted: SortedItem[];
-  // A spoken capture is filed from what Jesse actually said, when code accepts the model's `said`.
+  // A spoken capture is filed with its misheard words put right, when code accepts the model's swaps.
   let text = rest;
   try {
     const answer = await deps.sorter({ text: rest, capturedAt, settings, fixedList, deviceRemindAt, topics, fixes, spoken }, timeoutMs);

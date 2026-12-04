@@ -4,7 +4,7 @@ import type { Settings } from '../../../shared/src/settings';
 import { addDays, localDate, offsetMs, toWallTime } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
 import { describeFixes, type Fix } from './fixes';
-import { SAID_FIELD, SPOKEN_NOTE } from './misheard';
+import { MISHEARD_FIELD, SPOKEN_NOTE } from './misheard';
 
 export const MODEL = 'claude-haiku-5-5';
 export const TOOL_NAME = 'file_items';
@@ -148,13 +148,13 @@ export const TOOL = {
   },
 } as const;
 
-/** For a spoken capture: the same tool, with `said` first (what Jesse actually said). */
+/** For a spoken capture: the same tool, with `misheard` first (the words speech recognition got wrong). */
 export const SPOKEN_TOOL = {
   ...TOOL,
   input_schema: {
     ...TOOL.input_schema,
-    properties: { said: SAID_FIELD, ...TOOL.input_schema.properties },
-    required: ['said', 'items'],
+    properties: { misheard: MISHEARD_FIELD, ...TOOL.input_schema.properties },
+    required: ['misheard', 'items'],
   },
 } as const;
 

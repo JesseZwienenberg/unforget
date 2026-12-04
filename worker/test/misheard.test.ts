@@ -16,7 +16,7 @@ describe('withMisheardFixed', () => {
     expect(withMisheardFixed('Morgen de vuilnisbak aan de straat zitten, en dan koffie.', 'morgen de vuilnisbak aan de straat zetten en dan koffie')).toBe(
       'Morgen de vuilnisbak aan de straat zetten, en dan koffie.',
     );
-    expect(withMisheardFixed('Plumper bellen over de lekkende kraan', 'plumber bellen over de lekkende kraan')).toBe('Plumber bellen over de lekkende kraan');
+    expect(withMisheardFixed('de plumper bellen over de lekkende kraan', 'de plumber bellen over de lekkende kraan')).toBe('de plumber bellen over de lekkende kraan');
   });
 
   it('allows one swap per five words, at most three', () => {
@@ -34,10 +34,9 @@ describe('withMisheardFixed', () => {
     expect(withMisheardFixed('de vaas ophangen', 'de w@s ophangen')).toBeNull(); // not a word
   });
 
-  it('never swaps a name', () => {
+  it('never swaps a capitalised word: it may be a name, also at the start', () => {
     expect(withMisheardFixed('vragen hoe het met Demi gaat', 'vragen hoe het met Demy gaat')).toBeNull();
-    // A capital at the start of a sentence is not a name.
-    expect(withMisheardFixed('Vaas ophangen. Daarna koffie', 'was ophangen. daarna koffie')).toBe('Was ophangen. Daarna koffie');
+    expect(withMisheardFixed('Annika vragen hoe het gaat', 'Anika vragen hoe het gaat')).toBeNull();
   });
 });
 
@@ -62,21 +61,28 @@ describe('the sorter message', () => {
 describe('heardAsMeant', () => {
   const text = 'Annika vragen hoe haar presentatie bij de klant kink';
 
-  it('takes `said` when it only put a misheard word right', () => {
-    expect(heardAsMeant(text, { said: 'Annika vragen hoe haar presentatie bij de klant ging', items: [] })).toBe('Annika vragen hoe haar presentatie bij de klant ging');
+  it('puts the misheard words right where they stand', () => {
+    expect(heardAsMeant(text, { misheard: [{ heard: 'kink', meant: 'ging' }], items: [] })).toBe('Annika vragen hoe haar presentatie bij de klant ging');
+    expect(heardAsMeant('Fiets brengen, want de bank is lek.', { misheard: [{ heard: 'bank', meant: 'band' }] })).toBe('Fiets brengen, want de band is lek.');
   });
 
-  it('keeps the words as heard when `said` is missing, odd or rewrites more', () => {
+  it('keeps the words as heard when the list is empty, odd, or asks for more than a few similar swaps', () => {
+    expect(heardAsMeant(text, { misheard: [], items: [] })).toBe(text);
     expect(heardAsMeant(text, { items: [] })).toBe(text);
-    expect(heardAsMeant(text, { said: 42 })).toBe(text);
     expect(heardAsMeant(text, null)).toBe(text);
-    expect(heardAsMeant(text, { said: 'Annika vragen hoe het ging' })).toBe(text);
+    expect(heardAsMeant(text, { misheard: 'kink → ging' })).toBe(text);
+    expect(heardAsMeant(text, { misheard: [{ heard: 'kink' }] })).toBe(text);
+    expect(heardAsMeant(text, { misheard: [{ heard: 'kank', meant: 'ging' }] })).toBe(text); // not in the capture
+    expect(heardAsMeant(text, { misheard: [{ heard: 'kink', meant: 'is gegaan' }] })).toBe(text); // not one word
+    expect(heardAsMeant(text, { misheard: [{ heard: 'kink', meant: 'verliep' }] })).toBe(text); // not alike
+    expect(heardAsMeant(text, { misheard: [{ heard: 'Annika', meant: 'Anika' }] })).toBe(text); // a name
+    expect(heardAsMeant(text, { misheard: [{ heard: 'kink', meant: 'ging' }, { heard: 'klant', meant: 'kant' }] })).toBe(text); // 2 swaps in 9 words
   });
 
   it('gives a thought the words put right, and still takes its time words out', () => {
     const thought: SortedItem = { title: 'Demi vragen hoe haar examen ging', list: 'thoughts', remindAt: '2026-12-04T20:00:00+01:00', dueAt: null, grocery: null, confidence: 0.9, topic: 'Demi' };
     const heard = 'vanavond Demi vragen hoe haar examen kink';
-    const meant = heardAsMeant(heard, { said: 'vanavond Demi vragen hoe haar examen ging' });
+    const meant = heardAsMeant(heard, { misheard: [{ heard: 'kink', meant: 'ging' }] });
     const [item] = settle([thought], null, null, DEFAULT_SETTINGS, { text: meant });
     expect(item!.title).toBe('Demi vragen hoe haar examen ging');
   });
@@ -85,11 +91,11 @@ describe('heardAsMeant', () => {
 describe('the spoken request', () => {
   const input: PromptInput = { text: 'de vaas ophangen', capturedAt: new Date('2026-12-04T09:00:00Z'), settings: DEFAULT_SETTINGS, fixedList: null, deviceRemindAt: null, topics: [] };
 
-  it('asks for `said` first, only for a spoken capture', () => {
+  it('asks for the misheard words first, only for a spoken capture', () => {
     const spoken = buildRequest({ ...input, spoken: true }) as { tools: (typeof SPOKEN_TOOL)[] };
     expect(spoken.tools).toEqual([SPOKEN_TOOL]);
-    expect(Object.keys(SPOKEN_TOOL.input_schema.properties)).toEqual(['said', 'items']);
-    expect(SPOKEN_TOOL.input_schema.required).toEqual(['said', 'items']);
+    expect(Object.keys(SPOKEN_TOOL.input_schema.properties)).toEqual(['misheard', 'items']);
+    expect(SPOKEN_TOOL.input_schema.required).toEqual(['misheard', 'items']);
     expect(SPOKEN_TOOL.name).toBe(TOOL.name);
   });
 
@@ -146,7 +152,7 @@ describe('the spoken label on its way', () => {
     await sync(db.d1, parsed.value, at);
     const sorter: Sorter = async () => ({
       output: {
-        said: 'Annika vragen hoe haar presentatie bij de klant ging',
+        misheard: [{ heard: 'kink', meant: 'ging' }],
         items: [{ title: 'Annika vragen hoe haar presentatie bij de klant ging', list: 'thoughts', topic: 'Annika', remindAt: null, dueAt: null, grocery: null, confidence: 0.9 }],
       },
       tokens: { inputTokens: 1, outputTokens: 1, cacheWriteTokens: 0, cacheReadTokens: 0 },
