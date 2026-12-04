@@ -8,6 +8,7 @@ import { DEFAULT_SETTINGS } from '../shared/src/settings';
 import { dueDate, toInputValue } from '../shared/src/time';
 import { settle } from '../worker/src/sort/apply';
 import { createSorter } from '../worker/src/sort/llm';
+import { heardAsMeant } from '../worker/src/sort/misheard';
 import { parseSortOutput } from '../worker/src/sort/output';
 import { CAPTURED_AT, CASES, KNOWN_TOPICS, type EvalCase, type ExpectedItem } from './cases';
 
@@ -55,8 +56,10 @@ async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>): Promis
   const topics = c.topics ?? KNOWN_TOPICS;
   const started = Date.now();
   try {
-    const { output: raw } = await sorter({ text: rest, capturedAt, settings: S, fixedList, deviceRemindAt, topics, fixes: c.fixes ?? [] }, 30_000);
-    const items = settle(parseSortOutput(raw, S), fixedList, deviceRemindAt, S, { text: rest, topics });
+    const spoken = c.spoken ?? false;
+    const { output: raw } = await sorter({ text: rest, capturedAt, settings: S, fixedList, deviceRemindAt, topics, fixes: c.fixes ?? [], spoken }, 30_000);
+    const text = spoken ? heardAsMeant(rest, raw) : rest;
+    const items = settle(parseSortOutput(raw, S), fixedList, deviceRemindAt, S, { text, topics });
     const problems = c.expect.flatMap((e, i) => compare(e, items[i], i + 1));
     if (items.length !== c.expect.length) problems.unshift(`expected ${c.expect.length} items, got ${items.length}: ${items.map((i) => i.title).join(' | ')}`);
     return { text: c.text, ok: problems.length === 0, problems, ms: Date.now() - started, raw, items };

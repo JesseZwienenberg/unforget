@@ -23,6 +23,8 @@ export interface Capture {
   /** The moment of typing. Relative times are computed from this. */
   capturedAt: string;
   source: CaptureSource;
+  /** Said out loud with the app's mic: the sorter also puts right words that were misheard. Absent: typed or shared. */
+  spoken?: boolean;
   sortStatus: SortStatus;
   updatedAt: string;
   deletedAt: string | null;

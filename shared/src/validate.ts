@@ -39,6 +39,8 @@ function capture(v: unknown, now: Date): Capture {
     text: str(r.text, 'capture.text', MAX_TEXT_LENGTH),
     capturedAt: iso(r.capturedAt, 'capture.capturedAt'),
     source: oneOf(r.source, ['typed', 'share'] as const, 'capture.source'),
+    // Only ever true; left out otherwise, so typed captures look exactly as before.
+    ...(r.spoken === true ? { spoken: true } : {}),
     sortStatus: 'pending', // server-owned; whatever the client says is ignored on update
     updatedAt: clampFuture(iso(r.updatedAt, 'capture.updatedAt'), now),
     deletedAt: isoOrNull(r.deletedAt, 'capture.deletedAt'),

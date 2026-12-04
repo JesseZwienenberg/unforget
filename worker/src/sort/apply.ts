@@ -8,6 +8,7 @@ import { capitalizeFirst, quotedPassages } from '../../../shared/src/text';
 import { matchTopic, splitTopic } from '../../../shared/src/topics';
 import { recordTokens } from '../usage';
 import { recentFixes } from './fixes';
+import { heardAsMeant } from './misheard';
 import type { Sorter } from './llm';
 import { parseSortOutput, type SortedItem } from './output';
 import { withoutTimeWords } from './timewords';
@@ -44,6 +45,7 @@ interface CaptureRow {
   text: string;
   captured_at: string;
   sort_attempts: number;
+  spoken: number;
 }
 
 interface ItemRow {
@@ -87,7 +89,7 @@ async function claim(db: D1Database, id: string, now: Date): Promise<CaptureRow 
       `UPDATE captures SET sort_status = 'sorting', sort_attempts = sort_attempts + 1, sort_next_at = ?2
        WHERE id = ?1 AND sort_status IN ('pending', 'sorting') AND deleted_at IS NULL
          AND (sort_next_at IS NULL OR sort_next_at <= ?3)
-       RETURNING id, text, captured_at, sort_attempts`,
+       RETURNING id, text, captured_at, sort_attempts, spoken`,
     )
     .bind(id, plusMs(now, LEASE_MS), stamp)
     .first<CaptureRow>();
@@ -335,13 +337,17 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   const deviceRemindAt = parseCapture(capture.text, capturedAt, settings.prefixes).remindAt;
   const topics = await knownTopics(db);
   const fixes = settings.llm.learnFromFixes ? await recentFixes(db, settings.prefixes) : [];
+  const spoken = capture.spoken === 1;
 
   let sorted: SortedItem[];
+  // A spoken capture is filed with its misheard words put right, when code accepts the model's swaps.
+  let text = rest;
   try {
-    const answer = await deps.sorter({ text: rest, capturedAt, settings, fixedList, deviceRemindAt, topics, fixes }, timeoutMs);
+    const answer = await deps.sorter({ text: rest, capturedAt, settings, fixedList, deviceRemindAt, topics, fixes, spoken }, timeoutMs);
     // Count the tokens before validating: a useless answer still cost money.
     await recordTokens(db, settings, now, answer.tokens);
     sorted = parseSortOutput(answer.output, settings);
+    if (spoken) text = heardAsMeant(rest, answer.output);
     if (!sorted.length) throw new Error('model returned no items');
   } catch (err) {
     const message = (err instanceof Error ? err.message : String(err)).slice(0, 300);
@@ -351,7 +357,7 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
     return 'failed';
   }
 
-  await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text: rest, topics }));
+  await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text, topics }));
   return 'sorted';
 }
 

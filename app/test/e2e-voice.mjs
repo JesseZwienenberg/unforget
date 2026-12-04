@@ -74,6 +74,27 @@ try {
   if ((await box.inputValue()) !== '') throw new Error('the box was not emptied after saving');
   await mic.waitFor();
 
+  // Saved as spoken, so the sorter also puts right misheard words; a typed capture is not.
+  await box.fill('p getypt');
+  await box.press('Enter');
+  await page.getByLabel(/^Mark done: getypt/i).waitFor();
+  const flags = await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('unforget');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const all = open.result.transaction('captures').objectStore('captures').getAll();
+          all.onerror = () => reject(all.error);
+          all.onsuccess = () => {
+            open.result.close();
+            resolve(Object.fromEntries(all.result.map((c) => [c.text.split(' ')[0], c.spoken ?? 'absent'])));
+          };
+        };
+      }),
+  );
+  if (flags.bel !== true || flags.p !== 'absent') throw new Error(`spoken flags wrong: ${JSON.stringify(flags)}`);
+
   // A long-press listens in English; "EN" shows once it has been held long enough. A real
   // touch, so Chrome's long-press gesture (which never ends in a click) is part of the test.
   const cdp = await context.newCDPSession(page);

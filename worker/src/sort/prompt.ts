@@ -4,6 +4,7 @@ import type { Settings } from '../../../shared/src/settings';
 import { addDays, localDate, offsetMs, toWallTime } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
 import { describeFixes, type Fix } from './fixes';
+import { MISHEARD_FIELD, SPOKEN_NOTE } from './misheard';
 
 export const MODEL = 'claude-haiku-5-5';
 export const TOOL_NAME = 'file_items';
@@ -147,6 +148,16 @@ export const TOOL = {
   },
 } as const;
 
+/** For a spoken capture: the same tool, with `misheard` first (the words speech recognition got wrong). */
+export const SPOKEN_TOOL = {
+  ...TOOL,
+  input_schema: {
+    ...TOOL.input_schema,
+    properties: { misheard: MISHEARD_FIELD, ...TOOL.input_schema.properties },
+    required: ['misheard', 'items'],
+  },
+} as const;
+
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -225,6 +236,8 @@ export interface PromptInput {
   topics?: readonly string[];
   /** Jesse's recent fixes, when learning from them is on. */
   fixes?: readonly Fix[];
+  /** Said out loud with the app's mic: misheard words are put right. */
+  spoken?: boolean;
 }
 
 export function buildUserMessage(input: PromptInput): string {
@@ -249,6 +262,8 @@ export function buildUserMessage(input: PromptInput): string {
     // capture: there it made the model misread "morgen om 9 uur" (eval, 2 Dec). Left out
     // entirely when there are none, so the message is then exactly as before.
     describeFixes(input.fixes ?? []),
+    // Only for a spoken capture: a typed one gets exactly the message it got before.
+    input.spoken ? SPOKEN_NOTE : '',
     `Device reminder: ${input.deviceRemindAt ? toLocalIso(new Date(input.deviceRemindAt), tz) : 'none'}`,
     `Clock hints: ${[...dutchClockHints(input.text), ...bareHourHints(input.text, capturedAt, tz)].join('; ') || 'none'}`,
     `Capture:\n<capture>\n${input.text}\n</capture>`,
@@ -263,7 +278,8 @@ export function buildRequest(input: PromptInput): Record<string, unknown> {
     max_tokens: 1500,
     // No temperature: Anthropic's documentation says to omit sampling parameters for this model.
     system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-    tools: [TOOL],
+    // A typed capture gets exactly the request it got before.
+    tools: [input.spoken ? SPOKEN_TOOL : TOOL],
     // Forced tool: the answer is always a tool call with JSON input, never prose.
     tool_choice: { type: 'tool', name: TOOL_NAME },
     messages: [{ role: 'user', content: buildUserMessage(input) }],

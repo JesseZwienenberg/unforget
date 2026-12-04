@@ -10,12 +10,13 @@ export const PAGE_SIZE = 500;
 // `rev` = the freshly raised counter minus the row's position, so every row gets
 // its own number.
 const UPSERT_CAPTURES = `
-INSERT INTO captures (id, text, captured_at, source, sort_status, updated_at, deleted_at, rev)
+INSERT INTO captures (id, text, captured_at, source, spoken, sort_status, updated_at, deleted_at, rev)
 SELECT
   json_extract(j.value, '$.id'),
   json_extract(j.value, '$.text'),
   json_extract(j.value, '$.capturedAt'),
   json_extract(j.value, '$.source'),
+  CASE WHEN json_extract(j.value, '$.spoken') = 1 THEN 1 ELSE 0 END,
   'pending',
   json_extract(j.value, '$.updatedAt'),
   json_extract(j.value, '$.deletedAt'),
@@ -26,7 +27,7 @@ ON CONFLICT (id) DO UPDATE SET
   deleted_at = excluded.deleted_at,
   rev = excluded.rev
 WHERE excluded.updated_at > captures.updated_at`;
-// Not updated on conflict: text, captured_at, source (a capture's content never
+// Not updated on conflict: text, captured_at, source, spoken (a capture's content never
 // changes) and sort_status (server-owned).
 
 const UPSERT_ITEMS = `
@@ -107,6 +108,7 @@ interface CaptureRow {
   text: string;
   captured_at: string;
   source: Capture['source'];
+  spoken: number;
   sort_status: Capture['sortStatus'];
   updated_at: string;
   deleted_at: string | null;
@@ -151,6 +153,7 @@ export function captureFromRow(r: CaptureRow): Capture {
     text: r.text,
     capturedAt: r.captured_at,
     source: r.source,
+    ...(r.spoken === 1 ? { spoken: true } : {}),
     sortStatus: r.sort_status,
     updatedAt: r.updated_at,
     deletedAt: r.deleted_at,
