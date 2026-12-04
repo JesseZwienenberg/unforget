@@ -36,6 +36,8 @@ export interface EvalCase {
   topics?: string[];
   /** Jesse's earlier fixes, as the sorter gets them when learning from fixes is on; none when left out. */
   fixes?: Fix[];
+  /** Said with the app's mic, as speech recognition wrote it. */
+  spoken?: boolean;
 }
 
 /** A real capture (1 Dec) that was filed as a thought instead of a to-do with a reminder. */
@@ -194,4 +196,15 @@ export const CASES: EvalCase[] = [
   { text: 'melk', expect: [{ list: 'groceries', canonical: ['milk'] }], ...WITH_FIXES },
   { text: 'morgen om 9 uur garage bellen', expect: [{ list: 'personal', remindAt: '2026-11-27 09:00' }], ...WITH_FIXES },
   { text: 'vragen hoe het met de knie van Annika gaat', expect: [{ list: 'thoughts', topic: 'Annika' }], ...WITH_FIXES },
+  // Spoken (4 Dec): a word speech recognition misheard is put right...
+  { text: 'morgen de vuilnisbak aan de straat zitten', expect: [{ list: 'personal', title: 'zetten' }], spoken: true },
+  { text: 'de hond uitladen voor het slapengaan', expect: [{ list: 'personal', title: 'uitlaten' }], spoken: true },
+  { text: 'book a cable for four at the Italian place on Friday', expect: [{ list: 'personal', title: 'table' }], spoken: true },
+  { text: 'email the landlord about the broken heather', expect: [{ list: 'personal', title: 'heater' }], spoken: true },
+  { text: 'Annika vragen hoe haar presentatie bij de klant kink', expect: [{ list: 'thoughts', topic: 'Annika', title: 'presentatie bij de klant ging' }], spoken: true },
+  // ...and words that make sense stay, also unusual ones and names.
+  { text: 'kaarsje aansteken in de kapel voor oma', expect: [{ list: 'personal', title: 'kapel' }], spoken: true },
+  { text: 'call Bram about the Kafka book he lent me', expect: [{ list: 'personal', title: 'kafka' }], spoken: true },
+  { text: 'zaterdag de dakgoot schoonmaken', expect: [{ list: 'personal', title: 'dakgoot' }], spoken: true },
+  { text: 'Annika vragen of ze zin heeft om zondag te padellen', expect: [{ list: 'thoughts', title: 'padellen' }], spoken: true },
 ];

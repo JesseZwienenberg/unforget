@@ -301,8 +301,9 @@ class App {
 
   // ---- capture -----------------------------------------------------------
 
-  /** The single entry point for every capture input (text box, share sheet, later a widget). */
-  async capture(text: string, source: CaptureSource): Promise<void> {
+  /** The single entry point for every capture input (text box, share sheet, later a widget).
+   *  spoken: said with the app's mic, so the sorter also puts right misheard words. */
+  async capture(text: string, source: CaptureSource, { spoken = false }: { spoken?: boolean } = {}): Promise<void> {
     const typedAt = new Date(); // before any waiting: relative times count from here
     if (!text.trim()) return;
     try {
@@ -312,6 +313,7 @@ class App {
       return;
     }
     const { capture, item } = createCapture(text, source, typedAt, this.settings, newId, knownTopics(this.items));
+    if (spoken) capture.spoken = true;
     // Without a prefix the sorter decides the list. If it can answer right away, wait
     // for it instead of showing the item under Personal first. A thought the device
     // filed itself (prefix or known topic) is final and never waits.

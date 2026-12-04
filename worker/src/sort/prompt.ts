@@ -4,6 +4,7 @@ import type { Settings } from '../../../shared/src/settings';
 import { addDays, localDate, offsetMs, toWallTime } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
 import { describeFixes, type Fix } from './fixes';
+import { SPOKEN_NOTE } from './misheard';
 
 export const MODEL = 'claude-haiku-5-5';
 export const TOOL_NAME = 'file_items';
@@ -225,6 +226,8 @@ export interface PromptInput {
   topics?: readonly string[];
   /** Jesse's recent fixes, when learning from them is on. */
   fixes?: readonly Fix[];
+  /** Said out loud with the app's mic: misheard words are put right. */
+  spoken?: boolean;
 }
 
 export function buildUserMessage(input: PromptInput): string {
@@ -249,6 +252,8 @@ export function buildUserMessage(input: PromptInput): string {
     // capture: there it made the model misread "morgen om 9 uur" (eval, 2 Dec). Left out
     // entirely when there are none, so the message is then exactly as before.
     describeFixes(input.fixes ?? []),
+    // Only for a spoken capture: a typed one gets exactly the message it got before.
+    input.spoken ? SPOKEN_NOTE : '',
     `Device reminder: ${input.deviceRemindAt ? toLocalIso(new Date(input.deviceRemindAt), tz) : 'none'}`,
     `Clock hints: ${[...dutchClockHints(input.text), ...bareHourHints(input.text, capturedAt, tz)].join('; ') || 'none'}`,
     `Capture:\n<capture>\n${input.text}\n</capture>`,

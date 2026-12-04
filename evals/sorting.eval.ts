@@ -55,8 +55,9 @@ async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>): Promis
   const topics = c.topics ?? KNOWN_TOPICS;
   const started = Date.now();
   try {
-    const { output: raw } = await sorter({ text: rest, capturedAt, settings: S, fixedList, deviceRemindAt, topics, fixes: c.fixes ?? [] }, 30_000);
-    const items = settle(parseSortOutput(raw, S), fixedList, deviceRemindAt, S, { text: rest, topics });
+    const spoken = c.spoken ?? false;
+    const { output: raw } = await sorter({ text: rest, capturedAt, settings: S, fixedList, deviceRemindAt, topics, fixes: c.fixes ?? [], spoken }, 30_000);
+    const items = settle(parseSortOutput(raw, S), fixedList, deviceRemindAt, S, { text: rest, topics, spoken });
     const problems = c.expect.flatMap((e, i) => compare(e, items[i], i + 1));
     if (items.length !== c.expect.length) problems.unshift(`expected ${c.expect.length} items, got ${items.length}: ${items.map((i) => i.title).join(' | ')}`);
     return { text: c.text, ok: problems.length === 0, problems, ms: Date.now() - started, raw, items };

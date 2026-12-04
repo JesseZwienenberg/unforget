@@ -8,6 +8,7 @@ import { capitalizeFirst, quotedPassages } from '../../../shared/src/text';
 import { matchTopic, splitTopic } from '../../../shared/src/topics';
 import { recordTokens } from '../usage';
 import { recentFixes } from './fixes';
+import { withMisheardFixed } from './misheard';
 import type { Sorter } from './llm';
 import { parseSortOutput, type SortedItem } from './output';
 import { withoutTimeWords } from './timewords';
@@ -44,6 +45,7 @@ interface CaptureRow {
   text: string;
   captured_at: string;
   sort_attempts: number;
+  spoken: number;
 }
 
 interface ItemRow {
@@ -87,7 +89,7 @@ async function claim(db: D1Database, id: string, now: Date): Promise<CaptureRow 
       `UPDATE captures SET sort_status = 'sorting', sort_attempts = sort_attempts + 1, sort_next_at = ?2
        WHERE id = ?1 AND sort_status IN ('pending', 'sorting') AND deleted_at IS NULL
          AND (sort_next_at IS NULL OR sort_next_at <= ?3)
-       RETURNING id, text, captured_at, sort_attempts`,
+       RETURNING id, text, captured_at, sort_attempts, spoken`,
     )
     .bind(id, plusMs(now, LEASE_MS), stamp)
     .first<CaptureRow>();
@@ -127,6 +129,8 @@ export interface SettleContext {
   text?: string;
   /** Topics already in use: a topic the model names is stored in the spelling it already has. */
   topics?: readonly string[];
+  /** Said out loud: a thought may have a misheard word put right (checked by code), nothing else. */
+  spoken?: boolean;
 }
 
 /** Applies the user's intent on top of the model's answer. */
@@ -165,7 +169,9 @@ export function settle(
     const named = splitTopic(context.text);
     const words = named && only.topic && named.topic.toLowerCase() === only.topic.toLowerCase() ? named.rest : context.text.trim();
     const timed = only.remindAt || only.dueAt ? withoutTimeWords(words, only.title) : null;
-    only.title = capitalizeFirst(timed ?? words);
+    const base = timed ?? words;
+    const fixed = context.spoken ? withMisheardFixed(base, only.title) : null;
+    only.title = capitalizeFirst(fixed ?? base);
   }
   // Words in quotation marks (a message to send) must reach the item exactly as typed.
   // If the model changed or dropped them, the capture text is used as it is: nothing is lost.
@@ -335,10 +341,11 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   const deviceRemindAt = parseCapture(capture.text, capturedAt, settings.prefixes).remindAt;
   const topics = await knownTopics(db);
   const fixes = settings.llm.learnFromFixes ? await recentFixes(db, settings.prefixes) : [];
+  const spoken = capture.spoken === 1;
 
   let sorted: SortedItem[];
   try {
-    const answer = await deps.sorter({ text: rest, capturedAt, settings, fixedList, deviceRemindAt, topics, fixes }, timeoutMs);
+    const answer = await deps.sorter({ text: rest, capturedAt, settings, fixedList, deviceRemindAt, topics, fixes, spoken }, timeoutMs);
     // Count the tokens before validating: a useless answer still cost money.
     await recordTokens(db, settings, now, answer.tokens);
     sorted = parseSortOutput(answer.output, settings);
@@ -351,7 +358,7 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
     return 'failed';
   }
 
-  await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text: rest, topics }));
+  await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text: rest, topics, spoken }));
   return 'sorted';
 }
 

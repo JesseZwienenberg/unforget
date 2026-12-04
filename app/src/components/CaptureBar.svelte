@@ -125,7 +125,7 @@
     stopListening = null;
     text = result.keep ?? '';
     if (result.say) app.say(result.say, result.warning);
-    if (result.save) void app.capture(result.save, 'typed');
+    if (result.save) void app.capture(result.save, 'typed', { spoken: true });
   }
 </script>
 
