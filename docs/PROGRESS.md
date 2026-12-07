@@ -4,7 +4,7 @@
 
 - **M0 – Bootstrap** (accepted 26 Nov 2026).
 - **M1 – Capture** (accepted 27 Nov 2026). Finding: no automatic keyboard on a cold start; handled with tap-anywhere-to-type.
-- **M3 – LLM sorting** (in use since 27 Nov). Follow-ups done: no list jump while sorting, capitalised titles, spending overview, grocery rename fix. Eval set: 93 of 93 (7 Dec, after "the sorter learns Info"; median response about 0.9 s).
+- **M3 – LLM sorting** (in use since 27 Nov). Follow-ups done: no list jump while sorting, capitalised titles, spending overview, grocery rename fix. Eval set: 101 of 101 (7 Dec, after "split only when it is really obvious"; median response about 0.9 s).
 
 ## Not yet confirmed by a phone test
 
@@ -63,6 +63,7 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 - Misheard words in spoken captures put right by the sorter, in the same call (Jesse's idea, 4 Dec). The app marks mic captures as spoken; typed captures are untouched. Waiting for Jesse's phone test.
 - No purple lines beside a row after editing it (Jesse's report, 5 Dec): closing a sheet after typing left Chrome's focus ring on the row. Waiting for Jesse's phone test.
 - Swiping between tabs follows the finger (Jesse's request, 7 Dec): the next tab slides into view while you drag; let go past 40% or flick and it goes over, otherwise it glides back. Waiting for Jesse's phone test.
+- PR #38: a capture is split into several items only when that is really obvious (Jesse's report, 7 Dec: "W koppelmaatjes uitzoeken (Mevrouw Jansen bellen)" became two items). Brackets, a colon or a dash add detail to the same task; steps toward one goal stay one item. Code makes sure what was in brackets stays in the title. A supermarket list, parts for different lists and unrelated tasks still split. Waiting for Jesse's phone test.
 
 Search and Info (Jesse's idea, 7 Dec: the code for the car park at the new office fitted no list). Jesse chose search plus an Info tab, with Home moving to a house button at the top left so the tab bar keeps five tabs, and the back gesture going to Home. He said "go" on 7 Dec. Five PRs:
 1. **Search** (PR #30): a magnifier at the top right, or "?" at the start of the box. The box becomes the search field; results come from every list, ticked-off items and the archive, on the device. Back, ✕, Escape or a tab closes it. Waiting for Jesse's phone test.
