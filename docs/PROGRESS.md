@@ -65,7 +65,7 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 
 Search and Info (Jesse's idea, 7 Dec: the code for the car park at the new office fitted no list). Jesse chose search plus an Info tab, with Home moving to a house button at the top left so the tab bar keeps five tabs, and the back gesture going to Home. He said "go" on 7 Dec. Five PRs:
 1. **Search** (PR #30): a magnifier at the top right, or "?" at the start of the box. The box becomes the search field; results come from every list, ticked-off items and the archive, on the device. Back, ✕, Escape or a tab closes it. Waiting for Jesse's phone test.
-2. **Home to the top left**: a house button with the count badge; the tab bar loses Home; the back gesture on a list tab goes to Home.
+2. **Home to the top left** (PR #31): a house button with the count badge at the top left; the tab bar loses Home (Work · Personal · Groceries · Thoughts); swiping still has Home first; the back gesture closes search, then goes from any list tab to Home, then leaves the app. Waiting for Jesse's phone test.
 3. **Server groundwork for Info**: the Worker accepts the `info` list; Info never fades. Nothing visible.
 4. **Info tab**: grouped by topic, the `i ` prefix files on the phone, tap to see it large with Copy, no circle to tick off.
 5. **The sorter learns Info**: codes, Wi-Fi passwords, number plates; the exact text is kept (checked by code); eval cases.

@@ -148,8 +148,12 @@ The app stores the token on the device and removes it from the address bar.
   tabs. Once you close the keyboard, it stays closed until you tap the box again.
 - The app opens on **Home**: overdue and due-today items pinned on top, then everything you
   captured in the last 7 days (except groceries), newest first, with its list on each row.
-- Swipe sideways, or tap the tabs above the box, to move between Home, Work, Personal,
-  Groceries and Thoughts.
+  The house at the top left takes you there from anywhere; its badge counts what is overdue or
+  due today.
+- Tap the tabs above the box (Work, Personal, Groceries, Thoughts) or swipe sideways to move
+  between them; Home comes first when swiping.
+- The back gesture closes what is open: a sheet, then search, then a list tab (back to Home).
+  On Home it leaves the app.
 - Tap the star at the right of a row to star it: it gets a soft gold background, moves to the top of
   its tab, shows under **Starred** on Home and never fades, until you tick it off. Tap again to
   unstar.

@@ -1,6 +1,7 @@
-// End-to-end check of search, in real Chrome on the production build, offline-style (no server):
-// the magnifier and "?" open it, it finds open, ticked-off and archived items (accents ignored),
-// Enter never saves a capture, Restore works, and ✕, Escape, a tab and the back gesture close it.
+// End-to-end check of search and the back gesture, in real Chrome on the production build,
+// offline-style (no server): the magnifier and "?" open search, it finds open, ticked-off and
+// archived items (accents ignored), Enter never saves a capture, Restore works, and ✕, Escape,
+// a tab and the back gesture close it. Back on a list tab goes Home; the house goes Home too.
 // `npm run e2e -w app`.
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
@@ -111,18 +112,74 @@ try {
   if ((await box.inputValue()) !== '') throw new Error('after the back gesture the query stayed in the box');
   if ((await itemCount()) !== saved) throw new Error('a search was saved as a capture');
 
-  // A tab closes search and opens that tab; history is left as it was before search.
+  // A tab closes search and opens that tab: one history entry is left, the one for the list tab.
   await page.getByRole('button', { name: 'Search', exact: true }).tap();
   await heading('Search');
   await page.getByRole('navigation').getByRole('button', { name: 'Work' }).tap();
   await heading('Work');
-  await page.waitForFunction(() => !history.state?.unforgetDepth);
+  await page.waitForTimeout(100);
+  await page.waitForFunction(() => history.state?.unforgetDepth === 1);
 
   // Escape closes it too (the laptop).
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await heading('Search');
   await box.press('Escape');
   await heading('Work');
+
+  // The back gesture goes to Home from any list tab; on Home it would leave the app.
+  // All list tabs share one history entry, so moving between them never makes back longer.
+  const depth = () => page.evaluate(() => history.state?.unforgetDepth ?? 0);
+  const back = () => page.evaluate(() => history.back());
+  const house = page.getByRole('button', { name: /^Home/ });
+  if (await page.getByRole('navigation').getByRole('button', { name: /^Home/ }).count()) throw new Error('Home is still a tab above the box');
+  await page.waitForFunction(() => history.state?.unforgetDepth === 1); // on Work
+  await page.getByRole('navigation').getByRole('button', { name: 'Personal' }).tap();
+  await page.getByRole('navigation').getByRole('button', { name: 'Groceries' }).tap();
+  await heading('Groceries');
+  if ((await depth()) !== 1) throw new Error(`three list tabs made ${await depth()} history entries instead of 1`);
+  await back();
+  await heading('Home');
+  if ((await house.getAttribute('aria-current')) !== 'page') throw new Error('the house does not show that Home is open');
+
+  // On a list tab with search open: back closes search first, then goes Home.
+  await page.getByRole('navigation').getByRole('button', { name: 'Thoughts' }).tap();
+  await page.getByRole('button', { name: 'Search', exact: true }).tap();
+  await heading('Search');
+  await page.waitForFunction(() => history.state?.unforgetDepth === 2);
+  await back();
+  await heading('Thoughts');
+  await back();
+  await heading('Home');
+
+  // The house goes Home and takes back what history held for the list tab.
+  await page.getByRole('navigation').getByRole('button', { name: 'Work' }).tap();
+  await heading('Work');
+  await house.tap();
+  await heading('Home');
+  await page.waitForFunction(() => !history.state?.unforgetDepth);
+
+  // The badge moved to the house: a reminder an hour ago is overdue.
+  await box.fill('p vergeten te bellen');
+  await box.press('Enter');
+  await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('unforget');
+        open.onsuccess = () => {
+          const store = open.result.transaction('items', 'readwrite').objectStore('items');
+          const all = store.getAll();
+          all.onsuccess = () => {
+            const it = all.result.find((i) => i.title === 'Vergeten te bellen');
+            const put = store.put({ ...it, remindAt: new Date(Date.now() - 3600_000).toISOString() });
+            put.onsuccess = () => resolve(undefined);
+            put.onerror = () => reject(put.error);
+          };
+        };
+        open.onerror = () => reject(open.error);
+      }),
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Home, 1 overdue or due today' }).waitFor();
 
   if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`);
   console.log('e2e search: ok');

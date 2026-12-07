@@ -1,11 +1,11 @@
 <script lang="ts">
   import { capitalizeFirst } from '$shared/text';
   import { formatDay, formatWhen, localDate } from '$shared/time';
-  import { LIST_NAMES } from '$shared/types';
+  import { LIST_NAMES, LISTS } from '$shared/types';
   import CaptureBar from './components/CaptureBar.svelte';
   import ItemRow from './components/ItemRow.svelte';
   import Sheet from './components/Sheet.svelte';
-  import { app, type Tab } from './lib/app.svelte';
+  import { app, TAB_ORDER } from './lib/app.svelte';
   import { searchView } from './lib/search';
   import { neighbour, swipeStep } from './lib/swipe';
   import { groceryLabel, groceryView, homeView, listItems, thoughtsView } from './lib/views';
@@ -13,13 +13,6 @@
   // A failure to start is shown as a banner (see storageError); nothing more to do here.
   app.start().catch(() => undefined);
 
-  const TABS: { id: Tab; name: string }[] = [
-    { id: 'home', name: 'Home' },
-    { id: 'work', name: LIST_NAMES.work },
-    { id: 'personal', name: LIST_NAMES.personal },
-    { id: 'groceries', name: LIST_NAMES.groceries },
-    { id: 'thoughts', name: LIST_NAMES.thoughts },
-  ];
 
   // Captures still being sorted stay out of the list tabs, so nothing jumps between lists.
   // Home shows them at once (marked "sorting…"): what you just typed is visible straight away.
@@ -32,24 +25,8 @@
   const thoughts = $derived(app.tab === 'thoughts' ? thoughtsView(settled) : []);
   const found = $derived(app.searching ? searchView(app.query, app.items, app.searchArchive) : null);
 
-  // Sideways swipe between tabs. `slide` is the direction the new tab comes in from.
-  let slide = $state(0);
+  // Sideways swipe between tabs, Home first.
   let touch: { x: number; y: number; at: number } | null = null;
-
-  function go(tab: Tab) {
-    const from = TABS.findIndex((t) => t.id === app.tab);
-    const to = TABS.findIndex((t) => t.id === tab);
-    if (from === to) return;
-    slide = to > from ? 1 : -1;
-    app.tab = tab;
-  }
-
-  /** A tab tap also closes search: the tab is what you asked to see. */
-  function tap(tab: Tab) {
-    app.closeSearch(false);
-    go(tab);
-    app.followBack();
-  }
 
   function touchStart(event: TouchEvent) {
     const t = event.touches.length === 1 ? event.touches[0] : undefined;
@@ -61,7 +38,7 @@
     if (!touch || !t) return;
     const step = swipeStep(t.clientX - touch.x, t.clientY - touch.y, event.timeStamp - touch.at);
     touch = null;
-    if (step && !app.searching) go(neighbour(TABS.map((x) => x.id), app.tab, step));
+    if (step && !app.searching) app.showTab(neighbour(TAB_ORDER, app.tab, step));
   }
 
   // A tap on empty space opens the keyboard: Android will not open it by itself on a cold start.
@@ -89,7 +66,18 @@
 
 <div class="shell" data-tab={app.tab}>
   <header>
-    <h1>{app.searching ? 'Search' : TABS.find((t) => t.id === app.tab)?.name}</h1>
+    <!-- Home is the house at the top left; its badge counts what is overdue or due today. -->
+    <button
+      type="button"
+      class="home"
+      aria-label={todayCount ? `Home, ${todayCount} overdue or due today` : 'Home'}
+      aria-current={app.tab === 'home' && !app.searching ? 'page' : undefined}
+      onpointerdown={(e) => e.preventDefault()}
+      onclick={() => app.showTab('home')}
+    >
+      {#if todayCount}<b aria-hidden="true">{todayCount}</b>{/if}
+    </button>
+    <h1>{app.searching ? 'Search' : app.tab === 'home' ? 'Home' : LIST_NAMES[app.tab]}</h1>
     <div class="tools">
       <button type="button" class="find" aria-label="Search" aria-pressed={app.searching} onclick={() => (app.searching ? app.focusBox() : app.openSearch())}></button>
       <button type="button" class="status {status.tone}" class:busy={app.syncState === 'syncing'} data-sync={app.syncState} data-waiting={app.waiting} aria-label="Sync status and more" onclick={() => (app.moreOpen = true)}>
@@ -137,7 +125,7 @@
     </div>
     {:else}
     {#key app.tab}
-    <div class="view" style:--from={slide}>
+    <div class="view" style:--from={app.slide}>
     {#if !app.ready}
       <!-- local data loads in a few milliseconds; show nothing rather than flash -->
     {:else if app.tab === 'home'}
@@ -240,9 +228,9 @@
     {/if}
 
     <nav aria-label="Lists">
-      {#each TABS as tab (tab.id)}
-        <button type="button" aria-current={app.tab === tab.id && !app.searching ? 'page' : undefined} onpointerdown={(e) => e.preventDefault()} onclick={() => tap(tab.id)}>
-          {tab.name}{#if tab.id === 'home' && todayCount}<b>{todayCount}</b>{/if}
+      {#each LISTS as list (list)}
+        <button type="button" aria-current={app.tab === list && !app.searching ? 'page' : undefined} onpointerdown={(e) => e.preventDefault()} onclick={() => app.showTab(list)}>
+          {LIST_NAMES[list]}
         </button>
       {/each}
     </nav>
@@ -470,14 +458,57 @@
     flex: none;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: max(0.6rem, env(safe-area-inset-top)) 0.25rem 0 1.3rem;
+    padding: max(0.6rem, env(safe-area-inset-top)) 0.25rem 0 0.45rem;
   }
   h1 {
+    flex: 1;
+    min-width: 0;
     font-size: 1.65rem;
     font-weight: 600;
     letter-spacing: -0.02em;
-    margin: 0;
+    margin: 0 0 0 0.45rem;
+  }
+  /* The house: Home. It glows in the tab colour while Home is open. */
+  .home {
+    position: relative;
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+  }
+  .home::before {
+    content: '';
+    width: 1.5rem;
+    height: 1.5rem;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 11.2 12 4l8.5 7.2'/%3E%3Cpath d='M6 9.6V20h4.4v-5.6h3.2V20H18V9.6'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  .home[aria-current] {
+    color: var(--chip-ink);
+  }
+  .home[aria-current]::before {
+    filter: drop-shadow(0 0 0.4rem var(--glow));
+  }
+  .home b {
+    position: absolute;
+    top: 0.15rem;
+    right: -0.15rem;
+    box-sizing: border-box;
+    box-shadow: 0 0 0 2px var(--bg);
+    display: grid;
+    place-items: center;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding: 0 0.28rem;
+    font-size: 0.66rem;
+    border-radius: 0.55rem;
+    background: linear-gradient(135deg, var(--g1), var(--g2));
+    color: #fff;
   }
   .tools {
     display: flex;
@@ -688,18 +719,6 @@
     box-shadow:
       0 0 0.9rem -0.25rem var(--glow),
       inset 0 0 0 1px color-mix(in srgb, var(--g1) 45%, transparent);
-  }
-  nav b {
-    display: inline-grid;
-    place-items: center;
-    min-width: 1.1rem;
-    height: 1.1rem;
-    margin-left: 0.3rem;
-    padding: 0 0.3rem;
-    font-size: 0.66rem;
-    border-radius: 0.55rem;
-    background: linear-gradient(135deg, var(--g1), var(--g2));
-    color: #fff;
   }
   .toast {
     position: absolute;

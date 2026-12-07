@@ -93,7 +93,8 @@ async function device(name) {
     console.error(`[${name}] page error:`, e.message);
   });
   const box = page.getByLabel('Capture', { exact: true });
-  const tab = (t) => page.getByRole('navigation').getByRole('button', { name: t }).click();
+  // Home is the house at the top left; the lists are the tabs above the box.
+  const tab = (t) => (t === 'Home' ? page.getByRole('button', { name: /^Home/ }) : page.getByRole('navigation').getByRole('button', { name: t })).click();
   const capture = async (text) => {
     await box.fill(text);
     await box.press('Enter');
