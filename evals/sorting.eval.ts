@@ -10,7 +10,7 @@ import { settle } from '../worker/src/sort/apply';
 import { createSorter } from '../worker/src/sort/llm';
 import { heardAsMeant } from '../worker/src/sort/misheard';
 import { parseSortOutput } from '../worker/src/sort/output';
-import { CAPTURED_AT, CASES, KNOWN_TOPICS, type EvalCase, type ExpectedItem } from './cases';
+import { CAPTURED_AT, CASES, KNOWN_INFO_GROUPS, KNOWN_TOPICS, type EvalCase, type ExpectedItem } from './cases';
 
 const S = DEFAULT_SETTINGS;
 const PASS_RATE_NEEDED = 0.85;
@@ -35,6 +35,7 @@ function compare(expected: ExpectedItem, got: Settled | undefined, n: number): s
   if (got.list !== expected.list) say('list', expected.list, got.list);
   if (expected.title !== undefined && !got.title.toLowerCase().includes(expected.title)) say('title', `…${expected.title}…`, got.title);
   if (expected.titleStart !== undefined && !got.title.toLowerCase().startsWith(expected.titleStart)) say('title start', `${expected.titleStart}…`, got.title);
+  if (expected.titleExact !== undefined && !got.title.includes(expected.titleExact)) say('exact title', `…${expected.titleExact}…`, got.title);
   if (expected.remindAt !== undefined && local(got.remindAt) !== expected.remindAt) say('remindAt', expected.remindAt, local(got.remindAt));
   const due = got.dueAt ? dueDate(got.dueAt, S.timeZone) : null;
   if (expected.dueAt !== undefined && due !== expected.dueAt) say('dueAt', expected.dueAt, due);
@@ -54,12 +55,13 @@ async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>): Promis
   const { list: fixedList, rest } = splitPrefix(c.text, S.prefixes);
   const deviceRemindAt = parseCapture(c.text, capturedAt, S.prefixes).remindAt;
   const topics = c.topics ?? KNOWN_TOPICS;
+  const infoTopics = c.infoTopics ?? KNOWN_INFO_GROUPS;
   const started = Date.now();
   try {
     const spoken = c.spoken ?? false;
-    const { output: raw } = await sorter({ text: rest, capturedAt, settings: S, fixedList, deviceRemindAt, topics, fixes: c.fixes ?? [], spoken }, 30_000);
+    const { output: raw } = await sorter({ text: rest, capturedAt, settings: S, fixedList, deviceRemindAt, topics, infoTopics, fixes: c.fixes ?? [], spoken }, 30_000);
     const text = spoken ? heardAsMeant(rest, raw) : rest;
-    const items = settle(parseSortOutput(raw, S), fixedList, deviceRemindAt, S, { text, topics });
+    const items = settle(parseSortOutput(raw, S), fixedList, deviceRemindAt, S, { text, topics, infoTopics });
     const problems = c.expect.flatMap((e, i) => compare(e, items[i], i + 1));
     if (items.length !== c.expect.length) problems.unshift(`expected ${c.expect.length} items, got ${items.length}: ${items.map((i) => i.title).join(' | ')}`);
     return { text: c.text, ok: problems.length === 0, problems, ms: Date.now() - started, raw, items };

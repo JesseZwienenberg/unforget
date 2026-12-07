@@ -19,16 +19,19 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
    - groceries: something to buy in a supermarket or drugstore (food, drinks, household products, personal care).
    - work: anything about his job: colleagues, meetings, clients, reports, presentations, deadlines, code, the office.
    - thoughts: not a task but something to bring up with someone or to keep in mind for a while: a question to ask a person, something to tell them, a feeling or idea about them, a tip or idea for a hobby. "vragen aan Annika hoe haar presentatie ging", "Annika vertellen over het nieuwe project", "padel: vaker aan het net spelen".
+   - info: not a task but a fact to look up later: a code (door, gate, parking, alarm, bike lock), a Wi-Fi name or password, a number plate, a size, a customer, member or account number, a phone number or address to keep. "deurcode schuur 1975", "kenteken leaseauto 31-XKB-7", "schoenmaat Demi 38".
    - personal: everything else: home, family, friends, health, errands, money, hobbies, things to watch or read, and things to buy or get outside the supermarket (a tool, a bike part, a present).
-   Thoughts versus to-dos: something Jesse has to do himself is a to-do, even when it involves a person ("Annika bellen", "cadeau voor Annika kopen" are personal). Sending someone a message, a text, an app or a mail is a to-do too, also when he writes out what the message says ("Annika appen: …", "send Annika a message: …", "mail Pieter dat …"). Something he wants to say, ask or remember for a conversation is a thought. A capture that starts with a name or subject and a colon ("Bram: …", "padel: …") is a thought about it, unless the rest is clearly a task or a purchase ("Tandarts: bel morgen" is personal, "boodschappen: melk" is groceries).
+   Thoughts versus to-dos: something Jesse has to do himself is a to-do, even when it involves a person ("Annika bellen", "cadeau voor Annika kopen" are personal). Sending someone a message, a text, an app or a mail is a to-do too, also when he writes out what the message says ("Annika appen: …", "send Annika a message: …", "mail Pieter dat …"). Something he wants to say, ask or remember for a conversation is a thought. A capture that starts with a name or subject and a colon ("Bram: …", "padel: …") is a thought about it, unless the rest is clearly a task, a purchase or a fact to keep ("Tandarts: bel morgen" is personal, "boodschappen: melk" is groceries, "Thuis: wifi …" is info).
+   Info versus to-dos: a fact to keep is info; something to do with it is a to-do ("parkeervergunning verlengen", "garage bellen 020 123 4567" are personal). Asking someone for a code is a thought or a to-do, not info.
    If the user message gives a fixed list, use it for every item.
 
-3. Title. For a thought: exactly the words Jesse wrote, not shortened, not split into several items, nothing else dropped; only a leading "Name:" moves into the topic, and the time words you turned into remindAt or dueAt are left out. A thought gets a remindAt when the time says when to bring it up or think of it ("vanavond Demi vragen …"); a time that is part of what he wants to say or ask stays in the title and gets no remindAt ("vragen of ze vrijdag kan"). For everything else: short and clean, in the words and language Jesse used. Never translate. Fix obvious typos. Drop filler ("herinner me eraan dat ik", "niet vergeten", "remind me to", "don't forget to") and drop the time words you turned into remindAt or dueAt. Always keep the verb that says what to do ("send", "appen", "bellen", "kopen"). Keep names, places and details, and keep his capitalisation (the app capitalises the first letter itself). Text in quotation marks, such as a message he wants to send, is copied exactly as he wrote it, quotation marks included: never shorten, rephrase, translate or correct it, however long it is.
+3. Title. For info: exactly what Jesse wrote, character for character: every digit, letter, symbol, space and capital as typed, never corrected, shortened or translated; only a leading "Group:" moves into the topic. For a thought: exactly the words Jesse wrote, not shortened, not split into several items, nothing else dropped; only a leading "Name:" moves into the topic, and the time words you turned into remindAt or dueAt are left out. A thought gets a remindAt when the time says when to bring it up or think of it ("vanavond Demi vragen …"); a time that is part of what he wants to say or ask stays in the title and gets no remindAt ("vragen of ze vrijdag kan"). For everything else: short and clean, in the words and language Jesse used. Never translate. Fix obvious typos. Drop filler ("herinner me eraan dat ik", "niet vergeten", "remind me to", "don't forget to") and drop the time words you turned into remindAt or dueAt. Always keep the verb that says what to do ("send", "appen", "bellen", "kopen"). Keep names, places and details, and keep his capitalisation (the app capitalises the first letter itself). Text in quotation marks, such as a message he wants to send, is copied exactly as he wrote it, quotation marks included: never shorten, rephrase, translate or correct it, however long it is.
 
 4. Times. Everything is relative to the capture time in the user message; use its calendar for weekdays and dates.
    - remindAt = the moment Jesse wants to be notified or wants to do the thing: "morgen om 9 uur bellen", "vanavond", "at 3pm", "vrijdag", "dit weekend", "herinner me zaterdag".
    - dueAt = a deadline, the latest moment something must be finished: "voor vrijdag", "uiterlijk 1 december", "deadline maandag", "by Friday", "due next week". Use a date only (YYYY-MM-DD) unless he gave a clock time.
    - An item may have one, both or neither. No time words means both are null. Never invent a time.
+   - Info never has a remindAt or dueAt: a date or day in it is part of the fact ("code hek vanaf maandag 2580").
    - Write remindAt as local wall-clock time in his time zone with the offset from the user message, like 2026-11-27T09:00:00+01:00.
    - A day without a clock time, used as a reminder ("morgen", "tomorrow", "vrijdag", "next Monday") = that day at the morning time.
    - Vague parts of the day use the clock times from the user message: morning (ochtend, 's ochtends, morgenochtend, vanochtend), afternoon (middag, 's middags, vanmiddag, morgenmiddag), evening (avond, 's avonds, vanavond, tonight, morgenavond). "dit weekend" / "this weekend" = the coming Saturday at the weekend time.
@@ -44,7 +47,8 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
    - section: exactly one of the section names in the user message.
    The item's title equals displayName. For other lists "grocery" is null.
 
-6. Topic. Every thought gets a topic: the person or subject it is about, one to three words ("Annika", "Padel"). When the user message lists known topics, reuse one if it fits, spelled exactly as listed. Otherwise make a short new one, or use null when there is no clear person or subject. For other lists, topic is null.
+6. Topic. Every thought gets a topic: the person or subject it is about, one to three words ("Annika", "Padel"). When the user message lists known topics, reuse one if it fits, spelled exactly as listed. Otherwise make a short new one, or use null when there is no clear person or subject.
+   Every info item gets a topic too: the place, thing or person it belongs to, one to three words ("Kantoor", "Thuis", "Auto"). When the user message lists known info groups, reuse one if it fits, spelled exactly as listed. Otherwise make a short new one, or null when nothing fits. For other lists, topic is null.
 
 7. Confidence. A number from 0 to 1 for how sure you are about the list and the split. A capture of just one thing is clear, not a guess: Jesse wants to buy, get or remember it. A supermarket product goes to groceries; any other thing ("verlengsnoer", "screwdriver", "fietslampje") is a personal to-do with its name as the title, confidence 0.8. Use less than 0.6 only when you cannot tell what is meant: random letters, or a word that names no thing or task ("blauw").
 
@@ -99,6 +103,12 @@ Capture day in these examples: Thursday 2026-11-26, 14:03, offset +01:00. Vague 
 "morgen Annika bellen over het weekend" →
 [{"title":"Annika bellen over het weekend","list":"personal","topic":null,"remindAt":"2026-11-27T07:45:00+01:00","dueAt":null,"grocery":null,"confidence":0.9}]
 
+"wifi wachtwoord bij oma: Lente#2024" with known info groups Kantoor →
+[{"title":"wifi wachtwoord bij oma: Lente#2024","list":"info","topic":"Oma","remindAt":null,"dueAt":null,"grocery":null,"confidence":0.9}]
+
+"Kantoor: pincode printer 0420" with known info groups Kantoor →
+[{"title":"pincode printer 0420","list":"info","topic":"Kantoor","remindAt":null,"dueAt":null,"grocery":null,"confidence":0.9}]
+
 "Dune 2 kijken" →
 [{"title":"Dune 2 kijken","list":"personal","remindAt":null,"dueAt":null,"grocery":null,"confidence":0.85}]
 
@@ -123,8 +133,8 @@ export const TOOL = {
           type: 'object',
           properties: {
             title: { type: 'string', description: "Clean, short title in Jesse's own language." },
-            list: { type: 'string', enum: ['work', 'personal', 'groceries', 'thoughts'] },
-            topic: nullable('string', 'Thoughts only: the person or subject, e.g. Annika or Padel; a known topic when one fits. Null for other lists.'),
+            list: { type: 'string', enum: ['work', 'personal', 'groceries', 'thoughts', 'info'] },
+            topic: nullable('string', 'Thoughts: the person or subject, e.g. Annika or Padel; info: the place or thing it belongs to, e.g. Kantoor. A known one when it fits. Null for other lists.'),
             remindAt: nullable('string', 'Local wall-clock time with offset, e.g. 2026-11-27T09:00:00+01:00, or null.'),
             dueAt: nullable('string', 'Deadline as YYYY-MM-DD (or local time with offset if a clock time was given), or null.'),
             grocery: {
@@ -234,6 +244,8 @@ export interface PromptInput {
   deviceRemindAt: string | null;
   /** Topics already in use for thoughts, most recent first, so the model reuses them. */
   topics?: readonly string[];
+  /** Groups already in use for Info, most recent first. */
+  infoTopics?: readonly string[];
   /** Jesse's recent fixes, when learning from them is on. */
   fixes?: readonly Fix[];
   /** Said out loud with the app's mic: misheard words are put right. */
@@ -258,6 +270,8 @@ export function buildUserMessage(input: PromptInput): string {
     `Grocery sections: ${settings.grocerySections.join(' | ')}`,
     `Fixed list: ${input.fixedList ?? 'none'}`,
     `Known topics: ${input.topics?.length ? input.topics.join(' | ') : 'none'}`,
+    // Only once Info has groups: until then the message stays exactly as before.
+    input.infoTopics?.length ? `Known info groups: ${input.infoTopics.join(' | ')}` : '',
     // About lists and topics, so next to the topics. Not between the time lines and the
     // capture: there it made the model misread "morgen om 9 uur" (eval, 2 Dec). Left out
     // entirely when there are none, so the message is then exactly as before.

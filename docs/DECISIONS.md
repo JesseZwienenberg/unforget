@@ -447,6 +447,15 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - The browser test against a local server checks that an Info capture reaches the server with its list and topic, the laptop sees it, Copy puts the value on the clipboard, and the stand-in model never receives it.
 - Frontend: 52.6 KB of the 80 KB budget (+0.9 KB).
 
+## After v1: the sorter learns Info (Jesse, 7 Dec)
+
+- The model may answer `info` with a group in `topic`. Its rule: a fact to look up later (a code, a Wi-Fi name or password, a number plate, a size, a customer or account number, a phone number or address to keep) is info; something to do with it is a to-do ("garage bellen 020 …", "parkeervergunning verlengen"); asking someone for a code is a thought or a to-do. "Name: …" stays a thought unless the rest is a task, a purchase or a fact to keep.
+- The known Info groups (most recently used first, at most 30) go with every capture as a separate line, "Known info groups: …", left out while there are none, so until then the message is exactly as before. Thought topics and Info groups are never mixed.
+- Info is kept character for character, enforced by code, because a code with one digit changed is worse than none: a capture that becomes one Info item is the capture as typed (a leading "Group:" moves into the topic, only when it is the topic the model chose); among several items, an Info title that is not literally in the capture (spacing and the first letter aside) is replaced by the whole capture text. Nothing can be "corrected"; at worst an item holds more than it should.
+- Info never gets a reminder or a deadline, also enforced by code, and the phone's own reminder ("over 10 min") is not forced onto it: a day in a code ("vanaf maandag") is part of the fact.
+- The prompt's two Info examples ("wifi wachtwoord bij oma: Lente#2024" with a new group, "Kantoor: pincode printer 0420" with a known one) are not in the eval set, so the eval checks that the rule generalises.
+- Eval: 13 cases (9 Info, in Dutch and English, with symbols, capitals, a number plate, a day inside the code, a mixed grocery-and-Info capture; 4 that must not be Info). Every case is sorted with the known Info group Kantoor. A new check, `titleExact`, compares with capitals and symbols.
+
 ## Later
 
 Nothing yet.

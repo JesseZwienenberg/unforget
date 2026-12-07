@@ -129,6 +129,8 @@ export interface SettleContext {
   text?: string;
   /** Topics already in use: a topic the model names is stored in the spelling it already has. */
   topics?: readonly string[];
+  /** The same for Info's groups. */
+  infoTopics?: readonly string[];
 }
 
 /** Applies the user's intent on top of the model's answer. */
@@ -154,11 +156,17 @@ export function settle(
         fixedList === 'groceries'
           ? (item.grocery ?? { canonicalName: item.title.toLowerCase(), displayName: item.title, quantity: null, section: fallbackSection })
           : null;
-      return withTopic({ ...item, list: fixedList, grocery, unsorted: false }, context.topics);
+      return withTopic({ ...item, list: fixedList, grocery, unsorted: false }, context);
     }
-    if (item.confidence < MIN_CONFIDENCE) return withTopic({ ...item, list: 'personal' as const, grocery: null, unsorted: true }, context.topics);
-    return withTopic({ ...item, unsorted: false }, context.topics);
+    if (item.confidence < MIN_CONFIDENCE) return withTopic({ ...item, list: 'personal' as const, grocery: null, unsorted: true }, context);
+    return withTopic({ ...item, unsorted: false }, context);
   });
+  // Info is a fact, never a reminder or a deadline: a day in it is part of the fact.
+  for (const item of settled) {
+    if (item.list !== 'info') continue;
+    item.remindAt = null;
+    item.dueAt = null;
+  }
   // A capture that is a single thought keeps Jesse's own words, whatever the model made of
   // them; a leading "Topic:" is dropped, the topic says it already, and so are the time
   // words the model turned into its reminder or deadline (checked by code: nothing else).
@@ -168,6 +176,20 @@ export function settle(
     const words = named && only.topic && named.topic.toLowerCase() === only.topic.toLowerCase() ? named.rest : context.text.trim();
     const timed = only.remindAt || only.dueAt ? withoutTimeWords(words, only.title) : null;
     only.title = capitalizeFirst(timed ?? words);
+  }
+  // Info must reach the item exactly as typed: a code with one digit changed is worse than none.
+  // One Info item is the capture itself (a leading "Group:" moves into its topic). Among several
+  // items, an Info title that is not literally in the capture is replaced by the capture text:
+  // nothing of a code can get lost or "corrected", at worst the item holds more than it should.
+  if (context.text?.trim()) {
+    const typed = context.text.trim();
+    for (const item of settled) {
+      if (item.list !== 'info') continue;
+      if (only) {
+        const named = splitTopic(typed);
+        item.title = capitalizeFirst(named && item.topic && named.topic.toLowerCase() === item.topic.toLowerCase() ? named.rest : typed);
+      } else if (!literallyIn(typed, item.title)) item.title = capitalizeFirst(typed);
+    }
   }
   // Words in quotation marks (a message to send) must reach the item exactly as typed.
   // If the model changed or dropped them, the capture text is used as it is: nothing is lost.
@@ -179,7 +201,7 @@ export function settle(
   // Not forced onto a thought: a time in a thought is usually part of what Jesse wants to say.
   if (deviceRemindAt) {
     const device = Date.parse(deviceRemindAt);
-    if (only && only.list !== 'thoughts') only.remindAt = deviceRemindAt;
+    if (only && only.list !== 'thoughts' && only.list !== 'info') only.remindAt = deviceRemindAt;
     else for (const item of settled) if (item.remindAt && Math.abs(Date.parse(item.remindAt) - device) <= SNAP_MS) item.remindAt = deviceRemindAt;
   }
   return settled;
@@ -187,11 +209,19 @@ export function settle(
 
 const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-/** Only thoughts carry a topic, in the spelling already in use when there is one. */
-function withTopic<T extends SortedItem>(item: T, topics: readonly string[] = []): T {
+/** Whether a title is literally part of the text (spacing aside; the first letter may have been capitalised). */
+function literallyIn(text: string, title: string): boolean {
+  const body = squash(text);
+  const t = squash(title);
+  return body.includes(t) || body.includes(t.charAt(0).toLowerCase() + t.slice(1));
+}
+
+/** Only thoughts and Info carry a topic, in the spelling already in use for that list when there is one. */
+function withTopic<T extends SortedItem>(item: T, context: SettleContext): T {
   const { topic, ...rest } = item;
-  if (item.list !== 'thoughts') return rest as T;
-  return { ...rest, topic: topic ? (matchTopic(topic, topics) ?? topic) : null } as T;
+  if (item.list !== 'thoughts' && item.list !== 'info') return rest as T;
+  const known = (item.list === 'info' ? context.infoTopics : context.topics) ?? [];
+  return { ...rest, topic: topic ? (matchTopic(topic, known) ?? topic) : null } as T;
 }
 
 const UPSERT_ITEM = `
@@ -283,7 +313,7 @@ async function apply(deps: SortDeps, capture: CaptureRow, provisional: ItemRow, 
           new Date(Date.parse(provisional.created_at) + k).toISOString(),
           isProvisional ? after(provisional.updated_at, now) : now.toISOString(),
           k++,
-          item.list === 'thoughts' ? (item.topic ?? null) : null,
+          item.list === 'thoughts' || item.list === 'info' ? (item.topic ?? null) : null,
           // A star set on the provisional item carries over to everything it became.
           provisional.starred,
         ),
@@ -336,6 +366,7 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   const { list: fixedList, rest } = splitPrefix(capture.text, settings.prefixes);
   const deviceRemindAt = parseCapture(capture.text, capturedAt, settings.prefixes).remindAt;
   const topics = await knownTopics(db);
+  const infoTopics = await knownTopics(db, 30, 'info');
   const fixes = settings.llm.learnFromFixes ? await recentFixes(db, settings.prefixes) : [];
   const spoken = capture.spoken === 1;
 
@@ -343,7 +374,7 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   // A spoken capture is filed with its misheard words put right, when code accepts the model's swaps.
   let text = rest;
   try {
-    const answer = await deps.sorter({ text: rest, capturedAt, settings, fixedList, deviceRemindAt, topics, fixes, spoken }, timeoutMs);
+    const answer = await deps.sorter({ text: rest, capturedAt, settings, fixedList, deviceRemindAt, topics, infoTopics, fixes, spoken }, timeoutMs);
     // Count the tokens before validating: a useless answer still cost money.
     await recordTokens(db, settings, now, answer.tokens);
     sorted = parseSortOutput(answer.output, settings);
@@ -357,20 +388,20 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
     return 'failed';
   }
 
-  await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text, topics }));
+  await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text, topics, infoTopics }));
   return 'sorted';
 }
 
-/** Topics on thoughts, most recently used first, in their latest spelling. */
-export async function knownTopics(db: D1Database, limit = 30): Promise<string[]> {
+/** Topics on thoughts (or Info's groups), most recently used first, in their latest spelling. */
+export async function knownTopics(db: D1Database, limit = 30, list: 'thoughts' | 'info' = 'thoughts'): Promise<string[]> {
   // SQLite returns the other columns of the row that holds MAX(): the latest spelling.
   const { results } = await db
     .prepare(
       `SELECT topic, MAX(updated_at) AS used FROM items
-       WHERE list = 'thoughts' AND topic IS NOT NULL AND deleted_at IS NULL
+       WHERE list = ?2 AND topic IS NOT NULL AND deleted_at IS NULL
        GROUP BY lower(topic) ORDER BY used DESC LIMIT ?1`,
     )
-    .bind(limit)
+    .bind(limit, list)
     .all<{ topic: string }>();
   return results.map((r) => r.topic);
 }
