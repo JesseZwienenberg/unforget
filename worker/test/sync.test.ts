@@ -53,6 +53,16 @@ describe('sync', () => {
     expect('topic' in cleared).toBe(false); // items without a topic keep the shape older apps know
   });
 
+  it('accepts the Info list, with a topic, and returns it as sent', async () => {
+    const a = make('p Parkeercode kantoor 4821#');
+    const info: Item = { ...a.item, list: 'info', topic: 'Kantoor', provisional: false };
+    await push({ captures: [a.capture], items: [info] });
+    expect((await push({})).items).toEqual([info]);
+    // Moved back to Personal by an app version that shows no Info tab: plain last write wins.
+    await push({ items: [{ ...info, list: 'personal', updatedAt: at(5) }] });
+    expect((await push({})).items[0]?.list).toBe('personal');
+  });
+
   it('stores a star; an item sent without one (an older app) keeps it; false clears it', async () => {
     const a = make('p tandarts bellen');
     const starred: Item = { ...a.item, starred: true };

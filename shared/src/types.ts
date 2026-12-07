@@ -1,13 +1,16 @@
 // Data shapes shared by the app and the Worker. All times are UTC ISO strings
 // in the exact format Date.prototype.toISOString() produces, so they sort as text.
 
-export type ListId = 'work' | 'personal' | 'groceries' | 'thoughts';
+export type ListId = 'work' | 'personal' | 'groceries' | 'thoughts' | 'info';
 /** Every list an item can be on. The server accepts all of them. */
-export const ALL_LISTS: readonly ListId[] = ['work', 'personal', 'groceries', 'thoughts'];
-/** The lists the app offers as tabs, in the edit sheet and as prefixes: all of them, now that Thoughts has its tab. */
-export type VisibleList = ListId;
+export const ALL_LISTS: readonly ListId[] = ['work', 'personal', 'groceries', 'thoughts', 'info'];
+/**
+ * The lists the app offers as tabs, in the edit sheet and as prefixes. Info (codes, Wi-Fi
+ * passwords, numbers to look up later) is accepted by the server one step before the app shows it.
+ */
+export type VisibleList = Exclude<ListId, 'info'>;
 export const LISTS: readonly VisibleList[] = ['work', 'personal', 'groceries', 'thoughts'];
-export const LIST_NAMES: Record<ListId, string> = { work: 'Work', personal: 'Personal', groceries: 'Groceries', thoughts: 'Thoughts' };
+export const LIST_NAMES: Record<ListId, string> = { work: 'Work', personal: 'Personal', groceries: 'Groceries', thoughts: 'Thoughts', info: 'Info' };
 /** Longest topic name a thought can have ("Annika", "Padel"). */
 export const MAX_TOPIC_LENGTH = 60;
 
@@ -55,7 +58,7 @@ export interface Item {
   /** The sorter was not confident; it was filed under Personal. */
   unsorted: boolean;
   /**
-   * Thoughts only: who or what the thought is about ("Annika", "Padel"); null = no topic.
+   * Thoughts and Info: who or what it is about ("Annika", "Padel", "Office"); null = no topic.
    * Absent on items written by app versions from before Thoughts: the server then keeps
    * whatever topic it already has.
    */

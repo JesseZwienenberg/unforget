@@ -54,6 +54,18 @@ describe('fading rules', () => {
     expect(fadesAt({ ...plain, starred: false, touchedAt: day(20).toISOString() }, S)).toEqual(day(34));
   });
 
+  it('Info never fades, however old, also with a time long gone', () => {
+    const code = item('p Parkeercode kantoor 4821', 1, { list: 'info', topic: 'Kantoor' });
+    const timed = item('p Wifi code', 1, { list: 'info', remindAt: day(2).toISOString() });
+    for (const i of [code, timed]) {
+      expect(fadesAt(i, S)).toBeNull();
+      expect(shouldFade(i, new Date(Date.UTC(2030, 0, 1)), S)).toBe(false);
+    }
+    expect(fadingSoon([code, timed], day(14), S)).toEqual([]);
+    // Moved to Personal, it follows Personal's rule again.
+    expect(fadesAt({ ...code, list: 'personal' }, S)).toEqual(day(15));
+  });
+
   it('overdue items fade 7 days after their time, not after they were made', () => {
     const reminder = item('p bellen', 1, { remindAt: day(10).toISOString() });
     expect(fades(reminder, 16)).toBe(false); // already 15 days old, but only 6 days overdue
