@@ -31,7 +31,6 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
    - remindAt = the moment Jesse wants to be notified or wants to do the thing: "morgen om 9 uur bellen", "vanavond", "at 3pm", "vrijdag", "dit weekend", "herinner me zaterdag".
    - dueAt = a deadline, the latest moment something must be finished: "voor vrijdag", "uiterlijk 1 december", "deadline maandag", "by Friday", "due next week". Use a date only (YYYY-MM-DD) unless he gave a clock time.
    - An item may have one, both or neither. No time words means both are null. Never invent a time.
-   - Info never has a remindAt or dueAt: a date or day in it is part of the fact ("code hek vanaf maandag 2580").
    - Write remindAt as local wall-clock time in his time zone with the offset from the user message, like 2026-11-27T09:00:00+01:00.
    - A day without a clock time, used as a reminder ("morgen", "tomorrow", "vrijdag", "next Monday") = that day at the morning time.
    - Vague parts of the day use the clock times from the user message: morning (ochtend, 's ochtends, morgenochtend, vanochtend), afternoon (middag, 's middags, vanmiddag, morgenmiddag), evening (avond, 's avonds, vanavond, tonight, morgenavond). "dit weekend" / "this weekend" = the coming Saturday at the weekend time.
