@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from 
 import { resolveSnooze } from '$shared/snooze';
 import { formatWhen } from '$shared/time';
 import { knownTopics, topicKey } from '$shared/topics';
-import { LIST_NAMES, type CaptureSource, type Item, type VisibleList } from '$shared/types';
+import { LIST_NAMES, LISTS, type CaptureSource, type Item, type VisibleList } from '$shared/types';
 import { BackStack } from './back';
 import { downloadJson } from './export';
 import { cleanUrl, parseOpenItem, parseSetupLink, parseShare } from './launch';
@@ -18,6 +18,8 @@ import { OfflineError, runSync, UnauthorizedError } from './sync';
 import { groceryAfterEdit, opensInFull } from './views';
 
 export type Tab = 'home' | VisibleList;
+/** Home first, then the lists: the order of swiping, and of the tabs above the box (Home is the house at the top left). */
+export const TAB_ORDER: readonly Tab[] = ['home', ...LISTS];
 export type SyncState = 'unconfigured' | 'idle' | 'syncing' | 'offline' | 'unauthorized' | 'error';
 
 export interface Toast {
@@ -47,6 +49,8 @@ class App {
   items = $state.raw<Item[]>([]);
   settings = $state.raw<Settings>(DEFAULT_SETTINGS);
   tab = $state<Tab>('home');
+  /** Which side a newly opened tab slides in from: 1 = the right, -1 = the left. */
+  slide = $state(0);
   now = $state(new Date());
 
   syncState = $state<SyncState>('unconfigured');
@@ -220,10 +224,7 @@ class App {
       if (data?.type === 'sync') this.requestSync();
       if (data?.type === 'open-item') {
         this.wantedItemId = data.itemId ?? null;
-        if (!data.itemId) {
-          this.closeSearch();
-          this.tab = 'home';
-        }
+        if (!data.itemId) this.showTab('home');
         this.openWanted();
         this.requestSync();
       }
@@ -543,9 +544,27 @@ class App {
     }
   }
 
-  /** Layers that are open on top of the tab; each has a history entry, so back closes it. */
+  /**
+   * Opens a tab (a tap, a swipe, the house, the back gesture). It also closes search: the tab
+   * is what you asked to see. follow = false: the caller updates history itself.
+   */
+  showTab(tab: Tab, follow = true): void {
+    const from = TAB_ORDER.indexOf(this.tab);
+    const to = TAB_ORDER.indexOf(tab);
+    this.closeSearch(false);
+    if (from !== to) {
+      this.slide = to > from ? 1 : -1;
+      this.tab = tab;
+    }
+    if (follow) this.followBack();
+  }
+
+  /**
+   * What is open on top of Home, each with a history entry so the back gesture closes it:
+   * a tab other than Home (all list tabs share one entry), then search.
+   */
   private get layers(): number {
-    return this.searching ? 1 : 0;
+    return (this.tab !== 'home' ? 1 : 0) + (this.searching ? 1 : 0);
   }
 
   /** Keeps one history entry per open layer. Call after a tap changed what is open. */
@@ -558,6 +577,7 @@ class App {
     const keep = this.back.popped();
     if (keep === null) return this.followBack(); // our own step back: just check history still matches
     if (this.searching && this.layers > keep) this.closeSearch(false);
+    if (this.tab !== 'home' && this.layers > keep) this.showTab('home', false);
   }
 
   // ---- toast -------------------------------------------------------------

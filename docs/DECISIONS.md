@@ -416,6 +416,16 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - A tap on a row's text no longer opens the keyboard (the empty-space tap ignores list rows): needed for the ticked-off results, whose text is not a button.
 - Frontend: 51.6 KB of the 80 KB budget (+1.4 KB).
 
+## After v1: Home to the top left, back goes Home (Jesse, 7 Dec)
+
+- Home left the tab bar for a house button at the top left, so the bar can take Info later without a sixth tab (Jesse's idea). The app opens on Home, so the house is rarely needed; the hard-to-reach corner is acceptable. The title stays next to it ("Home", "Work", …).
+- The count of overdue and due-today items moved with it, as a round badge on the house. The house glows in the tab colour while Home is open. Its accessible name includes the count ("Home, 2 overdue or due today").
+- Swiping keeps Home first (Home · Work · Personal · Groceries · Thoughts), so a swipe right from Work still reaches it.
+- The back gesture (Jesse said yes): with a sheet or the keyboard open, those close first as before; then search closes; then a list tab goes to Home; on Home, back leaves the app as before. All list tabs share one history entry (moving between them replaces nothing and adds nothing), so back from any list tab is one step to Home, however many tabs were visited.
+- Every tab change (tab, house, swipe, the back gesture, the digest tap) goes through one function (`app.showTab`), which also closes search and keeps the history entries in step. The slide direction moved from the screen into the app's state for that.
+- The browser tests find Home by the house (`/^Home/`), not in the tab bar.
+- Frontend: about 51.7 KB of the 80 KB budget.
+
 ## Later
 
 Nothing yet.
