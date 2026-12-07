@@ -93,7 +93,7 @@ describe('settling a capture with brackets', () => {
   });
 
   it('the prompt keeps brackets inside one item and splits only when it is really obvious', () => {
-    expect(SYSTEM_PROMPT).toContain('Almost every capture is one item');
-    expect(SYSTEM_PROMPT).toContain('text in brackets, after a colon or after a dash is a detail');
+    expect(SYSTEM_PROMPT).toContain('only when the capture obviously holds several things');
+    expect(SYSTEM_PROMPT).toContain('details or steps in brackets or after a colon or dash');
   });
 });
