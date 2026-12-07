@@ -138,6 +138,10 @@ The app stores the token on the device and removes it from the address bar.
   pauses and saves once you have been quiet for 4 seconds (or tap the square), with the
   usual Undo. Chrome sends the audio to Google, so this needs a connection; one language per
   recording.
+- Search: tap the magnifier in the top right, or start the box with `?` ("?parkeer"). The box
+  becomes the search field and finds open items, ticked-off ones and the archive, by any word
+  (capitals and accents don't matter, "park" also finds "Parkeercode"). It runs on the phone,
+  also offline. Enter closes the keyboard; nothing is saved. ✕, the back gesture or a tab closes it.
 - The dot in the top right shows sync status; tap it for Sync now, notifications and Export.
 - The keyboard does not open by itself, so you can read Home first: tap the box, or any empty
   space, to type. After a capture the keyboard stays up for the next one, also when you switch
@@ -181,7 +185,7 @@ month, all time). It is calculated from the tokens each capture used, at the pri
 ## Performance
 
 Budget: typing within about a second of tapping the icon, and under 80 KB of JavaScript
-(gzipped). The app uses about 50 KB: before the box appears it loads about 40 KB; the
+(gzipped). The app uses about 52 KB: before the box appears it loads about 40 KB; the
 database code and the sheets (about 12 KB) load right after. The database code is the app's
 own (plain IndexedDB, about 2 KB) rather than a library. CI measures start-up on every push
 with the CPU slowed four times: about 220 ms. On the phone, the More sheet shows "Ready to
@@ -197,7 +201,7 @@ type in … ms" for the current launch.
 | "Sync problem" | Tap the dot: the message under **Sync** says what the server answered. |
 | A reminder did not arrive | Tap the dot → **Send a test notification**, then follow [docs/PHONE.md](docs/PHONE.md). |
 | An item is under the wrong list | Tap it and fix it; a manual fix is never overwritten. Tell Claude the text so it joins the eval set. |
-| An item vanished | It faded or was ticked off. Tap the dot → **Open archive** → tap it to restore. |
+| An item vanished | It faded or was ticked off. Search for a word of it (the magnifier), or tap the dot → **Open archive**, and restore it. |
 | The Deploy run is red | Open it in the Actions tab and give Claude the red line. |
 | A new version does not show | Close the app and open it again (twice after a deploy). |
 | "Microphone blocked" | In Chrome: ⋮ → Settings → Site settings → Microphone → allow jessezwienenberg.github.io. |

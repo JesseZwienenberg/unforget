@@ -63,6 +63,14 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 - Misheard words in spoken captures put right by the sorter, in the same call (Jesse's idea, 4 Dec). The app marks mic captures as spoken; typed captures are untouched. Waiting for Jesse's phone test.
 - No purple lines beside a row after editing it (Jesse's report, 5 Dec): closing a sheet after typing left Chrome's focus ring on the row. Waiting for Jesse's phone test.
 
+Search and Info (Jesse's idea, 7 Dec: the code for the car park at the new office fitted no list). Jesse chose search plus an Info tab, with Home moving to a house button at the top left so the tab bar keeps five tabs, and the back gesture going to Home. He said "go" on 7 Dec. Five PRs:
+1. **Search** (PR #30): a magnifier at the top right, or "?" at the start of the box. The box becomes the search field; results come from every list, ticked-off items and the archive, on the device. Back, ✕, Escape or a tab closes it. Waiting for Jesse's phone test.
+2. **Home to the top left**: a house button with the count badge; the tab bar loses Home; the back gesture on a list tab goes to Home.
+3. **Server groundwork for Info**: the Worker accepts the `info` list; Info never fades. Nothing visible.
+4. **Info tab**: grouped by topic, the `i ` prefix files on the phone, tap to see it large with Copy, no circle to tick off.
+5. **The sorter learns Info**: codes, Wi-Fi passwords, number plates; the exact text is kept (checked by code); eval cases.
+Left out: a new code replacing the old one automatically; a long-press icon shortcut.
+
 Stars (Jesse said "go" on 30 Nov), two PRs:
 1. **Server**: a `starred` flag per item (D1 column), synced; an older app that leaves it out keeps the star; a star set before sorting carries over. Done in PR #11.
 2. **App** (done in step 2): a star at the right of every row (tap to star or unstar); starred rows get a soft yellow background; starred items go to the top of Work, Personal and Groceries; on Thoughts a starred thought goes first in its topic and that topic moves to the top; Home gets a "Starred" section below Overdue and Due today (groceries included) until ticked off; starred items never fade; starring or unstarring restarts the fading clock. Left out: a star in the edit sheet, stars in the digest, a custom order within Starred.
@@ -81,7 +89,7 @@ Left out for now: the "seeing Annika" link (a reminder that mentions a topic als
 
 ## Exact next step
 
-1. Jesse tests Home, the archive, Thoughts, the short titles (thoughts and to-dos), Copy message, stars, the Glow look, speaking a capture and the new database code on his phone. Fix what he reports. Next candidates (2 Dec, Claude's shortlist; ask first): the "seeing Annika" link (agreed in principle), then recurring reminders. The shortlist also had: Undo after a grocery merge, a new version on the first open, renaming topics, icon shortcuts, screen on while shopping, search, quiet hours for Work, grocery staples, learning from fixes, WhatsApp import, nightly backup.
+1. Continue the Search and Info plan above with the next unfinished PR. Jesse tests Home, the archive, Thoughts, the short titles (thoughts and to-dos), Copy message, stars, the Glow look, speaking a capture and the new database code on his phone. Fix what he reports. Next candidates (2 Dec, Claude's shortlist; ask first): the "seeing Annika" link (agreed in principle), then recurring reminders. The shortlist also had: Undo after a grocery merge, a new version on the first open, renaming topics, icon shortcuts, screen on while shopping, search, quiet hours for Work, grocery staples, learning from fixes, WhatsApp import, nightly backup.
 2. Still open from M5: Jesse's report on a normal day of use (anything slow or awkward, the "Ready to type in … ms" number, and the M2 and M4 phone checks: a reminder with the phone locked, the overnight reminder, the digest, clean-up). Fix what he reports.
 3. v1 is then done. The spec's success test: two weeks later Jesse no longer texts himself on WhatsApp. v2 ideas are in SPEC.md section 8; do not start them without him asking.
 

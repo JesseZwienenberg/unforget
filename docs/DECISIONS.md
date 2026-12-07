@@ -402,6 +402,20 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - Cause: a closed sheet (native `<dialog>`) puts focus back on the button that opened it, such as a row. After typing in the sheet, Chrome counts that as keyboard use and draws its focus ring there; the panel cuts off the top and bottom, so two purple lines stayed beside the row's text.
 - Fix in `Sheet.svelte`: on close, a button that got focus back loses it again, unless it had a focus ring when the sheet opened (someone using Tab on a laptop keeps their place). The capture box is never touched, so the keyboard behaves as before. Tested in `e2e-keyboard.mjs` with real key presses (Playwright's `fill` does not count as typing and hid the bug).
 
+## After v1: search (Jesse, 7 Dec)
+
+- Jesse wanted somewhere to keep a parking code, and to find things again. Agreed plan: search first, then Home to the top left, then an Info tab (see PROGRESS.md). Search was on the v2 roadmap ("archive search").
+- Search uses the capture box, not a field of its own: the magnifier at the top right (next to the sync dot) or "?" at the start of the box turns the box into the search field (a magnifier inside it, a ✕ instead of the mic or send arrow, placeholder "Search everything"). One box stays the one place to type, and the "?" route needs no reach to the top of the phone.
+- The magnifier empties the box for the search; half-typed text in it comes back when search closes. With "?" the rest of the text is the query and the "?" itself disappears.
+- Enter in search only closes the keyboard, so the results can be read; nothing is ever saved from search. A capture that starts with "?" can no longer be typed (a prefix set to "?" would also lose to search); rare enough.
+- It runs on the device over what it holds: open and ticked-off items in memory, and every faded item read from the database when search opens. So it works offline and nothing is sent anywhere. No server change, no index: each item's text is folded (lower case, no accents) once and kept while the item is unchanged; a search through 10,000 items then takes about 2.5 ms on a laptop, and Jesse has far fewer.
+- Matching: every word of the query must occur somewhere in the text, short titles, topic or grocery name; case and accents are ignored ("cafe" finds "Café"), and a word may be part of a longer word ("park" finds "Parkeercode"). No translation or synonyms: "parking" does not find "parkeercode".
+- Results: open items as normal rows (tick, star, tap to open), starred first, then newest first; below them "Ticked off and archived" with the full text, the list, "done"/"faded" and when, and a Restore button. A grocery bought many times is listed once (the latest), and not at all while it is on the list. At most 50 per section.
+- The back gesture closes search. Each open layer (now only search) gets one history entry (`app/src/lib/back.ts`): opening it adds one, closing it by tap steps back over it, and a back gesture lands on the entry below, which tells the app what to close. Entries are only added in a tap's handler: Chrome skips history entries a page adds without ever being tapped. Sheets (native dialogs) and the keyboard still close first, as before.
+- A tab tap while searching closes search and opens that tab in one step (one history change, not a step back and a step forward). Swiping between tabs is off while searching. Escape closes it on the laptop.
+- A tap on a row's text no longer opens the keyboard (the empty-space tap ignores list rows): needed for the ticked-off results, whose text is not a button.
+- Frontend: 51.6 KB of the 80 KB budget (+1.4 KB).
+
 ## Later
 
 Nothing yet.
