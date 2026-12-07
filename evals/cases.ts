@@ -144,6 +144,30 @@ export const CASES: EvalCase[] = [
   },
   { text: 'nieuwe serie kijken: Severance', expect: [{ list: 'personal', title: 'severance', remindAt: null, dueAt: null }] },
   { text: 'bellen en afspraak maken met de fysio', expect: [{ list: 'personal', title: 'fysio', remindAt: null, dueAt: null }] },
+  // Split only when it is really obvious (Jesse, 7 Dec: this real capture became two items).
+  // Details in brackets, after a colon or a dash, and steps toward one goal stay one item.
+  { text: 'W koppelmaatjes uitzoeken (Mevrouw Jansen bellen)', expect: [{ list: 'work', title: 'koppelmaatjes', titleExact: 'Jansen' }] },
+  { text: 'tandarts bellen (vragen naar de rekening), maandag 9:00', expect: [{ list: 'personal', title: 'rekening', remindAt: '2026-11-30 09:00' }] },
+  { text: 'call the bank about my card (ask for Pieter)', expect: [{ list: 'personal', title: 'pieter' }] },
+  { text: 'verjaardagsfeest Demi regelen: taart bestellen, slingers kopen', expect: [{ list: 'personal', title: 'slingers' }] },
+  { text: 'nieuwe laptop uitzoeken - reviews lezen en prijzen vergelijken', expect: [{ list: 'personal', title: 'prijzen' }] },
+  { text: 'offerte van de nieuwe klant doorlezen en daarna terugmailen', expect: [{ list: 'work', title: 'terugmailen' }] },
+  // Obvious splits still split: unrelated chores, each with its own time.
+  {
+    text: 'tandarts bellen, fietsband plakken en Dune 2 kijken',
+    expect: [
+      { list: 'personal', title: 'tandarts' },
+      { list: 'personal', title: 'fiets' },
+      { list: 'personal', title: 'dune' },
+    ],
+  },
+  {
+    text: 'w morgen 9:00 Jeroen bellen en maandag declaraties indienen',
+    expect: [
+      { list: 'work', title: 'jeroen', remindAt: '2026-11-27 09:00' },
+      { list: 'work', title: 'declaraties', onDate: '2026-11-30' },
+    ],
+  },
   { text: 'fgdh', expect: [{ list: 'personal', unsorted: true }] },
   // A single thing that is not from the supermarket: a Personal to-do, not "unsorted" (Jesse, 2 Dec).
   { text: 'schroevendraaier', expect: [{ list: 'personal', title: 'schroevendraaier', unsorted: false, remindAt: null, dueAt: null }] },

@@ -471,6 +471,14 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - Eval: 13 cases (9 Info, in Dutch and English, with symbols, capitals, a number plate, a day inside the code, a mixed grocery-and-Info capture; 4 that must not be Info). Every case is sorted with the known Info group Kantoor. A new check, `titleExact`, compares with capitals and symbols.
 - The prompt's Info rules are kept light, because strong wording leaked into thoughts: with "exactly what Jesse wrote, character for character, never corrected, shortened …" for Info, and a line "a day in Info is part of the fact", the thought "Annika vanavond vertellen over het nieuwe project" kept "vanavond" in its text (3 of 3 runs; on `main` it passed). Moving the rule after the thought rule did not help. The Info title rule now reads "the fact as he wrote it, digits and symbols unchanged", and times on Info are left to code. Then 93 of 93 in 2 of 2 runs (titles 17 and 18 of 18). On `main` the same day: 79 of 80 (the known flaky "morgen om 9 uur garage bellen").
 
+## After v1: split only when it is really obvious (Jesse, 7 Dec)
+
+- "W koppelmaatjes uitzoeken (Mevrouw Jansen bellen)" became two Work items. Jesse wants a capture split only when it is really obvious that it holds more than one task. The split rule now starts from "almost every capture is one item" and names the only three obvious cases: a supermarket list, parts that belong on different lists, and tasks that have nothing to do with each other (often each with its own time).
+- Text in brackets, after a colon or after a dash is a detail, step or note of the same task, never an item of its own (a supermarket list after "boodschappen:" still splits). Steps toward one goal stay one item, also with "en", "and" or "daarna". The title keeps what was in brackets, so nothing he wrote is lost.
+- Prompt only, no code guard: whether two parts belong together can't be told from the text by rules, and a wrong merge in code would be worse than a rare extra item.
+- The prompt's examples for this ("offerte schilder aanvragen (eerst kozijnen opmeten)", "verhuizing regelen: busje huren, dozen halen", "formulier invullen en daarna opsturen") are not in the eval set; Jesse's real capture is, so the eval checks that the rule generalises.
+- Eval: 8 new cases. 6 must stay one item (brackets in Dutch and English, brackets plus a time, a colon, a dash, "en daarna"); 2 must still split (three unrelated chores in one comma list; two Work tasks with their own days). The existing split cases (slides and standup, milk and a thought, milk and a door code, groceries lists) stay as they were.
+
 ## Later
 
 Nothing yet.
