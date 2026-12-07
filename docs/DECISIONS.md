@@ -416,6 +416,18 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - A tap on a row's text no longer opens the keyboard (the empty-space tap ignores list rows): needed for the ticked-off results, whose text is not a button.
 - Frontend: 51.6 KB of the 80 KB budget (+1.4 KB).
 
+## After v1: swiping follows the finger (Jesse, 7 Dec)
+
+- Jesse wanted to see the next tab coming in while swiping. The page now moves with the finger, with the neighbouring tab beside it, like Android's own tabs. This replaces the M5 rule (a quick flick of at least 56 px within 0.7 s, decided only when the finger lifts).
+- Built with pointer events and `touch-action: pan-y`, not native horizontal scroll-snap: with scroll-snap all five tabs would have to be drawn all the time (more work at start-up and on every change, and every list twice in the page, which the browser tests can't tell apart). Now only the open tab is drawn; its neighbours are added when a swipe starts and removed when it ends.
+- Who owns a gesture is decided once, when the finger has moved 10 px: mostly sideways is a swipe, otherwise a scroll. That is Chrome's own rule for `pan-y`, so the two agree; when Chrome does take a gesture for scrolling it sends pointercancel, and the page glides back. The 10 px are not added to the page's movement, so it doesn't jump when the swipe is picked up.
+- On release it goes over to the next tab when that fills at least 40% of the screen, or after a flick (at least 0.3 px/ms over the last 100 ms, and at least 24 px). A flick back undoes a long drag. Past the first and last tab the page gives a little (a fifth of the finger's distance) and springs back.
+- The tab switches the moment the finger lifts (title, glow, tab highlight), and the page glides the rest of the way in 140–300 ms, ease-out. A second swipe during the glide finishes the first at once. With "reduce motion" the page jumps instead of gliding (the drag itself still follows the finger).
+- Each tab is its own scrolling page now (`.view`), instead of `main` scrolling. So a swipe shows the neighbour from its top, and a tab opens at its top. The banners (notifications off, storage refused) stay above the tabs and no longer scroll away.
+- Tab taps keep their short slide-in; a swipe has none (it would play after the glide). The mouse never swipes, as before.
+- The browser test drives real touches through Chrome (CDP `Input.dispatchTouchEvent`), with timestamps set by the test so flick speeds are exact on any machine. It checks the next tab is in view mid-swipe, a third of the way glides back, a slow drag past 40% goes over, a flick, scrolling, both ends and a tab tap.
+- Frontend: 52.5 KB of the 80 KB budget (+0.9 KB).
+
 ## Later
 
 Nothing yet.
