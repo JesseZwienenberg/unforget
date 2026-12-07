@@ -60,32 +60,85 @@ try {
   await page.goto(`${url}?source=share#other`);
   await page.getByLabel('Capture', { exact: true }).waitFor({ timeout: 15000 });
 
-  // Swiping sideways moves between tabs; scrolling up and down does not.
-  const swipe = (dx, dy) =>
-    page.evaluate(
-      ([dx, dy]) => {
-        const main = document.querySelector('main');
-        const touch = (x, y) => new Touch({ identifier: 1, target: main, clientX: x, clientY: y });
-        main.dispatchEvent(new TouchEvent('touchstart', { touches: [touch(250, 300)], changedTouches: [touch(250, 300)], bubbles: true }));
-        main.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [touch(250 + dx, 300 + dy)], bubbles: true }));
-      },
-      [dx, dy],
-    );
+  // Swiping sideways moves between tabs, with the page following the finger; scrolling up
+  // and down does not. Real touches through Chrome's own input path (touch-action included).
+  // Each touch carries its own timestamp (Chrome passes it on as event.timeStamp), so the
+  // finger's speed is exact however slow the test machine is.
+  let clock = 0;
+  const touchAt = (type, x, y) =>
+    cdp.send('Input.dispatchTouchEvent', { type, timestamp: clock / 1000, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  /** Puts a finger down and moves it `dx`, `dy` in `steps` moves 16 ms apart; returns the release. */
+  const drag = async (dx, dy, steps = 8) => {
+    const [x, y] = [dx < 0 ? 330 : 80, 420];
+    clock = Date.now();
+    await touchAt('touchStart', x, y);
+    for (let i = 1; i <= steps; i++) {
+      clock += 16;
+      await page.waitForTimeout(16);
+      await touchAt('touchMove', x + (dx * i) / steps, y + (dy * i) / steps);
+    }
+    return async (hold = 0) => {
+      clock += hold + 1; // `hold`: the finger stands still before letting go, so it is no flick
+      await page.waitForTimeout(hold);
+      await touchAt('touchEnd');
+    };
+  };
+  const swipe = async (dx, dy, { steps = 8, hold = 0 } = {}) => {
+    const release = await drag(dx, dy, steps);
+    await release(hold);
+    await page.waitForTimeout(450); // the page settles
+  };
   const title = () => page.locator('header h1').innerText();
   const expectTab = async (name, after) => {
     if ((await title()) !== name) throw new Error(`after ${after}: expected tab ${name}, got ${await title()}`);
+    const panels = await page.locator('main .view').evaluateAll((els) => els.map((el) => [el.dataset.panel, Math.round(el.getBoundingClientRect().left)]));
+    const left = await page.locator('main').evaluate((el) => Math.round(el.getBoundingClientRect().left));
+    if (panels.length !== 1 || panels[0][1] !== left) throw new Error(`after ${after}: the page did not settle (${JSON.stringify(panels)})`);
   };
   await expectTab('Home', 'opening');
-  await swipe(-150, 10);
-  await expectTab('Work', 'a swipe left');
-  await swipe(-150, -10);
-  await expectTab('Personal', 'a second swipe left');
-  await swipe(-30, 200);
+
+  // Halfway through a swipe the next tab is already in view beside the current one.
+  const release = await drag(-140, 6, 10);
+  await page.waitForTimeout(50);
+  const midway = await page.evaluate(() =>
+    Object.fromEntries([...document.querySelectorAll('main .view')].map((el) => [el.dataset.panel, Math.round(el.getBoundingClientRect().left)])),
+  );
+  if (!(midway.home < -100 && midway.work > 200 && midway.work < 330)) throw new Error(`mid-swipe the tabs were at ${JSON.stringify(midway)}`);
+  if ((await title()) !== 'Home') throw new Error('the tab changed before the finger was lifted');
+  // Let go a third of the way, after stopping: back to Home.
+  await release(150);
+  await page.waitForTimeout(450);
+  await expectTab('Home', 'letting go a third of the way');
+
+  await swipe(-230, 8, { steps: 30, hold: 200 });
+  await expectTab('Work', 'a slow drag past 40%');
+  await swipe(-90, -6, { steps: 4 });
+  await expectTab('Personal', 'a short flick left');
+  await swipe(-30, 220);
   await expectTab('Personal', 'scrolling down');
+  // A swipe keeps history like a tab tap: one entry for all list tabs, so back goes Home.
+  if ((await page.evaluate(() => history.state?.unforgetDepth)) !== 1) throw new Error('swiping to a list tab did not add one history entry');
+  await page.evaluate(() => history.back());
+  await page.waitForTimeout(250);
+  await expectTab('Home', 'the back gesture after swiping');
+  await swipe(-90, 0, { steps: 4 });
+  await expectTab('Work', 'a flick from Home');
   await swipe(150, 0);
-  await swipe(150, 0);
-  await swipe(150, 0);
-  await expectTab('Home', 'swiping right past the first tab');
+  await expectTab('Home', 'a flick right');
+  if (await page.evaluate(() => history.state?.unforgetDepth)) throw new Error('swiping back to Home left a history entry');
+  // Slow pulls past both ends (no flick right before a tap: Chrome drops a tap that comes within
+  // about a second of a flick, also on a bare page).
+  await swipe(200, 0, { steps: 12, hold: 200 });
+  await expectTab('Home', 'pulling right past the first tab');
+  // A tab tap still slides straight to the tab.
+  await page.getByRole('navigation').getByRole('button', { name: 'Info' }).tap();
+  await page.waitForTimeout(250);
+  await expectTab('Info', 'a tab tap');
+  await swipe(-200, 0, { steps: 12, hold: 200 });
+  await expectTab('Info', 'pulling left past the last tab');
+  await page.getByRole('button', { name: /^Home/ }).tap(); // the house at the top left
+  await page.waitForTimeout(250);
+  await expectTab('Home', 'the house');
 
   // Every button and field has a name a screen reader can say, on the main screen and in each sheet.
   const unnamed = () =>
