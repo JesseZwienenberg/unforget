@@ -478,6 +478,7 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - Prompt only, no code guard: whether two parts belong together can't be told from the text by rules, and a wrong merge in code would be worse than a rare extra item.
 - The prompt's examples for this ("offerte schilder aanvragen (eerst kozijnen opmeten)", "verhuizing regelen: busje huren, dozen halen", "formulier invullen en daarna opsturen") are not in the eval set; Jesse's real capture is, so the eval checks that the rule generalises.
 - Eval: 8 new cases. 6 must stay one item (brackets in Dutch and English, brackets plus a time, a colon, a dash, "en daarna"); 2 must still split (three unrelated chores in one comma list; two Work tasks with their own days). The existing split cases (slides and standup, milk and a thought, milk and a door code, groceries lists) stay as they were.
+- With only the split change, the old case "look at 3 options for a new laptop" got a 15:00 reminder in 2 of 2 runs (it passed before; all new cases passed). The time rule now says a number that counts things is not a time, with examples that are not in the eval set ("bekijk 3 offertes", "compare 4 laptops").
 
 ## Later
 

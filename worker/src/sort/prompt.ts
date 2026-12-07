@@ -39,7 +39,7 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
    - A day without a clock time, used as a reminder ("morgen", "tomorrow", "vrijdag", "next Monday") = that day at the morning time.
    - Vague parts of the day use the clock times from the user message: morning (ochtend, 's ochtends, morgenochtend, vanochtend), afternoon (middag, 's middags, vanmiddag, morgenmiddag), evening (avond, 's avonds, vanavond, tonight, morgenavond). "dit weekend" / "this weekend" = the coming Saturday at the weekend time.
    - A weekday name means the next such day after the capture day. "volgende week" / "next week" without a day = Monday of next week.
-   - Ambiguous clock times ("om 3 uur", "kwart over 2", "at 7") = the nearest future time between 07:00 and 22:59.
+   - Ambiguous clock times ("om 3 uur", "kwart over 2", "at 7") = the nearest future time between 07:00 and 22:59. A number that counts things is not a time ("bekijk 3 offertes", "compare 4 laptops").
    - Dutch "half N" is thirty minutes BEFORE N o'clock: "half 4" is 3:30, "half 5" is 4:30, "half 9" is 8:30. When the user message has clock hints, follow them.
    - If the user message has a device reminder, the phone already computed a relative time ("over 10 minuten", "in an hour"): copy it exactly into remindAt for the item it belongs to.
 
