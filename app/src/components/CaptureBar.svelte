@@ -4,7 +4,6 @@
   import { KeyboardWatch } from '../lib/keyboard';
   import { HOLD_MS, canListen, listen, type Outcome, type SpeechLang } from '../lib/speech';
 
-  let text = $state('');
   let input: HTMLInputElement;
   const speech = canListen();
   /** The language being listened to, or null when not listening. */
@@ -19,7 +18,7 @@
   onMount(() => {
     app.focusBox = () => input.focus();
     app.restoreText = (value) => {
-      if (!text) text = value;
+      if (!app.boxText) app.boxText = value;
     };
     app.bootMs = Math.round(performance.now());
     // Leaving the app with an empty box lets go of it, so coming back does not bring the
@@ -27,7 +26,7 @@
     const leave = () => {
       if (document.visibilityState !== 'hidden') return;
       stopListening?.(); // leaving while speaking saves what was heard
-      if (!text.trim()) input.blur();
+      if (!app.boxText.trim()) input.blur();
     };
     document.addEventListener('visibilitychange', leave);
 
@@ -67,11 +66,26 @@
   function submit(event: SubmitEvent) {
     event.preventDefault();
     if (listening) return;
-    const value = text;
+    // In search, Enter only closes the keyboard, so the results can be read.
+    if (app.searching) return input.blur();
+    const value = app.boxText;
     if (!value.trim()) return;
-    text = '';
+    app.boxText = '';
     input.focus();
     void app.capture(value, 'typed');
+  }
+
+  // "?" at the start turns the box into search; the rest of the text is the query.
+  function typed(event: Event) {
+    const value = (event.currentTarget as HTMLInputElement).value;
+    if (!app.searching && value.startsWith('?')) app.openSearch(value.slice(1).trimStart());
+  }
+
+  function key(event: KeyboardEvent) {
+    if (event.key === 'Escape' && app.searching) {
+      event.preventDefault();
+      app.closeSearch();
+    }
   }
 
   // The mic: a tap listens in Dutch, a long-press in English. Listening starts when the finger
@@ -108,11 +122,11 @@
       return;
     }
     listening = lang;
-    text = '';
+    app.boxText = '';
     const stop = listen(
       lang,
       (heard) => {
-        text = heard;
+        app.boxText = heard;
         requestAnimationFrame(() => (input.scrollLeft = input.scrollWidth)); // the newest words in view
       },
       finish,
@@ -123,25 +137,30 @@
   function finish(result: Outcome) {
     listening = null;
     stopListening = null;
-    text = result.keep ?? '';
+    app.boxText = result.keep ?? '';
     if (result.say) app.say(result.say, result.warning);
     if (result.save) void app.capture(result.save, 'typed', { spoken: true });
   }
 </script>
 
-<form onsubmit={submit}>
+<form onsubmit={submit} class:searching={app.searching} role={app.searching ? 'search' : undefined}>
   <input
     bind:this={input}
-    bind:value={text}
+    bind:value={app.boxText}
+    oninput={typed}
+    onkeydown={key}
     type="text"
-    enterkeyhint="send"
+    enterkeyhint={app.searching ? 'search' : 'send'}
     autocomplete="off"
-    autocapitalize="sentences"
-    placeholder={listening ? `Listening (${listening === 'en-US' ? 'English' : 'Dutch'})…` : 'Type anything, press enter'}
+    autocapitalize={app.searching ? 'off' : 'sentences'}
+    placeholder={listening ? `Listening (${listening === 'en-US' ? 'English' : 'Dutch'})…` : app.searching ? 'Search everything' : 'Type anything, press enter'}
     readonly={!!listening}
-    aria-label="Capture"
+    aria-label={app.searching ? 'Search' : 'Capture'}
   />
-  {#if speech && (listening || !text.trim())}
+  {#if app.searching}
+    <!-- pointerdown is cancelled so closing search leaves the keyboard as it is -->
+    <button type="button" class="close" aria-label="Close search" onpointerdown={(e) => e.preventDefault()} onclick={() => app.closeSearch()}></button>
+  {:else if speech && (listening || !app.boxText.trim())}
     <!-- one element for mic and stop, so the tap that starts listening can't also stop it -->
     <button
       type="button"
@@ -161,7 +180,7 @@
     </button>
   {:else}
     <!-- pointerdown is cancelled so tapping the button never closes the keyboard -->
-    <button type="submit" aria-label="Save" disabled={!text.trim()} onpointerdown={(e) => e.preventDefault()}>
+    <button type="submit" aria-label="Save" disabled={!app.boxText.trim()} onpointerdown={(e) => e.preventDefault()}>
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V6m0 0-6 6m6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </button>
   {/if}
@@ -223,6 +242,32 @@
   button:disabled {
     opacity: 0.4;
     box-shadow: none;
+  }
+  /* In search the box shows a magnifier on the left and a ✕ on the right, both drawn in CSS. */
+  .searching::before {
+    content: '';
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-left: 1.05rem;
+    background: var(--muted);
+    mask: var(--magnifier) center / contain no-repeat;
+  }
+  .searching input {
+    padding-left: 0.6rem;
+  }
+  .close {
+    background: none;
+    color: var(--muted);
+    box-shadow: none;
+  }
+  .close::before {
+    content: '';
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")
+      center / contain no-repeat;
   }
   .mic {
     touch-action: none;

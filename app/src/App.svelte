@@ -1,11 +1,12 @@
 <script lang="ts">
   import { capitalizeFirst } from '$shared/text';
-  import { formatDay, localDate } from '$shared/time';
+  import { formatDay, formatWhen, localDate } from '$shared/time';
   import { LIST_NAMES } from '$shared/types';
   import CaptureBar from './components/CaptureBar.svelte';
   import ItemRow from './components/ItemRow.svelte';
   import Sheet from './components/Sheet.svelte';
   import { app, type Tab } from './lib/app.svelte';
+  import { searchView } from './lib/search';
   import { neighbour, swipeStep } from './lib/swipe';
   import { groceryLabel, groceryView, homeView, listItems, thoughtsView } from './lib/views';
 
@@ -29,6 +30,7 @@
   const groceries = $derived(groceryView(settled, app.settings));
   const list = $derived(app.tab === 'work' || app.tab === 'personal' ? listItems(settled, app.tab) : []);
   const thoughts = $derived(app.tab === 'thoughts' ? thoughtsView(settled) : []);
+  const found = $derived(app.searching ? searchView(app.query, app.items, app.searchArchive) : null);
 
   // Sideways swipe between tabs. `slide` is the direction the new tab comes in from.
   let slide = $state(0);
@@ -42,6 +44,13 @@
     app.tab = tab;
   }
 
+  /** A tab tap also closes search: the tab is what you asked to see. */
+  function tap(tab: Tab) {
+    app.closeSearch(false);
+    go(tab);
+    app.followBack();
+  }
+
   function touchStart(event: TouchEvent) {
     const t = event.touches.length === 1 ? event.touches[0] : undefined;
     touch = t ? { x: t.clientX, y: t.clientY, at: event.timeStamp } : null;
@@ -52,12 +61,12 @@
     if (!touch || !t) return;
     const step = swipeStep(t.clientX - touch.x, t.clientY - touch.y, event.timeStamp - touch.at);
     touch = null;
-    if (step) go(neighbour(TABS.map((x) => x.id), app.tab, step));
+    if (step && !app.searching) go(neighbour(TABS.map((x) => x.id), app.tab, step));
   }
 
   // A tap on empty space opens the keyboard: Android will not open it by itself on a cold start.
   function focusOnEmptyTap(event: MouseEvent) {
-    if (!(event.target as Element).closest('button, input, a, label')) app.focusBox();
+    if (!(event.target as Element).closest('button, input, a, label, li')) app.focusBox();
   }
 
   // Short status next to the title. Says nothing when all is well.
@@ -80,11 +89,14 @@
 
 <div class="shell" data-tab={app.tab}>
   <header>
-    <h1>{TABS.find((t) => t.id === app.tab)?.name}</h1>
-    <button type="button" class="status {status.tone}" class:busy={app.syncState === 'syncing'} data-sync={app.syncState} data-waiting={app.waiting} aria-label="Sync status and more" onclick={() => (app.moreOpen = true)}>
-      {#if status.text}<span>{status.text}</span>{/if}
-      <i aria-hidden="true"></i>
-    </button>
+    <h1>{app.searching ? 'Search' : TABS.find((t) => t.id === app.tab)?.name}</h1>
+    <div class="tools">
+      <button type="button" class="find" aria-label="Search" aria-pressed={app.searching} onclick={() => (app.searching ? app.focusBox() : app.openSearch())}></button>
+      <button type="button" class="status {status.tone}" class:busy={app.syncState === 'syncing'} data-sync={app.syncState} data-waiting={app.waiting} aria-label="Sync status and more" onclick={() => (app.moreOpen = true)}>
+        {#if status.text}<span>{status.text}</span>{/if}
+        <i aria-hidden="true"></i>
+      </button>
+    </div>
   </header>
 
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
@@ -98,6 +110,32 @@
     {#if app.storageError}
       <div class="banner bad" role="alert"><span>{app.storageError}</span></div>
     {/if}
+    {#if found}
+    <div class="view" style:--from={0}>
+      {#if !app.query}
+        <p class="empty">Type a word to find anything you saved: every list, ticked-off items and the archive.</p>
+      {:else}
+        <ul>
+          {#each found.open as item (item.id)}<ItemRow {item} showList />{/each}
+        </ul>
+        {#if found.closed.length}
+          <h2>Ticked off and archived</h2>
+          <ul>
+            {#each found.closed as item (item.id)}
+              <li class="closed">
+                <span>
+                  {item.list === 'groceries' ? groceryLabel(item) : item.title}
+                  <small>{item.list === 'thoughts' && item.topic ? `${LIST_NAMES.thoughts} › ${item.topic}` : LIST_NAMES[item.list]} · {item.status === 'done' ? 'done' : 'faded'} {formatWhen(item.updatedAt, app.timeZone, app.now)}</small>
+                </span>
+                <button type="button" aria-label="Restore: {item.title}" onclick={() => app.restore(item)}>Restore</button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+        {#if !found.open.length && !found.closed.length}<p class="empty">Nothing found for “{app.query}”.</p>{/if}
+      {/if}
+    </div>
+    {:else}
     {#key app.tab}
     <div class="view" style:--from={slide}>
     {#if !app.ready}
@@ -175,6 +213,7 @@
     {/if}
     </div>
     {/key}
+    {/if}
   </main>
 
   <div class="dock">
@@ -202,7 +241,7 @@
 
     <nav aria-label="Lists">
       {#each TABS as tab (tab.id)}
-        <button type="button" aria-current={app.tab === tab.id ? 'page' : undefined} onpointerdown={(e) => e.preventDefault()} onclick={() => go(tab.id)}>
+        <button type="button" aria-current={app.tab === tab.id && !app.searching ? 'page' : undefined} onpointerdown={(e) => e.preventDefault()} onclick={() => tap(tab.id)}>
           {tab.name}{#if tab.id === 'home' && todayCount}<b>{todayCount}</b>{/if}
         </button>
       {/each}
@@ -289,6 +328,8 @@
     --c-personal: #a35cff;
     --c-groceries: #10b981;
     --c-thoughts: #f59e0b;
+    /* the magnifier, drawn in CSS (as a mask), in the header and in the box while searching */
+    --magnifier: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E");
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     font-size: 17px;
     line-height: 1.4;
@@ -438,6 +479,29 @@
     letter-spacing: -0.02em;
     margin: 0;
   }
+  .tools {
+    display: flex;
+    align-items: center;
+  }
+  .find {
+    width: 3rem;
+    height: 3rem;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+  }
+  .find::before {
+    content: '';
+    width: 1.3rem;
+    height: 1.3rem;
+    background: currentColor;
+    mask: var(--magnifier) center / contain no-repeat;
+  }
+  .find[aria-pressed='true'] {
+    color: var(--chip-ink);
+  }
   .status {
     height: 3rem;
     min-width: 3rem;
@@ -536,6 +600,37 @@
     border: 1px solid var(--panel-line);
     background: var(--panel);
     color: var(--muted);
+    font: inherit;
+    font-size: 0.85rem;
+  }
+  /* Ticked-off and faded search results: the full text, and a button to put it back. */
+  .closed {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.4rem 0.55rem 1rem;
+  }
+  .closed + .closed {
+    border-top: 1px solid var(--panel-line);
+  }
+  .closed span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--muted);
+  }
+  .closed small {
+    display: block;
+    font-size: 0.78rem;
+  }
+  .closed button {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border-radius: 1.4rem;
+    border: 1px solid var(--panel-line);
+    background: none;
+    color: var(--fg);
     font: inherit;
     font-size: 0.85rem;
   }

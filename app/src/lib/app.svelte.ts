@@ -8,6 +8,7 @@ import { resolveSnooze } from '$shared/snooze';
 import { formatWhen } from '$shared/time';
 import { knownTopics, topicKey } from '$shared/topics';
 import { LIST_NAMES, type CaptureSource, type Item, type VisibleList } from '$shared/types';
+import { BackStack } from './back';
 import { downloadJson } from './export';
 import { cleanUrl, parseOpenItem, parseSetupLink, parseShare } from './launch';
 import { currentPushState, sendTest, subscribe, type PushState } from './push';
@@ -37,6 +38,8 @@ const TOAST_MS = 6000;
 /** How long a fresh capture waits for the sorter before it is shown under its provisional list. */
 const SORT_WAIT_MS = 5000;
 const SYNC_EVERY_MS = 60_000;
+/** Search reads at most this many faded items from the database: in practice all of them. */
+const SEARCH_ARCHIVE_LIMIT = 10_000;
 const newId = (): string => crypto.randomUUID();
 
 class App {
@@ -84,6 +87,16 @@ class App {
   /** Set by the capture box, so a tap anywhere can open the keyboard. */
   focusBox: () => void = () => {};
   private wantedItemId: string | null = null;
+
+  /** The capture box's text. While searching it is the query. */
+  boxText = $state('');
+  /** The box searches instead of saving: opened with the magnifier, or with "?" at the start. */
+  searching = $state(false);
+  /** Faded items, read from the database when search opens, so search covers the archive. */
+  searchArchive = $state.raw<Item[]>([]);
+  /** Half-typed text that was in the box when the magnifier opened search; it comes back after. */
+  private draftBeforeSearch = '';
+  private back = new BackStack(history);
 
   /** Set when this device cannot store data at all; shown as a banner. */
   storageError = $state<string | null>(null);
@@ -147,6 +160,7 @@ class App {
   }
 
   private async load(): Promise<void> {
+    window.addEventListener('popstate', () => this.onBack());
     // The one-time setup link: keep the token locally, then scrub it from the address bar.
     const setup = parseSetupLink(location.hash);
     const shared = parseShare(location.search);
@@ -206,7 +220,10 @@ class App {
       if (data?.type === 'sync') this.requestSync();
       if (data?.type === 'open-item') {
         this.wantedItemId = data.itemId ?? null;
-        if (!data.itemId) this.tab = 'home';
+        if (!data.itemId) {
+          this.closeSearch();
+          this.tab = 'home';
+        }
         this.openWanted();
         this.requestSync();
       }
@@ -483,6 +500,66 @@ class App {
     this.viewingId = item.id;
   }
 
+  // ---- search and the back gesture ---------------------------------------
+
+  /** What to search for; empty when not searching. */
+  get query(): string {
+    return this.searching ? this.boxText.trim() : '';
+  }
+
+  /**
+   * Opens search. From the magnifier (no query) the box empties and the keyboard opens; any
+   * half-typed text comes back when search closes. From "?" in the box, the rest is the query.
+   */
+  openSearch(query?: string): void {
+    if (!this.searching) {
+      this.draftBeforeSearch = query === undefined ? this.boxText : '';
+      this.searching = true;
+      this.dismissToast();
+      void this.loadSearchArchive();
+    }
+    this.boxText = query ?? '';
+    if (query === undefined) this.focusBox();
+    this.followBack();
+  }
+
+  /** follow = false: the caller changes more and updates history itself, once. */
+  closeSearch(follow = true): void {
+    if (!this.searching) return;
+    this.searching = false;
+    this.boxText = this.draftBeforeSearch;
+    this.draftBeforeSearch = '';
+    this.searchArchive = [];
+    if (follow) this.followBack();
+  }
+
+  private async loadSearchArchive(): Promise<void> {
+    try {
+      await this.start();
+      const archived = await this.storage.loadArchived(SEARCH_ARCHIVE_LIMIT);
+      if (this.searching) this.searchArchive = archived;
+    } catch {
+      // A device that cannot store data already shows a banner; search then covers memory only.
+    }
+  }
+
+  /** Layers that are open on top of the tab; each has a history entry, so back closes it. */
+  private get layers(): number {
+    return this.searching ? 1 : 0;
+  }
+
+  /** Keeps one history entry per open layer. Call after a tap changed what is open. */
+  followBack(): void {
+    this.back.follow(this.layers);
+  }
+
+  /** The back gesture (or our own step back): closes the top layer. */
+  private onBack(): void {
+    const keep = this.back.popped();
+    if (keep === null) return this.followBack(); // our own step back: just check history still matches
+    if (this.searching && this.layers > keep) this.closeSearch(false);
+  }
+
   // ---- toast -------------------------------------------------------------
 
   private showToast(t: Omit<Toast, 'key'>): void {
@@ -589,6 +666,7 @@ class App {
   /** Brings a faded or ticked-off item back, with a fresh fading clock. */
   async restore(item: Item): Promise<void> {
     this.archived = this.archived.filter((i) => i.id !== item.id);
+    this.searchArchive = this.searchArchive.filter((i) => i.id !== item.id);
     if (!this.items.some((i) => i.id === item.id)) this.items = [...this.items, item];
     await this.change(item.id, { status: 'open' });
     this.showToast({ text: `Restored → ${LIST_NAMES[item.list]} · ${item.title}`, itemId: null, undo: null });
