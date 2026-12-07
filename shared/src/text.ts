@@ -18,3 +18,16 @@ export function quotedPassages(text: string): string[] {
   }
   return found;
 }
+
+/**
+ * Passages in round brackets, without the brackets: a detail Jesse added to a task
+ * ("koppelmaatjes uitzoeken (Mevrouw Jansen bellen)"). A lone ":)" never counts.
+ */
+export function bracketedPassages(text: string): string[] {
+  const found: string[] = [];
+  for (const m of text.matchAll(/\(([^()]+)\)/g)) {
+    const inner = (m[1] ?? '').trim();
+    if (inner) found.push(inner);
+  }
+  return found;
+}

@@ -4,14 +4,14 @@ import { parseCapture, splitPrefix } from '../../../shared/src/parse';
 import type { Settings } from '../../../shared/src/settings';
 import { localDate } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
-import { capitalizeFirst, quotedPassages } from '../../../shared/src/text';
+import { bracketedPassages, capitalizeFirst, quotedPassages } from '../../../shared/src/text';
 import { matchTopic, splitTopic } from '../../../shared/src/topics';
 import { recordTokens } from '../usage';
 import { recentFixes } from './fixes';
 import { heardAsMeant } from './misheard';
 import type { Sorter } from './llm';
 import { parseSortOutput, type SortedItem } from './output';
-import { withoutTimeWords } from './timewords';
+import { holdsWords, withoutTimeWords } from './timewords';
 
 export type SortOutcome =
   | 'sorted'
@@ -203,6 +203,17 @@ export function settle(
     const device = Date.parse(deviceRemindAt);
     if (only && only.list !== 'thoughts' && only.list !== 'info') only.remindAt = deviceRemindAt;
     else for (const item of settled) if (item.remindAt && Math.abs(Date.parse(item.remindAt) - device) <= SNAP_MS) item.remindAt = deviceRemindAt;
+  }
+  // What Jesse put in brackets is a detail of the same task ("koppelmaatjes uitzoeken (Mevrouw
+  // Jansen bellen)") and must not get lost when the model tidies the title. A passage whose
+  // words are not all in the title is added back as typed, in brackets; only small words and
+  // the time words that became the reminder or deadline may be gone. At worst the title says
+  // something twice.
+  if ((only?.list === 'personal' || only?.list === 'work') && context.text?.trim()) {
+    const timed = Boolean(only.remindAt || only.dueAt);
+    for (const passage of bracketedPassages(context.text)) {
+      if (!holdsWords(only.title, passage, timed)) only.title = `${only.title} (${squash(passage)})`;
+    }
   }
   return settled;
 }

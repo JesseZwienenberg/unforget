@@ -36,6 +36,25 @@ const bare = (token: string) => token.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\
 /** A clock time or date written in digits: "5", "17:00", "5pm", "3/12", "10u". */
 const digits = (word: string) => /\p{N}/u.test(word) && word.length <= 10;
 
+/** Units of a relative time the phone computed: "over 10 minuten", "in an hour". */
+const DURATION = new Set(['min', 'mins', 'minuut', 'minuten', 'kwartier', 'uren', 'minute', 'minutes', 'hour', 'hours']);
+
+/** A clock time or a date in digits: "9", "9:00", "17.30", "10u", "5pm", "3/12", "3-12-2026". Not a phone number. */
+const CLOCK_OR_DATE = /^\d{1,2}([:.]\d{2})?(u|h|am|pm)?$|^\d{1,2}[/-]\d{1,2}([/-]\d{2,4})?$/;
+
+/**
+ * Whether a title still holds every word of a passage, capitals and punctuation aside.
+ * Small words ("de", "om", "the") may be missing. With `timed`, so may the words that only
+ * say when: they became the reminder or the deadline.
+ */
+export function holdsWords(title: string, passage: string, timed: boolean): boolean {
+  const have = new Set(title.split(/\s+/).map(bare).filter(Boolean));
+  return passage
+    .split(/\s+/)
+    .map(bare)
+    .every((w) => !w || have.has(w) || WEAK.has(w) || (timed && (STRONG.has(w) || DURATION.has(w) || CLOCK_OR_DATE.test(w))));
+}
+
 /** Spaces and tabs, not line breaks: a thought's lines stay as they were. */
 const SPACES = /^[ \t]+$/;
 
