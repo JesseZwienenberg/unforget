@@ -4,7 +4,7 @@
 
 - **M0 – Bootstrap** (accepted 26 Nov 2026).
 - **M1 – Capture** (accepted 27 Nov 2026). Finding: no automatic keyboard on a cold start; handled with tap-anywhere-to-type.
-- **M3 – LLM sorting** (in use since 27 Nov). Follow-ups done: no list jump while sorting, capitalised titles, spending overview, grocery rename fix. Eval set: 71 of 71 (2 Dec, after "a thought loses its time words"; median response about 0.75 s).
+- **M3 – LLM sorting** (in use since 27 Nov). Follow-ups done: no list jump while sorting, capitalised titles, spending overview, grocery rename fix. Eval set: 93 of 93 (7 Dec, after "the sorter learns Info"; median response about 0.9 s).
 
 ## Not yet confirmed by a phone test
 
@@ -69,7 +69,7 @@ Search and Info (Jesse's idea, 7 Dec: the code for the car park at the new offic
 2. **Home to the top left** (PR #31): a house button with the count badge at the top left; the tab bar loses Home (Work · Personal · Groceries · Thoughts); swiping still has Home first; the back gesture closes search, then goes from any list tab to Home, then leaves the app. Waiting for Jesse's phone test.
 3. **Server groundwork for Info** (PR #32): the Worker accepts the `info` list, with a topic; Info never fades. Nothing visible.
 4. **Info tab** (PR #34): the fifth tab, grouped by topic (alphabetical); the prefix is `c ` (not `i `: an English sentence starting with "I" would land in Info), filed on the phone, never sent to Anthropic; `c Office: …` names a group; rows have a bookmark mark instead of a circle; a tap shows it large with Copy (the value after "label: ") and "Not needed anymore" (to the archive, with Undo); topic field in the edit sheet; Info comes first in search. Waiting for Jesse's phone test.
-5. **The sorter learns Info**: codes, Wi-Fi passwords, number plates; the exact text is kept (checked by code); eval cases.
+5. **The sorter learns Info** (PR #35): codes, Wi-Fi passwords, number plates, sizes, customer numbers go to Info without the prefix, under a group ("Kantoor"); the text is kept character for character and never gets a reminder (both enforced by code); a number in a to-do ("garage bellen 020 …") stays a to-do. 13 eval cases; sorting eval 93 of 93 in 2 of 2 runs. Waiting for Jesse's phone test.
 Left out: a new code replacing the old one automatically; a long-press icon shortcut.
 
 Stars (Jesse said "go" on 30 Nov), two PRs:

@@ -14,6 +14,8 @@ export interface ExpectedItem {
   title?: string;
   /** Lowercase text the title must start with. */
   titleStart?: string;
+  /** Text the title must contain exactly, capitals and symbols included (Info: codes are kept as typed). */
+  titleExact?: string;
   /** Local "YYYY-MM-DD HH:MM", or null for "must have none". */
   remindAt?: string | null;
   /** "YYYY-MM-DD", or null for "must have none". */
@@ -25,7 +27,7 @@ export interface ExpectedItem {
   section?: string[];
   quantity?: number | null;
   unsorted?: boolean;
-  /** For thoughts: the topic, compared without regard to case; null for "must have none". */
+  /** For thoughts and Info: the topic, compared without regard to case; null for "must have none". */
   topic?: string | null;
 }
 
@@ -34,6 +36,8 @@ export interface EvalCase {
   expect: ExpectedItem[];
   /** Topics already in use; KNOWN_TOPICS when left out. */
   topics?: string[];
+  /** Info groups already in use; KNOWN_INFO_GROUPS when left out. */
+  infoTopics?: string[];
   /** Jesse's earlier fixes, as the sorter gets them when learning from fixes is on; none when left out. */
   fixes?: Fix[];
   /** Said with the app's mic, as speech recognition wrote it. */
@@ -46,6 +50,8 @@ const ANNIKA_MESSAGE =
 
 /** The topics every case starts with, like Jesse's real list. */
 export const KNOWN_TOPICS = ['Annika', 'Padel'];
+/** The Info groups every case starts with: the office, where Info began. */
+export const KNOWN_INFO_GROUPS = ['Kantoor'];
 
 const g = (title: string, canonical: string[], section: string[], quantity: number | null = null): ExpectedItem => ({
   list: 'groceries',
@@ -207,4 +213,20 @@ export const CASES: EvalCase[] = [
   { text: 'het Kafka boek terugbrengen naar Bram', expect: [{ list: 'personal', title: 'kafka' }], spoken: true },
   { text: 'zaterdag de dakgoot schoonmaken', expect: [{ list: 'personal', title: 'dakgoot' }], spoken: true },
   { text: 'Annika vragen of ze zin heeft om zondag te padellen', expect: [{ list: 'thoughts', title: 'padellen' }], spoken: true },
+
+  // --- info (7 Dec): a fact to look up later, kept character for character, never a reminder
+  { text: 'deurcode schuur 1975', expect: [{ list: 'info', titleExact: 'Deurcode schuur 1975', remindAt: null, dueAt: null }] },
+  { text: 'kenteken van de leaseauto: 31-XKB-7', expect: [{ list: 'info', titleExact: '31-XKB-7' }] },
+  { text: 'mijn schoenmaat is 44', expect: [{ list: 'info', title: '44' }] },
+  { text: 'klantnummer Vattenfall 300412778', expect: [{ list: 'info', titleExact: 'Vattenfall 300412778' }] },
+  { text: 'garage door code 8841#', expect: [{ list: 'info', titleExact: 'arage door code 8841#' }] },
+  { text: 'parkeercode kantoor 4821#', expect: [{ list: 'info', topic: 'Kantoor', titleExact: 'arkeercode kantoor 4821#' }] },
+  { text: 'kantoor: wifi gasten GuestNet / Welkom!2026', expect: [{ list: 'info', topic: 'Kantoor', titleExact: 'GuestNet / Welkom!2026' }] },
+  { text: 'code hek bij de volkstuin vanaf maandag 2580', expect: [{ list: 'info', titleExact: 'vanaf maandag 2580', remindAt: null, dueAt: null }] },
+  { text: 'melk en de deurcode van mama is 1960', expect: [g('melk', ['milk'], ['Dairy & eggs']), { list: 'info', title: '1960' }] },
+  // ...while something to do with a number, or asking for one, is not Info.
+  { text: 'parkeervergunning verlengen voor vrijdag', expect: [{ list: 'personal', title: 'parkeervergunning', dueAt: '2026-11-27' }] },
+  { text: 'garage bellen 020 123 4567', expect: [{ list: 'personal', titleStart: 'garage bellen' }] },
+  { text: 'nieuwe pincode aanvragen bij de bank', expect: [{ list: 'personal', title: 'pincode' }] },
+  { text: 'Annika vragen wat het wifi wachtwoord van de padelclub is', expect: [{ list: 'thoughts', topic: 'Annika' }] },
 ];

@@ -6,7 +6,7 @@ import { cleanTopic } from '../../../shared/src/topics';
 import type { Grocery, ListId } from '../../../shared/src/types';
 
 /** The lists the model may choose from. */
-const SORTER_LISTS: readonly ListId[] = ['work', 'personal', 'groceries', 'thoughts'];
+const SORTER_LISTS: readonly ListId[] = ['work', 'personal', 'groceries', 'thoughts', 'info'];
 
 export interface SortedItem {
   title: string;
@@ -16,7 +16,7 @@ export interface SortedItem {
   /** YYYY-MM-DD or UTC ISO, or null. */
   dueAt: string | null;
   grocery: Grocery | null;
-  /** Thoughts only (absent for other lists): the person or subject, or null. */
+  /** Thoughts and Info only (absent for other lists): the person, subject or place, or null. */
   topic?: string | null;
   confidence: number;
 }
@@ -98,8 +98,8 @@ export function parseSortOutput(input: unknown, settings: Settings): SortedItem[
       remindAt: r.remindAt === null || r.remindAt === undefined ? null : typeof r.remindAt === 'string' ? parseModelTime(r.remindAt, settings.timeZone) : bad(`items[${i}].remindAt`),
       dueAt: r.dueAt === null || r.dueAt === undefined ? null : typeof r.dueAt === 'string' ? parseDue(r.dueAt, settings.timeZone) : bad(`items[${i}].dueAt`),
       grocery: g,
-      // A topic only means something for a thought; anything else the model wrote there is ignored.
-      ...(list === 'thoughts' ? { topic: typeof r.topic === 'string' ? cleanTopic(r.topic) : null } : {}),
+      // A topic only means something for a thought or Info; anything else the model wrote there is ignored.
+      ...(list === 'thoughts' || list === 'info' ? { topic: typeof r.topic === 'string' ? cleanTopic(r.topic) : null } : {}),
       confidence,
     };
   });

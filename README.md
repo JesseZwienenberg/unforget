@@ -53,7 +53,7 @@ time is sent at once, marked late. Phone settings that matter: [docs/PHONE.md](d
 ## Sorting
 
 New captures are sorted on the server by Claude Haiku (`claude-haiku-5-5`): split into
-items, filed under Work, Personal, Groceries or Thoughts, titles cleaned (never translated), times
+items, filed under Work, Personal, Groceries, Thoughts or Info, titles cleaned (never translated), times
 extracted, groceries given a canonical name, quantity and section. A thought gets a topic,
 reusing the topics you already have (they are sent along with the capture), and keeps your
 exact words, except the time the sorter turned into its reminder ("Om 5 uur Demi vragen …"
@@ -120,6 +120,8 @@ The app stores the token on the device and removes it from the address bar.
 - **Info** is for things to look up later: a parking code, a Wi-Fi password, a number plate.
   `c parkeercode kantoor 4821#` keeps it; `c Kantoor: wifi: Gast-2026` groups it under Kantoor.
   It is filed on the phone (never sent to the sorter), kept word for word and never fades.
+  Without the prefix the sorter recognises Info too ("deurcode schuur 1975") and keeps it
+  character for character, under a group it already knows when one fits.
   Tap one to see it large, with **Copy** (the part after "label: ", or all of it) and **Not
   needed anymore** (to the archive).
 - Thoughts are things to bring up or remember for a while, grouped by topic. `t Annika: …`
