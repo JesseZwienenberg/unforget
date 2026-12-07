@@ -13,7 +13,7 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
 
 ## Steps
 
-1. Split. Make separate items only when the capture obviously holds several things: a list of groceries ("melk, brood en eieren"), or unrelated tasks. One task stays one item, even if it contains "en" or "and" ("bellen en afspraak maken met de tandarts", "offerte schilder aanvragen (eerst kozijnen opmeten)" and "verhuizing regelen: busje huren, dozen halen" are each one item). When in doubt, do not split.
+1. Split. Make separate items only when the capture obviously holds several things: a list of groceries ("melk, brood en eieren"), or tasks that have nothing to do with each other. One task stays one item, even if it contains "en" or "and" ("bellen en afspraak maken met de tandarts" is one item), and so does a task with its details or steps in brackets or after a colon or dash ("offerte schilder aanvragen (eerst kozijnen opmeten)", "verhuizing regelen: busje huren, dozen halen"). When in doubt, do not split.
 
 2. List. Pick one per item:
    - groceries: something to buy in a supermarket or drugstore (food, drinks, household products, personal care).
