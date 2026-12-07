@@ -29,7 +29,8 @@ export const DEFAULT_SETTINGS: Settings = {
   fading: { personalDays: 14, workDays: 30, overdueDays: 7, groceriesDays: null, thoughtsDays: 30 },
   notificationButtons: ['done', 'snooze:1h'],
   snoozePresets: ['1h', 'tonight', 'tomorrow-morning'],
-  prefixes: { work: 'w', personal: 'p', groceries: 'g', thoughts: 't' },
+  // Info is "c" (code), not "i": an English sentence starting with "I " would be filed under Info.
+  prefixes: { work: 'w', personal: 'p', groceries: 'g', thoughts: 't', info: 'c' },
   grocerySections: [
     'Fruit & vegetables',
     'Bread & bakery',
@@ -95,6 +96,7 @@ export function withDefaults(stored: unknown): Settings {
     personal: word(prefixes.personal, d.prefixes.personal),
     groceries: word(prefixes.groceries, d.prefixes.groceries),
     thoughts: word(prefixes.thoughts, d.prefixes.thoughts),
+    info: word(prefixes.info, d.prefixes.info),
   };
   const distinct = new Set(Object.values(p).map((x) => x.toLowerCase())).size === Object.keys(p).length;
   return {

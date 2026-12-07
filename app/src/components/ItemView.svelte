@@ -2,7 +2,7 @@
   import { dueDate, formatDay, formatWhen, localDate, toWallTime } from '$shared/time';
   import { LIST_NAMES, type Item } from '$shared/types';
   import { app } from '../lib/app.svelte';
-  import { popupHeading } from '../lib/views';
+  import { infoValue, popupHeading } from '../lib/views';
   import CopyMessage from './CopyMessage.svelte';
 
   let { item }: { item: Item } = $props();
@@ -17,14 +17,37 @@
   });
   const due = $derived(item.dueAt ? dueDate(item.dueAt, app.timeZone) : null);
   const thought = $derived(item.list === 'thoughts');
+  const info = $derived(item.list === 'info');
+  // Info: the Copy button copies the value of "label: value", or the whole text.
+  const value = $derived(infoValue(item.title));
+  let copied = $state<'idle' | 'copied' | 'failed'>('idle');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  async function copy() {
+    clearTimeout(timer);
+    try {
+      await navigator.clipboard.writeText(value);
+      copied = 'copied';
+    } catch {
+      copied = 'failed';
+    }
+    timer = setTimeout(() => (copied = 'idle'), 2500);
+  }
+
+  /** Info is not ticked off; when it is no longer needed it goes to the archive (with Undo there). */
+  function putAside() {
+    const id = item.id; // read first: closing the popup takes `item` away
+    app.viewingId = null;
+    void app.setDone(id, true);
+  }
 </script>
 
 <div class="view">
   <!-- One big tap target: tapping the item again opens the edit sheet. -->
   <button type="button" class="card" onclick={() => app.edit(item.id)}>
-    <span class="kicker">{thought ? (item.topic ?? 'No topic') : LIST_NAMES[item.list]}</span>
+    <span class="kicker">{thought || info ? (item.topic ?? (info ? 'Info' : 'No topic')) : LIST_NAMES[item.list]}</span>
     {#if heading}<span class="heading">{heading}</span>{/if}
-    <span class="text">{item.title}</span>
+    <span class="text" class:big={info}>{item.title}</span>
     <span class="meta">
       <span>Written {written}</span>
       {#if item.remindAt}<span>⏰ {formatWhen(item.remindAt, app.timeZone, app.now)}</span>{/if}
@@ -33,7 +56,14 @@
     </span>
     <span class="hint" aria-hidden="true">Tap to edit ✎</span>
   </button>
-  <CopyMessage text={item.title} />
+  {#if info}
+    <button type="button" class="copy" class:copied={copied === 'copied'} aria-live="polite" onclick={copy}>
+      {copied === 'copied' ? 'Copied ✓' : copied === 'failed' ? 'Could not copy' : value.length <= 28 ? `Copy “${value}”` : 'Copy'}
+    </button>
+    {#if item.status === 'open'}<button type="button" class="aside" onclick={putAside}>Not needed anymore</button>{/if}
+  {:else}
+    <CopyMessage text={item.title} />
+  {/if}
 </div>
 
 <style>
@@ -76,6 +106,40 @@
     line-height: 1.55;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+  .text.big {
+    font-size: 1.45rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+  }
+  .copy {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0 1rem;
+    border-radius: 0.7rem;
+    border: 1.5px solid var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .copy.copied {
+    background: none;
+    color: var(--accent);
+  }
+  .aside {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0 1rem;
+    border-radius: 0.7rem;
+    border: 1.5px solid var(--line);
+    background: none;
+    color: var(--muted);
+    font: inherit;
   }
   .meta {
     display: flex;

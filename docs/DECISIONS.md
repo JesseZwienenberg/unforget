@@ -434,6 +434,19 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - Info never fades: not after a period, not after a time it may have, and never "fading soon" in the digest. A code is kept to be looked up, maybe a year later. Moving an item off Info gives it its new list's rule.
 - Info items get no short title from the model (not in `TITLED_LISTS`): what is filed under Info with its prefix must never reach the Anthropic API, and codes are short anyway.
 
+## After v1: the Info tab (Jesse, 7 Dec)
+
+- Info is the fifth tab (Work · Personal · Groceries · Thoughts · Info), in rose (the one colour family not used yet), with a rose dot on Home. Its prefix joins the others in Settings.
+- The Info prefix is `c` ("code"), not the `i` that was proposed: prefixes match regardless of case and the keyboard capitalises the first letter, so every English capture starting with "I " ("I need to call …") would have been filed under Info. `c` is no word in Dutch or English. Settings saved before Info get `c` added; it can be changed in Settings.
+- `c …` is filed on the phone as a final item, like `t …` for thoughts, so it never reaches the sorter or the Anthropic API, and no time is read from it. `c Office: …` names a group (a new one, or a known one in its spelling). Unlike thoughts there is no shortcut without the prefix: "Office: …" alone is still left to the thoughts rule and the sorter. Info topics and thought topics are kept apart (`knownTopics(items, list)`).
+- The Info tab groups by topic in alphabetical order (no topic last), and within a topic starred first, then alphabetical with numbers in natural order: it is for looking things up, not a feed.
+- Info is never ticked off: rows show a small bookmark mark where other rows have the circle (same width, so rows on Home stay aligned). The row always shows the whole text, never a short title or "…".
+- Tapping an Info row opens the popup: the text large, a Copy button and "Not needed anymore". Copy copies the value of "label: value" (at most 4 words before the first colon): "Wifi kantoor: Gast-2026" copies "Gast-2026"; any other text is copied whole. The button says what it copies ("Copy “Gast-2026”") so nothing is a surprise. "Not needed anymore" ticks the item off (it goes to the archive, restorable; the toast has Undo); deleting stays in the edit sheet.
+- The edit sheet gives Info the Topic field, with Info's own topics as suggestions.
+- Search lists open Info matches first (then starred, then newest), since a search is often a lookup.
+- The browser test against a local server checks that an Info capture reaches the server with its list and topic, the laptop sees it, Copy puts the value on the clipboard, and the stand-in model never receives it.
+- Frontend: 52.6 KB of the 80 KB budget (+0.9 KB).
+
 ## Later
 
 Nothing yet.

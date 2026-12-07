@@ -2,7 +2,7 @@
 // Used on the device to file a thought without the sorter, and by the screens.
 import { splitPrefix } from './parse';
 import type { Settings } from './settings';
-import { MAX_TOPIC_LENGTH, type Item } from './types';
+import { MAX_TOPIC_LENGTH, type Item, type ListId } from './types';
 
 /** A topic is a name, not a sentence. */
 const MAX_TOPIC_WORDS = 3;
@@ -16,11 +16,11 @@ export function cleanTopic(raw: string | null | undefined): string | null {
 /** Topics compare without regard to case: "annika" is "Annika". */
 export const topicKey = (topic: string | null | undefined): string => (topic ?? '').trim().toLowerCase();
 
-/** The topics on thoughts in memory, most recently used first, each in its most recent spelling. */
-export function knownTopics(items: readonly Item[]): string[] {
+/** The topics on thoughts (or on another list's items) in memory, most recently used first, each in its most recent spelling. */
+export function knownTopics(items: readonly Item[], list: ListId = 'thoughts'): string[] {
   const latest = new Map<string, { name: string; at: string }>();
   for (const i of items) {
-    if (i.list !== 'thoughts' || i.deletedAt || !i.topic) continue;
+    if (i.list !== list || i.deletedAt || !i.topic) continue;
     const seen = latest.get(topicKey(i.topic));
     if (!seen || i.updatedAt > seen.at) latest.set(topicKey(i.topic), { name: i.topic, at: i.updatedAt });
   }
@@ -58,4 +58,16 @@ export function deviceThought(text: string, prefixes: Settings['prefixes'], topi
   if (list !== null || !named) return null;
   const known = matchTopic(named.topic, topics);
   return known ? { topic: known, text: named.rest } : null;
+}
+
+/**
+ * Whether the device files this capture under Info by itself: only with the Info prefix
+ * ("c …", or "c Office: …" to name a group, new or known). Info has no shortcut without
+ * the prefix: "Office: …" alone is left to the thoughts rule and the sorter.
+ */
+export function deviceInfo(text: string, prefixes: Settings['prefixes'], topics: readonly string[]): { topic: string | null; text: string } | null {
+  const { list, rest } = splitPrefix(text, prefixes);
+  if (list !== 'info') return null;
+  const named = splitTopic(rest);
+  return named ? { topic: matchTopic(named.topic, topics) ?? named.topic, text: named.rest } : { topic: null, text: rest };
 }

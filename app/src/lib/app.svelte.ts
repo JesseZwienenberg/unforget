@@ -330,7 +330,7 @@ class App {
       this.restoreText(text);
       return;
     }
-    const { capture, item } = createCapture(text, source, typedAt, this.settings, newId, knownTopics(this.items));
+    const { capture, item } = createCapture(text, source, typedAt, this.settings, newId, knownTopics(this.items), knownTopics(this.items, 'info'));
     if (spoken) capture.spoken = true;
     // Without a prefix the sorter decides the list. If it can answer right away, wait
     // for it instead of showing the item under Personal first. A thought the device
@@ -390,7 +390,7 @@ class App {
 
   private savedText(item: Item): string {
     const when = item.remindAt ? ` · ⏰ ${formatWhen(item.remindAt, this.timeZone, this.now)}` : '';
-    const topic = item.list === 'thoughts' && item.topic ? ` › ${item.topic}` : '';
+    const topic = (item.list === 'thoughts' || item.list === 'info') && item.topic ? ` › ${item.topic}` : '';
     // While the sorter is deciding, no list is named yet.
     return this.sorting.has(item.id) ? `Saved${when} · ${item.title}` : `Saved → ${LIST_NAMES[item.list]}${topic}${when} · ${item.title}`;
   }

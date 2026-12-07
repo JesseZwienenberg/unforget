@@ -1,7 +1,7 @@
 import { parseCapture } from './parse';
 import { capitalizeFirst } from './text';
 import type { Settings } from './settings';
-import { deviceThought } from './topics';
+import { deviceInfo, deviceThought } from './topics';
 import type { Capture, CaptureSource, Item } from './types';
 
 /**
@@ -10,7 +10,8 @@ import type { Capture, CaptureSource, Item } from './types';
  *
  * A thought the device can file by itself (the Thoughts prefix, or a topic already
  * in `topics`) is final at once: not provisional, so the server never sends it to
- * the sorter. Its words are kept as typed; no time is read from them.
+ * the sorter. Its words are kept as typed; no time is read from them. The same goes
+ * for Info with its prefix (`infoTopics`: the groups Info already has).
  */
 export function createCapture(
   text: string,
@@ -19,10 +20,13 @@ export function createCapture(
   settings: Settings,
   newId: () => string,
   topics: readonly string[] = [],
+  infoTopics: readonly string[] = [],
 ): { capture: Capture; item: Item } {
   const stamp = now.toISOString();
-  const thought = deviceThought(text, settings.prefixes, topics);
-  const parsed = thought ? { list: 'thoughts' as const, title: thought.text, remindAt: null } : parseCapture(text, now, settings.prefixes);
+  const info = deviceInfo(text, settings.prefixes, infoTopics);
+  const thought = info ? null : deviceThought(text, settings.prefixes, topics);
+  const filed = info ? { list: 'info' as const, ...info } : thought ? { list: 'thoughts' as const, ...thought } : null;
+  const parsed = filed ? { list: filed.list, title: filed.text, remindAt: null } : parseCapture(text, now, settings.prefixes);
   const capture: Capture = {
     id: newId(),
     text,
@@ -44,8 +48,8 @@ export function createCapture(
     touchedAt: stamp,
     grocery: null,
     unsorted: false,
-    ...(thought ? { topic: thought.topic } : {}),
-    provisional: !thought,
+    ...(filed ? { topic: filed.topic } : {}),
+    provisional: !filed,
     createdAt: stamp,
     updatedAt: stamp,
     deletedAt: null,

@@ -105,6 +105,40 @@ export function thoughtsView(items: Item[]): TopicGroup[] {
     }));
 }
 
+/**
+ * Info grouped by topic, for looking things up: topics in alphabetical order (no topic last),
+ * and within a topic the starred ones first, then alphabetical. Info is never ticked off,
+ * but an item moved away or put aside ("not needed anymore") is not shown.
+ */
+export function infoView(items: Item[]): TopicGroup[] {
+  const az = (a: string, b: string) => a.localeCompare(b, 'nl', { sensitivity: 'base', numeric: true });
+  const groups = new Map<string, TopicGroup & { latest: string }>();
+  for (const item of items) {
+    if (!open(item) || item.list !== 'info') continue;
+    const key = topicKey(item.topic);
+    const group = groups.get(key) ?? { topic: null, items: [], latest: '' };
+    group.items.push(item);
+    if (item.createdAt >= group.latest) {
+      group.latest = item.createdAt;
+      group.topic = item.topic?.trim() || null;
+    }
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .sort((a, b) => Number(a.topic === null) - Number(b.topic === null) || az(a.topic ?? '', b.topic ?? ''))
+    .map(({ topic, items: list }) => ({ topic, items: list.sort((a, b) => starredFirst(a, b) || az(a.title, b.title) || a.id.localeCompare(b.id)) }));
+}
+
+/**
+ * What the Copy button of an Info item copies: the part after "label: ", when the text has
+ * that shape ("Wifi kantoor: Gast-2026" → "Gast-2026"), otherwise the whole text.
+ */
+export function infoValue(text: string): string {
+  const m = /^([^:\n]{1,40}):\s+(\S[\s\S]*)$/.exec(text.trim());
+  if (m && m[1]!.trim().split(/\s+/).length <= 4) return m[2]!.trim();
+  return text.trim();
+}
+
 export function isOverdue(item: Item, now: Date, timeZone: string): boolean {
   if (item.status !== 'open') return false;
   if (item.remindAt && item.remindAt < now.toISOString()) return true;
@@ -175,6 +209,7 @@ export function groceryKey(item: Item): string {
  */
 export function itemLabel(item: Item): string {
   if (item.list === 'groceries') return groceryLabel(item);
+  if (item.list === 'info') return item.title; // a code is never cut short
   const short = shortTitleOf(item);
   if (short) return short;
   return needsHeadline(item.title) ? firstWords(item.title) : item.title;
@@ -185,10 +220,11 @@ export const popupHeading = (item: Item): string | null => shortTitleOf(item);
 
 /**
  * Whether tapping the row first opens the popup with the full text. Every thought does,
- * so thoughts always behave the same; a to-do only when its row does not show all of it.
+ * so thoughts always behave the same, and every Info item (shown large, with Copy); a to-do
+ * only when its row does not show all of it.
  */
 export function opensInFull(item: Item): boolean {
-  if (item.list === 'thoughts') return true;
+  if (item.list === 'thoughts' || item.list === 'info') return true;
   return hasShortTitles(item.list) && (needsHeadline(item.title) || Boolean(item.shortTitle));
 }
 

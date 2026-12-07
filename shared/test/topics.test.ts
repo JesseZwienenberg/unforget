@@ -77,3 +77,44 @@ describe('thoughts the device files by itself', () => {
     expect(capture('Tandarts: bel morgen', ['Annika'])).toMatchObject({ list: 'personal', provisional: true });
   });
 });
+
+describe('Info the device files by itself', () => {
+  const info = (text: string, infoTopics: string[] = [], topics: string[] = []) => createCapture(text, 'typed', NOW, DEFAULT_SETTINGS, newId, topics, infoTopics).item;
+
+  it('files "c …" under Info, final at once, so the sorter never sees it', () => {
+    const item = info('c parkeercode kantoor 4821#');
+    expect(item).toMatchObject({ list: 'info', title: 'Parkeercode kantoor 4821#', topic: null, provisional: false, remindAt: null });
+  });
+
+  it('"c Office: …" names a group, in the spelling Info already uses', () => {
+    expect(info('c Kantoor: parkeercode 4821#')).toMatchObject({ list: 'info', topic: 'Kantoor', title: 'Parkeercode 4821#' });
+    expect(info('C kantoor: wifi Gast-2026', ['Kantoor'])).toMatchObject({ list: 'info', topic: 'Kantoor', title: 'Wifi Gast-2026' });
+  });
+
+  it('keeps the text as typed: no time is read from it', () => {
+    expect(info('c alarm over 10 min uit: 1234')).toMatchObject({ list: 'info', remindAt: null });
+  });
+
+  it('never catches an English sentence that starts with "I", nor a group without the prefix', () => {
+    expect(info('I need to call mom')).toMatchObject({ list: 'personal', provisional: true });
+    expect(info('i need to call mom')).toMatchObject({ list: 'personal', provisional: true });
+    expect(info('Kantoor: parkeercode 4821#', ['Kantoor'])).toMatchObject({ provisional: true });
+    expect(info('C-vitamine kopen')).toMatchObject({ provisional: true });
+  });
+
+  it('Info topics and thought topics are kept apart', () => {
+    const items = [
+      { ...info('c Kantoor: code 1'), updatedAt: '2026-11-30T11:00:00.000Z' },
+      { ...capture('t Annika: iets'), updatedAt: '2026-11-30T11:01:00.000Z' },
+    ];
+    expect(knownTopics(items)).toEqual(['Annika']);
+    expect(knownTopics(items, 'info')).toEqual(['Kantoor']);
+    // A thought topic does not make "Kantoor: …" Info, and an Info topic does not make it a thought.
+    expect(info('Kantoor: iets', [], ['Annika'])).toMatchObject({ provisional: true });
+  });
+
+  it('"t …" still makes a thought, and the Info prefix wins only for itself', () => {
+    expect(info('t Annika: iets')).toMatchObject({ list: 'thoughts', topic: 'Annika' });
+    expect(deviceThought('c Kantoor: code', P, ['Kantoor'])).toBeNull();
+  });
+});
