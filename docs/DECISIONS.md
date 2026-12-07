@@ -426,6 +426,14 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - The browser tests find Home by the house (`/^Home/`), not in the tab bar.
 - Frontend: about 51.7 KB of the 80 KB budget.
 
+## After v1: Info, server groundwork (Jesse, 7 Dec)
+
+- Info is a fifth list (`info`), like Thoughts was: an item on a list, not a separate table or a flag. It syncs, shows up in search and can be moved like any other item. No migration: `items.list` is plain text without a check.
+- The server and the shared code accept `info` (`ALL_LISTS`) one step before the app offers it (`LISTS`, `VisibleList` leave it out until the Info tab ships): if the tab is ever reverted, a phone holding Info items still syncs. An app version without Info shows such an item on Home only, named "Info"; its edit sheet keeps the list unless another one is picked.
+- Info items use the existing `topic` column for their group ("Office"). The topics the sorter is told about stay those of thoughts only.
+- Info never fades: not after a period, not after a time it may have, and never "fading soon" in the digest. A code is kept to be looked up, maybe a year later. Moving an item off Info gives it its new list's rule.
+- Info items get no short title from the model (not in `TITLED_LISTS`): what is filed under Info with its prefix must never reach the Anthropic API, and codes are short anyway.
+
 ## Later
 
 Nothing yet.
