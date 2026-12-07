@@ -4,7 +4,7 @@
 
 - **M0 – Bootstrap** (accepted 26 Nov 2026).
 - **M1 – Capture** (accepted 27 Nov 2026). Finding: no automatic keyboard on a cold start; handled with tap-anywhere-to-type.
-- **M3 – LLM sorting** (in use since 27 Nov). Follow-ups done: no list jump while sorting, capitalised titles, spending overview, grocery rename fix. Eval set: 93 of 93 (7 Dec, after "the sorter learns Info"; median response about 0.9 s).
+- **M3 – LLM sorting** (in use since 27 Nov). Follow-ups done: no list jump while sorting, capitalised titles, spending overview, grocery rename fix. Eval set: 101 of 101 (7 Dec, after "split only when it is really obvious"; median response about 0.9 s).
 
 ## Not yet confirmed by a phone test
 

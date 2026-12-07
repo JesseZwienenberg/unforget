@@ -94,6 +94,6 @@ describe('settling a capture with brackets', () => {
 
   it('the prompt keeps brackets inside one item and splits only when it is really obvious', () => {
     expect(SYSTEM_PROMPT).toContain('only when the capture obviously holds several things');
-    expect(SYSTEM_PROMPT).toContain('details or steps in brackets or after a colon or dash');
+    expect(SYSTEM_PROMPT).toContain('"offerte schilder aanvragen (eerst kozijnen opmeten)" and "verhuizing regelen: busje huren, dozen halen" are each one item');
   });
 });
