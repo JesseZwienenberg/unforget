@@ -5,9 +5,10 @@
   import CaptureBar from './components/CaptureBar.svelte';
   import ItemRow from './components/ItemRow.svelte';
   import Sheet from './components/Sheet.svelte';
-  import { app, TAB_ORDER } from './lib/app.svelte';
+  import { tick, untrack } from 'svelte';
+  import { app, TAB_ORDER, type Tab } from './lib/app.svelte';
   import { searchView } from './lib/search';
-  import { neighbour, swipeStep } from './lib/swipe';
+  import { addSample, dragAxis, dragOffset, neighbour, settleMs, settleStep, speed, type Sample } from './lib/swipe';
   import { groceryLabel, groceryView, homeView, infoView, listItems, thoughtsView } from './lib/views';
 
   // A failure to start is shown as a banner (see storageError); nothing more to do here.
@@ -21,25 +22,104 @@
   const todayCount = $derived(home.overdue.length + home.today.length);
   const todayDate = $derived(localDate(app.now, app.timeZone));
   const groceries = $derived(groceryView(settled, app.settings));
-  const list = $derived(app.tab === 'work' || app.tab === 'personal' ? listItems(settled, app.tab) : []);
-  const thoughts = $derived(app.tab === 'thoughts' ? thoughtsView(settled) : []);
-  const info = $derived(app.tab === 'info' ? infoView(settled) : []);
   const found = $derived(app.searching ? searchView(app.query, app.items, app.searchArchive) : null);
 
-  // Sideways swipe between tabs, Home first.
-  let touch: { x: number; y: number; at: number } | null = null;
+  const place = (tab: Tab) => TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(app.tab);
 
-  function touchStart(event: TouchEvent) {
-    const t = event.touches.length === 1 ? event.touches[0] : undefined;
-    touch = t ? { x: t.clientX, y: t.clientY, at: event.timeStamp } : null;
+  // Sideways swipe between tabs, Home first. Normally only the open tab is drawn. While a swipe
+  // runs (and settles), its neighbours are drawn beside it, so the next tab slides into view
+  // under the finger.
+  let sides = $state<Tab[] | null>(null);
+  const panels = $derived(sides?.includes(app.tab) ? sides : [app.tab]);
+  let pager = $state<HTMLDivElement>();
+  let drag: { id: number; x: number; y: number; axis: 'x' | 'y' | null; offset: number; width: number; samples: Sample[] } | null = null;
+  let settling: (() => void) | null = null;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // The list scrolls up and down by itself (`touch-action: pan-y`); a sideways drag is ours.
+  // When the browser takes a gesture for scrolling it sends pointercancel.
+  function pointerDown(event: PointerEvent) {
+    if (event.pointerType === 'mouse' || !event.isPrimary || drag || app.searching || !pager) return;
+    settling?.(); // a quick second swipe: finish the first one's last few pixels at once
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: null, offset: 0, width: pager.clientWidth, samples: [] };
   }
 
-  function touchEnd(event: TouchEvent) {
-    const t = event.changedTouches[0];
-    if (!touch || !t) return;
-    const step = swipeStep(t.clientX - touch.x, t.clientY - touch.y, event.timeStamp - touch.at);
-    touch = null;
-    if (step && !app.searching) app.showTab(neighbour(TAB_ORDER, app.tab, step));
+  function pointerMove(event: PointerEvent) {
+    if (!drag || event.pointerId !== drag.id || !pager) return;
+    let dx = event.clientX - drag.x;
+    if (!drag.axis) {
+      drag.axis = dragAxis(dx, event.clientY - drag.y);
+      if (drag.axis === 'y') return void (drag = null);
+      if (!drag.axis) return;
+      // Picked up as a swipe: start from here, so the page doesn't jump by the slop.
+      drag.x = event.clientX;
+      dx = 0;
+      app.slide = 0;
+      const i = TAB_ORDER.indexOf(app.tab);
+      sides = TAB_ORDER.slice(Math.max(0, i - 1), i + 2);
+      pager.style.willChange = 'transform';
+    }
+    const i = TAB_ORDER.indexOf(app.tab);
+    drag.offset = dragOffset(dx, i > 0, i < TAB_ORDER.length - 1, drag.width);
+    addSample(drag.samples, event.timeStamp, event.clientX);
+    pager.style.transform = `translateX(${drag.offset}px)`;
+  }
+
+  function pointerUp(event: PointerEvent, cancelled = false) {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { axis, offset, width, samples } = drag;
+    drag = null;
+    if (axis !== 'x') return;
+    addSample(samples, event.timeStamp, event.clientX);
+    const step = cancelled ? 0 : settleStep(offset, speed(samples, event.timeStamp), width);
+    void settle(neighbour(TAB_ORDER, app.tab, step), offset, width);
+  }
+
+  /** Lets the page glide from `offset` to the `target` tab, then draws only that tab again. */
+  async function settle(target: Tab, offset: number, width: number) {
+    const el = pager;
+    if (!el) return;
+    let from = offset;
+    if (target !== app.tab) {
+      // Switch now, inside the finger's own event (so the back gesture's history entry counts):
+      // the title, glow and tabs follow at once, and the page keeps its place on screen and
+      // glides the rest of the way. The tab beyond the target is not needed.
+      from += place(target) * width;
+      sides = [app.tab, target];
+      app.showTab(target);
+      app.slide = 0; // the page glides in by itself: no slide-in on top of that
+      await tick();
+    }
+    // transitionend bubbles up from the rows too; only the page's own one counts.
+    const ended = (event: TransitionEvent) => event.target === el && done();
+    const done = () => {
+      if (settling !== done) return;
+      settling = null;
+      el.removeEventListener('transitionend', ended);
+      el.style.transition = el.style.transform = el.style.willChange = '';
+      sides = null;
+    };
+    settling = done;
+    const ms = still() ? 0 : settleMs(from);
+    el.style.transition = 'none';
+    el.style.transform = `translateX(${from}px)`;
+    if (!ms || !from) return done();
+    void el.offsetWidth; // start the transition from `from`
+    el.style.transition = `transform ${ms}ms cubic-bezier(0.2, 0.8, 0.2, 1)`;
+    el.style.transform = 'translateX(0px)';
+    el.addEventListener('transitionend', ended);
+    setTimeout(done, ms + 100);
+  }
+
+  // A tab opened another way during a swipe (a tap, the house, the back gesture) ends the swipe.
+  $effect(() => {
+    if (sides && !sides.includes(app.tab)) untrack(stopSwipe);
+  });
+  function stopSwipe() {
+    drag = null;
+    if (settling) return settling();
+    if (pager) pager.style.transform = pager.style.willChange = '';
+    sides = null;
   }
 
   // A tap on empty space opens the keyboard: Android will not open it by itself on a cold start.
@@ -65,6 +145,97 @@
   });
 </script>
 
+{#snippet page(tab: Tab)}
+  {#if !app.ready}
+    <!-- local data loads in a few milliseconds; show nothing rather than flash -->
+  {:else if tab === 'home'}
+    {#if home.overdue.length}
+      <h2 class="late">Overdue</h2>
+      <ul>
+        {#each home.overdue as item (item.id)}<ItemRow {item} showList />{/each}
+      </ul>
+    {/if}
+    {#if home.today.length}
+      <h2>Due today</h2>
+      <ul>
+        {#each home.today as item (item.id)}<ItemRow {item} showList />{/each}
+      </ul>
+    {/if}
+    {#if home.starred.length}
+      <h2>Starred</h2>
+      <ul>
+        {#each home.starred as item (item.id)}<ItemRow {item} showList />{/each}
+      </ul>
+    {/if}
+    {#each home.days as day (day.day)}
+      <h2>{capitalizeFirst(formatDay(day.day, todayDate))}</h2>
+      <ul>
+        {#each day.items as item (item.id)}<ItemRow {item} showList />{/each}
+      </ul>
+    {/each}
+    {#if !todayCount && !home.starred.length && !home.days.length}<p class="empty">Nothing new this week. Whatever you type below shows up here.</p>{/if}
+  {:else if tab === 'groceries'}
+    {#if groceries.starred.length}
+      <h2>Starred</h2>
+      <ul>
+        {#each groceries.starred as item (item.id)}<ItemRow {item} />{/each}
+      </ul>
+    {/if}
+    {#each groceries.sections as section (section.name)}
+      <h2>{section.name}</h2>
+      <ul>
+        {#each section.items as item (item.id)}<ItemRow {item} />{/each}
+      </ul>
+    {/each}
+    {#if !groceries.sections.length && !groceries.starred.length}<p class="empty">Nothing to buy. Start a line with “g ” to add something.</p>{/if}
+    {#if groceries.recent.length}
+      <h2>Recent</h2>
+      <div class="recent">
+        {#each groceries.recent as item (item.id)}
+          <button type="button" onclick={() => app.readd(item.id)}><span aria-hidden="true">+</span> {groceryLabel(item)}</button>
+        {/each}
+      </div>
+    {/if}
+  {:else if tab === 'thoughts'}
+    {@const thoughts = thoughtsView(settled)}
+    {#each thoughts as group (group.topic?.toLowerCase() ?? '')}
+      <div class="topic">
+        <h2>{group.topic ?? 'No topic'}</h2>
+        <button type="button" aria-label="Talked about {group.topic ?? 'thoughts without a topic'}" onclick={() => app.talkedAbout(group.topic)}>Talked about</button>
+      </div>
+      <ul>
+        {#each group.items as item (item.id)}<ItemRow {item} />{/each}
+      </ul>
+    {/each}
+    {#if !thoughts.length}
+      <p class="empty">
+        No thoughts yet. Start a line with “{app.settings.prefixes.thoughts} Annika: ” to keep a thought about Annika for later. After that, “Annika: ” is enough.
+      </p>
+    {/if}
+  {:else if tab === 'info'}
+    {@const info = infoView(settled)}
+    {#each info as group (group.topic?.toLowerCase() ?? '')}
+      <h2>{group.topic ?? 'No topic'}</h2>
+      <ul>
+        {#each group.items as item (item.id)}<ItemRow {item} />{/each}
+      </ul>
+    {/each}
+    {#if !info.length}
+      <p class="empty">
+        Codes, passwords, numbers: whatever you want to look up later. Start a line with “{app.settings.prefixes.info} ” to keep it here, or “{app.settings.prefixes.info} Office: ” to group it under Office. Info never fades.
+      </p>
+    {/if}
+  {:else}
+    {@const list = listItems(settled, tab)}
+    <ul>
+      {#each list as item (item.id)}<ItemRow {item} />{/each}
+    </ul>
+    {#if !list.length}
+      <p class="empty">Nothing here. Start a line with “{app.settings.prefixes[tab]} ” to file it under {LIST_NAMES[tab]}.</p>
+    {/if}
+  {/if}
+{/snippet}
+
 <div class="shell" data-tab={app.tab}>
   <header>
     <!-- Home is the house at the top left; its badge counts what is overdue or due today. -->
@@ -89,7 +260,13 @@
   </header>
 
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-  <main onclick={focusOnEmptyTap} ontouchstart={touchStart} ontouchend={touchEnd} ontouchcancel={() => (touch = null)}>
+  <main
+    onclick={focusOnEmptyTap}
+    onpointerdown={pointerDown}
+    onpointermove={pointerMove}
+    onpointerup={(e) => pointerUp(e)}
+    onpointercancel={(e) => pointerUp(e, true)}
+  >
     {#if app.ready && app.syncState !== 'unconfigured' && app.pushState === 'off'}
       <div class="banner">
         <span>Reminders can't reach you yet.</span>
@@ -99,122 +276,41 @@
     {#if app.storageError}
       <div class="banner bad" role="alert"><span>{app.storageError}</span></div>
     {/if}
-    {#if found}
-    <div class="view" style:--from={0}>
-      {#if !app.query}
-        <p class="empty">Type a word to find anything you saved: every list, ticked-off items and the archive.</p>
+    <div class="pager" bind:this={pager}>
+      {#if found}
+        <div class="view">
+          {#if !app.query}
+            <p class="empty">Type a word to find anything you saved: every list, ticked-off items and the archive.</p>
+          {:else}
+            <ul>
+              {#each found.open as item (item.id)}<ItemRow {item} showList />{/each}
+            </ul>
+            {#if found.closed.length}
+              <h2>Ticked off and archived</h2>
+              <ul>
+                {#each found.closed as item (item.id)}
+                  <li class="closed">
+                    <span>
+                      {item.list === 'groceries' ? groceryLabel(item) : item.title}
+                      <small>{item.list === 'thoughts' && item.topic ? `${LIST_NAMES.thoughts} › ${item.topic}` : LIST_NAMES[item.list]} · {item.status === 'done' ? 'done' : 'faded'} {formatWhen(item.updatedAt, app.timeZone, app.now)}</small>
+                    </span>
+                    <button type="button" aria-label="Restore: {item.title}" onclick={() => app.restore(item)}>Restore</button>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+            {#if !found.open.length && !found.closed.length}<p class="empty">Nothing found for “{app.query}”.</p>{/if}
+          {/if}
+        </div>
       {:else}
-        <ul>
-          {#each found.open as item (item.id)}<ItemRow {item} showList />{/each}
-        </ul>
-        {#if found.closed.length}
-          <h2>Ticked off and archived</h2>
-          <ul>
-            {#each found.closed as item (item.id)}
-              <li class="closed">
-                <span>
-                  {item.list === 'groceries' ? groceryLabel(item) : item.title}
-                  <small>{item.list === 'thoughts' && item.topic ? `${LIST_NAMES.thoughts} › ${item.topic}` : LIST_NAMES[item.list]} · {item.status === 'done' ? 'done' : 'faded'} {formatWhen(item.updatedAt, app.timeZone, app.now)}</small>
-                </span>
-                <button type="button" aria-label="Restore: {item.title}" onclick={() => app.restore(item)}>Restore</button>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-        {#if !found.open.length && !found.closed.length}<p class="empty">Nothing found for “{app.query}”.</p>{/if}
+        <!-- Each tab is its own scrolling page; a swipe draws its neighbours beside it. -->
+        {#each panels as tab (tab)}
+          <div class="view" class:enter={tab === app.tab && app.slide} data-panel={tab} style:--at={place(tab)} style:--from={app.slide} inert={tab !== app.tab}>
+            {@render page(tab)}
+          </div>
+        {/each}
       {/if}
     </div>
-    {:else}
-    {#key app.tab}
-    <div class="view" style:--from={app.slide}>
-    {#if !app.ready}
-      <!-- local data loads in a few milliseconds; show nothing rather than flash -->
-    {:else if app.tab === 'home'}
-      {#if home.overdue.length}
-        <h2 class="late">Overdue</h2>
-        <ul>
-          {#each home.overdue as item (item.id)}<ItemRow {item} showList />{/each}
-        </ul>
-      {/if}
-      {#if home.today.length}
-        <h2>Due today</h2>
-        <ul>
-          {#each home.today as item (item.id)}<ItemRow {item} showList />{/each}
-        </ul>
-      {/if}
-      {#if home.starred.length}
-        <h2>Starred</h2>
-        <ul>
-          {#each home.starred as item (item.id)}<ItemRow {item} showList />{/each}
-        </ul>
-      {/if}
-      {#each home.days as day (day.day)}
-        <h2>{capitalizeFirst(formatDay(day.day, todayDate))}</h2>
-        <ul>
-          {#each day.items as item (item.id)}<ItemRow {item} showList />{/each}
-        </ul>
-      {/each}
-      {#if !todayCount && !home.starred.length && !home.days.length}<p class="empty">Nothing new this week. Whatever you type below shows up here.</p>{/if}
-    {:else if app.tab === 'groceries'}
-      {#if groceries.starred.length}
-        <h2>Starred</h2>
-        <ul>
-          {#each groceries.starred as item (item.id)}<ItemRow {item} />{/each}
-        </ul>
-      {/if}
-      {#each groceries.sections as section (section.name)}
-        <h2>{section.name}</h2>
-        <ul>
-          {#each section.items as item (item.id)}<ItemRow {item} />{/each}
-        </ul>
-      {/each}
-      {#if !groceries.sections.length && !groceries.starred.length}<p class="empty">Nothing to buy. Start a line with “g ” to add something.</p>{/if}
-      {#if groceries.recent.length}
-        <h2>Recent</h2>
-        <div class="recent">
-          {#each groceries.recent as item (item.id)}
-            <button type="button" onclick={() => app.readd(item.id)}><span aria-hidden="true">+</span> {groceryLabel(item)}</button>
-          {/each}
-        </div>
-      {/if}
-    {:else if app.tab === 'thoughts'}
-      {#each thoughts as group (group.topic?.toLowerCase() ?? '')}
-        <div class="topic">
-          <h2>{group.topic ?? 'No topic'}</h2>
-          <button type="button" aria-label="Talked about {group.topic ?? 'thoughts without a topic'}" onclick={() => app.talkedAbout(group.topic)}>Talked about</button>
-        </div>
-        <ul>
-          {#each group.items as item (item.id)}<ItemRow {item} />{/each}
-        </ul>
-      {/each}
-      {#if !thoughts.length}
-        <p class="empty">
-          No thoughts yet. Start a line with “{app.settings.prefixes.thoughts} Annika: ” to keep a thought about Annika for later. After that, “Annika: ” is enough.
-        </p>
-      {/if}
-    {:else if app.tab === 'info'}
-      {#each info as group (group.topic?.toLowerCase() ?? '')}
-        <h2>{group.topic ?? 'No topic'}</h2>
-        <ul>
-          {#each group.items as item (item.id)}<ItemRow {item} />{/each}
-        </ul>
-      {/each}
-      {#if !info.length}
-        <p class="empty">
-          Codes, passwords, numbers: whatever you want to look up later. Start a line with “{app.settings.prefixes.info} ” to keep it here, or “{app.settings.prefixes.info} Office: ” to group it under Office. Info never fades.
-        </p>
-      {/if}
-    {:else}
-      <ul>
-        {#each list as item (item.id)}<ItemRow {item} />{/each}
-      </ul>
-      {#if !list.length}
-        <p class="empty">Nothing here. Start a line with “{app.settings.prefixes[app.tab]} ” to file it under {LIST_NAMES[app.tab]}.</p>
-      {/if}
-    {/if}
-    </div>
-    {/key}
-    {/if}
   </main>
 
   <div class="dock">
@@ -601,13 +697,29 @@
   main {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    /* clip, not hidden: the neighbouring tabs beside the page must never be scrolled into view */
+    overflow: clip;
     /* Up/down scrolls; sideways is ours (swipe between tabs). */
     touch-action: pan-y;
-    padding: 0 0.85rem 1.75rem;
     /* the list fades out just above the tabs */
     mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
+  }
+  /* The tabs lie side by side; a swipe moves this whole strip with the finger. */
+  .pager {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+  /* One tab: it scrolls up and down by itself, and sits `--at` screens to the side. */
+  .view {
+    position: absolute;
+    inset: 0 calc(var(--at, 0) * -100%) 0 calc(var(--at, 0) * 100%);
+    overflow-x: hidden;
+    overflow-y: auto;
+    touch-action: pan-y;
+    padding: 0 0.85rem 1.75rem;
   }
   /* Each section is one glass panel. No blur: nothing scrolls behind it, so it would cost
      scrolling speed for nothing. */
@@ -789,7 +901,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    margin: 0.5rem 0 0;
+    flex: none;
+    margin: 0.5rem 0.85rem 0;
     padding: 0.6rem 0.6rem 0.6rem 0.9rem;
     border-radius: 1.1rem;
     border: 1.5px solid var(--warn);
@@ -801,7 +914,8 @@
     color: var(--bad);
     font-weight: 600;
   }
-  .view {
+  /* After a tab tap (not a swipe) the new tab slides in a little from its side. */
+  .view.enter {
     animation: slide 0.16s ease-out;
   }
   @keyframes slide {
@@ -837,7 +951,7 @@
     font-weight: 650;
   }
   @media (prefers-reduced-motion: reduce) {
-    .view,
+    .view.enter,
     .toast,
     .status.busy i {
       animation: none;
