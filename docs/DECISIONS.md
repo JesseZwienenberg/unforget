@@ -447,6 +447,20 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - The browser test against a local server checks that an Info capture reaches the server with its list and topic, the laptop sees it, Copy puts the value on the clipboard, and the stand-in model never receives it.
 - Frontend: 52.6 KB of the 80 KB budget (+0.9 KB).
 
+## After v1: swiping follows the finger (Jesse, 7 Dec)
+
+- Jesse wanted to see the next tab coming in while swiping. The page now moves with the finger, with the neighbouring tab beside it, like Android's own tabs. This replaces the M5 rule (a quick flick of at least 56 px within 0.7 s, decided only when the finger lifts).
+- Built with pointer events and `touch-action: pan-y`, not native horizontal scroll-snap: with scroll-snap every tab would have to be drawn all the time (more work at start-up and on every change, and every list twice in the page, which the browser tests can't tell apart). Now only the open tab is drawn; its neighbours are added when a swipe starts and removed when it ends.
+- Who owns a gesture is decided once, when the finger has moved 10 px: mostly sideways is a swipe, otherwise a scroll. That is Chrome's own rule for `pan-y`, so the two agree; when Chrome does take a gesture for scrolling it sends pointercancel, and the page glides back. The 10 px are not added to the page's movement, so it doesn't jump when the swipe is picked up.
+- On release it goes over to the next tab when that fills at least 40% of the screen, or after a flick (at least 0.3 px/ms over the last 100 ms, and at least 24 px). A flick back undoes a long drag. Past the first and last tab the page gives a little (a fifth of the finger's distance) and springs back.
+- The tab switches the moment the finger lifts (title, glow, tab highlight), and the page glides the rest of the way in 140–300 ms, ease-out. A second swipe during the glide finishes the first at once. With "reduce motion" the page jumps instead of gliding (the drag itself still follows the finger).
+- Each tab is its own scrolling page now (`.view`), instead of `main` scrolling. So a swipe shows the neighbour from its top, and a tab opens at its top. The banners (notifications off, storage refused) stay above the tabs and no longer scroll away.
+- A swipe opens the tab through `app.showTab` like every other way of changing tab, inside the finger's own event, so the back gesture still goes Home. A tab opened another way during a swipe (the house, a tap, back) ends the swipe at once.
+- Tab taps keep their short slide-in; a swipe has none (it would play after the glide). The mouse never swipes, as before.
+- The browser test drives real touches through Chrome (CDP `Input.dispatchTouchEvent`), with timestamps set by the test so flick speeds are exact on any machine. It checks the next tab is in view mid-swipe, a third of the way glides back, a slow drag past 40% goes over, a flick, scrolling, the back gesture after swiping, both ends, a tab tap and the house.
+- Found while testing: in Chrome's touch input (seen with emulated touches, also on a bare page without any of our code), a tap within about a second after a sideways flick gives no click. The old swipe had the same. Not seen on the phone so far; if Jesse ever notices a missed tap right after swiping, start here.
+- Frontend: 53.5 KB of the 80 KB budget (+0.9 KB).
+
 ## Later
 
 Nothing yet.
