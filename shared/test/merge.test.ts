@@ -74,7 +74,7 @@ describe('settings', () => {
   it('fills in missing settings with defaults', () => {
     const s = withDefaults({ timeZone: 'UTC', prefixes: { work: 'j' }, fading: { personalDays: 3 } });
     expect(s.timeZone).toBe('UTC');
-    expect(s.prefixes).toEqual({ work: 'j', personal: 'p', groceries: 'g', thoughts: 't' });
+    expect(s.prefixes).toEqual({ work: 'j', personal: 'p', groceries: 'g', thoughts: 't', info: 'c' });
     expect(s.fading).toEqual({ personalDays: 3, workDays: 30, overdueDays: 7, groceriesDays: null, thoughtsDays: 30 });
     expect(withDefaults(null)).toEqual(DEFAULT_SETTINGS);
   });

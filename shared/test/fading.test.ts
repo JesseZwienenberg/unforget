@@ -238,8 +238,13 @@ describe('settings validation', () => {
     expect(s.llm).toEqual({ enabled: true, dailyCap: 50, learnFromFixes: true });
   });
 
+  it('gives settings saved before Info the Info prefix "c", keeping the other prefixes', () => {
+    const old = { ...S, prefixes: { work: 'werk', personal: 'p', groceries: 'g', thoughts: 't' } };
+    expect(withDefaults(old).prefixes).toEqual({ work: 'werk', personal: 'p', groceries: 'g', thoughts: 't', info: 'c' });
+  });
+
   it('explains what to fix', () => {
-    const bad: Settings = { ...S, timeZone: 'Nowhere', prefixes: { work: 'w', personal: 'w', groceries: 'g', thoughts: 't' }, grocerySections: [], llm: { ...S.llm, dailyCap: 1.5 } };
+    const bad: Settings = { ...S, timeZone: 'Nowhere', prefixes: { work: 'w', personal: 'w', groceries: 'g', thoughts: 't', info: 'c' }, grocerySections: [], llm: { ...S.llm, dailyCap: 1.5 } };
     const problems = settingsProblems(bad);
     expect(problems).toHaveLength(4);
     expect(problems[0]).toContain('Time zone');

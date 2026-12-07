@@ -2,7 +2,8 @@
 
 A one-box capture app for one person. Type anything, in Dutch or English, press enter, done.
 The app splits it into items, files them under Work, Personal or Groceries (or keeps them
-as Thoughts, grouped by topic), and turns any time it finds into a reminder. Nothing needs
+as Thoughts, grouped by topic, or as Info to look up later), and turns any time it finds into
+a reminder. Nothing needs
 organising: items with a time remind you, items without one quietly fade away.
 
 **Status:** v1 feature-complete (M0 to M5 built). See [docs/PROGRESS.md](docs/PROGRESS.md)
@@ -90,7 +91,8 @@ run summary (and, for a pull request, in a comment on it).
 
 Nothing lives forever untouched. Every night at 03:00 local time the Worker archives items
 whose time is up: undated Personal items after 14 days, undated Work items and thoughts after
-30, and overdue items 7 days after their time. Groceries and starred items stay until ticked off. Archived is never
+30, and overdue items 7 days after their time. Groceries and starred items stay until ticked off,
+and Info never fades. Archived is never
 deleted: the archive (tap the dot in the top right → **Open archive**) lists faded and
 ticked-off items, and a tap restores one with a fresh clock. Snoozing, editing or re-adding
 an item also restarts its clock.
@@ -113,8 +115,13 @@ The app stores the token on the device and removes it from the address bar.
 
 ## Using it
 
-- Type and press enter. `w `, `p `, `g ` or `t ` at the start files it under Work, Personal,
-  Groceries or Thoughts; without a prefix the sorter decides (Personal if it can't).
+- Type and press enter. `w `, `p `, `g `, `t ` or `c ` at the start files it under Work, Personal,
+  Groceries, Thoughts or Info; without a prefix the sorter decides (Personal if it can't).
+- **Info** is for things to look up later: a parking code, a Wi-Fi password, a number plate.
+  `c parkeercode kantoor 4821#` keeps it; `c Kantoor: wifi: Gast-2026` groups it under Kantoor.
+  It is filed on the phone (never sent to the sorter), kept word for word and never fades.
+  Tap one to see it large, with **Copy** (the part after "label: ", or all of it) and **Not
+  needed anymore** (to the archive).
 - Thoughts are things to bring up or remember for a while, grouped by topic. `t Annika: …`
   starts a topic; after that `Annika: …` is enough, and those never go to the sorter. Without
   that, the sorter recognises a thought too ("vragen aan Annika hoe haar presentatie ging")
@@ -150,8 +157,8 @@ The app stores the token on the device and removes it from the address bar.
   captured in the last 7 days (except groceries), newest first, with its list on each row.
   The house at the top left takes you there from anywhere; its badge counts what is overdue or
   due today.
-- Tap the tabs above the box (Work, Personal, Groceries, Thoughts) or swipe sideways to move
-  between them; Home comes first when swiping.
+- Tap the tabs above the box (Work, Personal, Groceries, Thoughts, Info) or swipe sideways to
+  move between them; Home comes first when swiping.
 - The back gesture closes what is open: a sheet, then search, then a list tab (back to Home).
   On Home it leaves the app.
 - Tap the star at the right of a row to star it: it gets a soft gold background, moves to the top of

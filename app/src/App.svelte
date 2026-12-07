@@ -8,7 +8,7 @@
   import { app, TAB_ORDER } from './lib/app.svelte';
   import { searchView } from './lib/search';
   import { neighbour, swipeStep } from './lib/swipe';
-  import { groceryLabel, groceryView, homeView, listItems, thoughtsView } from './lib/views';
+  import { groceryLabel, groceryView, homeView, infoView, listItems, thoughtsView } from './lib/views';
 
   // A failure to start is shown as a banner (see storageError); nothing more to do here.
   app.start().catch(() => undefined);
@@ -23,6 +23,7 @@
   const groceries = $derived(groceryView(settled, app.settings));
   const list = $derived(app.tab === 'work' || app.tab === 'personal' ? listItems(settled, app.tab) : []);
   const thoughts = $derived(app.tab === 'thoughts' ? thoughtsView(settled) : []);
+  const info = $derived(app.tab === 'info' ? infoView(settled) : []);
   const found = $derived(app.searching ? searchView(app.query, app.items, app.searchArchive) : null);
 
   // Sideways swipe between tabs, Home first.
@@ -191,6 +192,18 @@
           No thoughts yet. Start a line with “{app.settings.prefixes.thoughts} Annika: ” to keep a thought about Annika for later. After that, “Annika: ” is enough.
         </p>
       {/if}
+    {:else if app.tab === 'info'}
+      {#each info as group (group.topic?.toLowerCase() ?? '')}
+        <h2>{group.topic ?? 'No topic'}</h2>
+        <ul>
+          {#each group.items as item (item.id)}<ItemRow {item} />{/each}
+        </ul>
+      {/each}
+      {#if !info.length}
+        <p class="empty">
+          Codes, passwords, numbers: whatever you want to look up later. Start a line with “{app.settings.prefixes.info} ” to keep it here, or “{app.settings.prefixes.info} Office: ” to group it under Office. Info never fades.
+        </p>
+      {/if}
     {:else}
       <ul>
         {#each list as item (item.id)}<ItemRow {item} />{/each}
@@ -316,6 +329,7 @@
     --c-personal: #a35cff;
     --c-groceries: #10b981;
     --c-thoughts: #f59e0b;
+    --c-info: #f43f5e;
     /* the magnifier, drawn in CSS (as a mask), in the header and in the box while searching */
     --magnifier: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E");
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -416,7 +430,22 @@
     --chip: rgb(245 158 11 / 0.14);
     --chip-ink: #a05a00;
   }
+  .shell[data-tab='info'] {
+    --g1: #f43f5e;
+    --g2: #fb7185;
+    --g3: #f59e0b;
+    --glow: rgb(244 63 94 / 0.22);
+    --pool: rgb(244 63 94 / 0.14);
+    --chip: rgb(244 63 94 / 0.12);
+    --chip-ink: #be123c;
+  }
   @media (prefers-color-scheme: dark) {
+    .shell[data-tab='info'] {
+      --glow: rgb(244 63 94 / 0.42);
+      --pool: rgb(244 63 94 / 0.18);
+      --chip: rgb(244 63 94 / 0.16);
+      --chip-ink: #fda4af;
+    }
     .shell[data-tab='work'] {
       --glow: rgb(47 120 255 / 0.45);
       --pool: rgb(47 120 255 / 0.2);

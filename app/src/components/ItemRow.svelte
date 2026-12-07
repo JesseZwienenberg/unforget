@@ -15,9 +15,14 @@
 </script>
 
 <li class:starred={item.starred} class:late={remindLate || dueLate}>
-  <button type="button" class="check" aria-label="Mark done: {label}" onclick={() => app.setDone(item.id, true)}>
-    <span aria-hidden="true"></span>
-  </button>
+  {#if item.list === 'info'}
+    <!-- Info is kept to be looked up, not ticked off: a mark instead of the circle. -->
+    <span class="keep" aria-hidden="true"></span>
+  {:else}
+    <button type="button" class="check" aria-label="Mark done: {label}" onclick={() => app.setDone(item.id, true)}>
+      <span aria-hidden="true"></span>
+    </button>
+  {/if}
   <button type="button" class="body" onclick={() => app.open(item)}>
     <span class="title">{label}</span>
     {#if warning}<span class="warning">⚠ {warning}</span>{/if}
@@ -25,7 +30,7 @@
       <span class="meta">
         {#if item.remindAt}<span class="pill when" class:late={remindLate}>{formatWhen(item.remindAt, app.timeZone, app.now)}</span>{/if}
         {#if due}<span class="pill" class:late={dueLate}>due {formatDay(due, today)}</span>{/if}
-        {#if showList}{@const sorting = app.sorting.has(item.id)}<span class="list" data-list={sorting ? undefined : item.list}>{sorting ? 'sorting…' : item.list === 'thoughts' && item.topic ? `${LIST_NAMES.thoughts} › ${item.topic}` : LIST_NAMES[item.list]}</span>{/if}
+        {#if showList}{@const sorting = app.sorting.has(item.id)}<span class="list" data-list={sorting ? undefined : item.list}>{sorting ? 'sorting…' : (item.list === 'thoughts' || item.list === 'info') && item.topic ? `${LIST_NAMES[item.list]} › ${item.topic}` : LIST_NAMES[item.list]}</span>{/if}
         {#if item.unsorted}<span>unsorted</span>{/if}
       </span>
     {/if}
@@ -87,6 +92,20 @@
     background: none;
     display: grid;
     place-items: center;
+  }
+  .keep {
+    flex: none;
+    width: 3.1rem;
+    display: grid;
+    place-items: center;
+  }
+  .keep::before {
+    content: '';
+    width: 1.05rem;
+    height: 1.15rem;
+    background: var(--ring);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linejoin='round'%3E%3Cpath d='M6.5 3.5h11v17L12 16.5l-5.5 4z'/%3E%3C/svg%3E")
+      center / contain no-repeat;
   }
   .check span {
     width: 1.3rem;
@@ -151,6 +170,9 @@
   }
   .list[data-list='thoughts'] {
     --dot: var(--c-thoughts);
+  }
+  .list[data-list='info'] {
+    --dot: var(--c-info);
   }
   /* times and deadlines are small glowing pills */
   .pill {

@@ -55,6 +55,10 @@ describe('searchView', () => {
     const items = [item('p Code fiets', {}, 1), item('w Code alarm', {}, 3), item('p Code kluis', { starred: true }, 2)];
     expect(titles(searchView('code', items, []).open)).toEqual(['Code kluis', 'Code alarm', 'Code fiets']);
   });
+  it('lists Info first: a search is often a lookup', () => {
+    const items = [item('p Code fiets', { starred: true }, 5), item('c Code kluis', { list: 'info' }, 1)];
+    expect(titles(searchView('code', items, []).open)).toEqual(['Code kluis', 'Code fiets']);
+  });
   it('lists ticked-off and faded items apart, most recently changed first', () => {
     const done = item('p Code oud', { status: 'done', updatedAt: '2026-12-01T10:00:00.000Z' });
     const faded = item('p Code ouder', { status: 'archived', updatedAt: '2026-12-03T10:00:00.000Z' });

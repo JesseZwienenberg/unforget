@@ -22,7 +22,9 @@
   let shortTitle = $state(item.shortTitle ?? item.headline ?? '');
   // svelte-ignore state_referenced_locally
   const original = { remind, due };
-  const topics = knownTopics(app.items);
+  // Thoughts and Info each have their own topics.
+  const topics = $derived(knownTopics(app.items, list === 'info' ? 'info' : 'thoughts'));
+  const withTopic = $derived(list === 'thoughts' || list === 'info');
   // A long text gets a multi-line box, like a thought. Decided once, so the box does not
   // change shape while you type.
   // svelte-ignore state_referenced_locally
@@ -52,8 +54,8 @@
       // Untouched fields keep their exact stored value.
       remindAt: remind === original.remind ? item.remindAt : remind ? fromInputValue(remind, app.timeZone) : null,
       dueAt: due === original.due ? item.dueAt : due || null,
-      // Only a thought's topic and a short title shown here are edited; anything else keeps what it had.
-      ...(list === 'thoughts' ? { topic: cleanTopic(topic) } : {}),
+      // Only the topic of a thought or Info item and a short title shown here are edited; anything else keeps what it had.
+      ...(withTopic ? { topic: cleanTopic(topic) } : {}),
       ...(withShortTitle ? { shortTitle: ownTitle() } : {}),
     });
   }
@@ -90,10 +92,10 @@
     </label>
   {/if}
 
-  {#if list === 'thoughts'}
+  {#if withTopic}
     <label class="field">
       <span>Topic</span>
-      <input type="text" bind:value={topic} list="edit-topics" placeholder="Annika, Padel, …" autocomplete="off" enterkeyhint="done" />
+      <input type="text" bind:value={topic} list="edit-topics" placeholder={list === 'info' ? 'Office, Home, Car, …' : 'Annika, Padel, …'} autocomplete="off" enterkeyhint="done" />
       <datalist id="edit-topics">
         {#each topics as t (t)}<option value={t}></option>{/each}
       </datalist>

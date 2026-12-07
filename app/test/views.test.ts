@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '$shared/capture';
 import { DEFAULT_SETTINGS } from '$shared/settings';
 import type { Item } from '$shared/types';
-import { archiveView, groceryAfterEdit, groceryLabel, groceryView, homeView, isOverdue, itemLabel, listItems, thoughtsView, todayView } from '../src/lib/views';
+import { archiveView, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isOverdue, itemLabel, listItems, opensInFull, thoughtsView, todayView } from '../src/lib/views';
 
 const TZ = 'Europe/Amsterdam';
 const NOW = new Date('2026-11-26T13:00:00.000Z'); // Thu 26 Nov 14:00 local
@@ -291,5 +291,44 @@ describe('itemLabel', () => {
     expect(itemLabel(item('t Annika: samen naar de film?', { headline: 'Film' }))).toBe('Samen naar de film?');
     expect(itemLabel(item('p garage bellen', { headline: 'Garage' }))).toBe('Garage bellen');
     expect(itemLabel(item('g melk', { grocery: { canonicalName: 'milk', displayName: 'Melk', quantity: 2, section: 'Dairy & eggs' } }))).toBe('Melk × 2');
+  });
+});
+
+describe('infoView', () => {
+  const info = (title: string, topic: string | null, patch: Partial<Item> = {}) => item(`c ${title}`, { list: 'info', title, topic, provisional: false, ...patch });
+
+  it('groups Info by topic, alphabetically (no topic last), items alphabetically with starred first', () => {
+    const view = infoView([
+      info('Wifi: Gast-2026', 'Kantoor'),
+      info('Alarm 1234', 'thuis'),
+      info('Parkeercode 4821#', 'Kantoor'),
+      info('Kenteken 12-ABC-3', null),
+      info('Deur 77', 'Kantoor', { starred: true }),
+      info('Oud', 'Kantoor', { status: 'done' }),
+      item('p iets anders'),
+    ]);
+    expect(view.map((g) => g.topic)).toEqual(['Kantoor', 'thuis', null]);
+    expect(titles(view[0]!.items)).toEqual(['Deur 77', 'Parkeercode 4821#', 'Wifi: Gast-2026']);
+  });
+
+  it('sorts numbers naturally and ignores capitals', () => {
+    const view = infoView([info('Code 10', 'a'), info('code 9', 'a'), info('x', 'B')]);
+    expect(view.map((g) => g.topic)).toEqual(['a', 'B']);
+    expect(titles(view[0]!.items)).toEqual(['code 9', 'Code 10']);
+  });
+});
+
+describe('Info rows', () => {
+  it('copies the value of "label: value", otherwise the whole text', () => {
+    expect(infoValue('Wifi kantoor: Gast-2026')).toBe('Gast-2026');
+    expect(infoValue('Parkeercode kantoor 4821#')).toBe('Parkeercode kantoor 4821#');
+    expect(infoValue('https://example.com/x')).toBe('https://example.com/x');
+    expect(infoValue('dit is een veel te lange zin om een label te zijn: 42')).toBe('dit is een veel te lange zin om een label te zijn: 42');
+  });
+
+  it('shows the whole text on its row, never cut short, and opens in full', () => {
+    const long = item('c x', { list: 'info', title: 'Garage code eerst de 4 dan de 8 dan de 2 en tot slot de 1 en hekje' });
+    expect(itemLabel(long)).toBe(long.title);
+    expect(opensInFull(long)).toBe(true);
   });
 });

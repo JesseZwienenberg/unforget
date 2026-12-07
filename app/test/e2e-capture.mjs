@@ -546,6 +546,38 @@ try {
   await stranger.page.goto(`${APP}#setup=wrong&api=${API}`);
   await stranger.status.getByText('Reconnect needed').waitFor({ timeout: 10000 });
 
+  step('info: "c Kantoor: …" files under Info on the phone, never reaches the sorter, syncs with its group, is copied and put aside, never ticked off');
+  const infoCalls = modelCalls.length;
+  await phone.settings.getByRole('button', { name: 'Close' }).click(); // still open from the export step
+  await phone.settings.waitFor({ state: 'hidden' });
+  await phone.capture('c Kantoor: wifi: Gast-2026');
+  await phone.page.getByText('Saved → Info › Kantoor · Wifi: Gast-2026').waitFor({ timeout: 5000 });
+  await phone.synced();
+  await phone.tab('Info');
+  await phone.page.getByRole('heading', { name: 'Kantoor', exact: true }).waitFor({ timeout: 5000 });
+  const infoRow = phone.page.locator('main li', { hasText: 'Wifi: Gast-2026' });
+  if (await infoRow.getByRole('button', { name: /^Mark done/ }).count()) throw new Error('an Info row has a circle to tick it off');
+  await infoRow.locator('button.body').click();
+  const infoView = phone.page.getByRole('dialog', { name: 'Info' });
+  await infoView.getByRole('button', { name: 'Copy “Gast-2026”' }).click();
+  await infoView.getByRole('button', { name: 'Copied ✓' }).waitFor({ timeout: 5000 });
+  const clip = await phone.page.evaluate(() => navigator.clipboard.readText());
+  if (clip !== 'Gast-2026') throw new Error(`Copy put "${clip}" on the clipboard`);
+  const onServer = (await server({ since: 0 })).items.find((i) => i.title === 'Wifi: Gast-2026');
+  if (onServer?.list !== 'info' || onServer.topic !== 'Kantoor') throw new Error(`the Info item on the server: ${JSON.stringify(onServer)}`);
+  await laptop.page.reload();
+  await laptop.synced();
+  await laptop.tab('Info');
+  await laptop.page.locator('main li', { hasText: 'Wifi: Gast-2026' }).waitFor({ timeout: 5000 });
+  await infoView.getByRole('button', { name: 'Not needed anymore' }).click();
+  await phone.page.getByText('Done · Wifi: Gast-2026').waitFor({ timeout: 5000 });
+  await infoRow.waitFor({ state: 'detached', timeout: 5000 });
+  await phone.page.getByRole('button', { name: 'Undo' }).click();
+  await infoRow.waitFor({ timeout: 5000 });
+  await phone.synced();
+  await new Promise((r) => setTimeout(r, 1500)); // time for any background sorting to have happened
+  if (modelCalls.slice(infoCalls).some((c) => /Gast-2026/.test(c.capture ?? ''))) throw new Error('an Info capture was sent to the model');
+
   if (failed) throw new Error('page errors (see above)');
   console.log('e2e capture: ok');
 } catch (err) {

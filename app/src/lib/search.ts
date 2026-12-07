@@ -37,7 +37,7 @@ export function matches(item: Item, words: readonly string[]): boolean {
 }
 
 export interface SearchResult {
-  /** Open items, starred first, then newest first. */
+  /** Open items: Info first (a search is often a lookup), then starred, then newest first. */
   open: Item[];
   /** Ticked off or faded, most recently changed first. */
   closed: Item[];
@@ -58,7 +58,7 @@ export function searchView(query: string, items: readonly Item[], archived: read
 
   const open = hits
     .filter((i) => i.status === 'open')
-    .sort((a, b) => Number(Boolean(b.starred)) - Number(Boolean(a.starred)) || b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
+    .sort((a, b) => Number(b.list === 'info') - Number(a.list === 'info') || Number(Boolean(b.starred)) - Number(Boolean(a.starred)) || b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
     .slice(0, limit);
 
   const openGroceries = new Set(items.filter((i) => live(i) && i.status === 'open' && i.list === 'groceries').map(groceryKey));
