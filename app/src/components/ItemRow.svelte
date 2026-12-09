@@ -11,8 +11,8 @@
   const due = $derived(item.dueAt ? dueDate(item.dueAt, app.timeZone) : null);
   const dueLate = $derived(Boolean(due && due < today));
   const warning = $derived(app.notScheduled(item));
-  const label = $derived(itemLabel(item));
-  // Private and showing its cover: a small lock says there is more behind the tap.
+  const label = $derived(itemLabel(item, app.showPrivate));
+  // Private: a small lock, also while "show all" shows its text, so you see what is private.
   const covered = $derived(Boolean(item.private));
 </script>
 

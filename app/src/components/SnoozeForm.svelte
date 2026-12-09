@@ -12,7 +12,7 @@
   const heading = $derived(popupHeading(item));
   // A private item shows its cover; its text only after a tap on Show.
   let shown = $state(false);
-  const covered = $derived(Boolean(item.private) && !shown);
+  const covered = $derived(Boolean(item.private) && !shown && !app.showPrivate);
 
   const presets = $derived(
     app.settings.snoozePresets
