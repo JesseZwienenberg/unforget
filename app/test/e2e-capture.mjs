@@ -497,7 +497,8 @@ try {
   await laptop.page.locator('main li.starred', { hasText: 'Paspoort verlengen' }).waitFor({ timeout: 5000 });
 
   step('private: "xt Annika: …" shows a cover title with a lock; a tap shows the text');
-  const privateText = 'Ik wil haar vertellen dat ik me nog rot voel over zondag';
+  // Ten words or fewer, so it gets no short title and the row shows exactly this when revealed.
+  const privateText = 'Ik voel me nog rot over zondag';
   await phone.tab('Thoughts');
   await phone.capture(`xt Annika: ${privateText}`);
   const privateRow = phone.page.locator('main li', { hasText: COVER });
@@ -541,6 +542,42 @@ try {
   await phone.page.locator('main li .title', { hasText: 'Tandarts bellen over de kroon' }).waitFor({ timeout: 5000 });
   await phone.synced();
   if ((await server({ since: 0 })).items.find((i) => i.title === 'Tandarts bellen over de kroon')?.private) throw new Error('the server still has it private');
+
+  step('private: a long-press on the house shows private items; going to the background hides them again');
+  await phone.tab('Thoughts');
+  await phone.page.locator('main li', { hasText: COVER }).waitFor({ timeout: 5000 });
+  const longPressHouse = async () => {
+    const box = await phone.page.getByRole('button', { name: /^Home/ }).boundingBox();
+    await phone.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await phone.page.mouse.down();
+    await phone.page.waitForTimeout(800);
+    await phone.page.mouse.up();
+  };
+  await longPressHouse();
+  await phone.page.locator('main li .title', { hasText: privateText }).waitFor({ timeout: 5000 });
+  if ((await phone.page.locator('main li', { hasText: privateText }).getByRole('img', { name: 'Private' }).count()) !== 1) throw new Error('a revealed private row lost its lock');
+  if ((await phone.page.locator('header h1').textContent()) !== 'Thoughts') throw new Error('the long-press also went Home');
+  await phone.page.getByRole('button', { name: /showing private items/ }).waitFor({ timeout: 5000 });
+  // The app goes to the background (minimised, screen locked) and comes back.
+  const background = (state) =>
+    phone.page.evaluate((s) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+  await background('hidden');
+  await background('visible');
+  await phone.page.locator('main li', { hasText: COVER }).waitFor({ timeout: 5000 });
+  if (await phone.page.locator('main li .title', { hasText: 'zondag' }).count()) throw new Error('private items still shown after the app was in the background');
+  // On again, then a fresh start: hidden.
+  await longPressHouse();
+  await phone.page.locator('main li .title', { hasText: privateText }).waitFor({ timeout: 5000 });
+  await phone.page.reload();
+  await phone.tab('Thoughts');
+  await phone.page.locator('main li', { hasText: COVER }).waitFor({ timeout: 5000 });
+  if (await phone.page.locator('main li .title', { hasText: 'zondag' }).count()) throw new Error('private items shown after a fresh start');
+  // A normal tap on the house still goes Home.
+  await phone.tab('Home');
+  await phone.page.locator('header h1', { hasText: 'Home' }).waitFor({ timeout: 5000 });
 
   step('self-cleaning: with fading at 0 days, clean-up archives undated Personal items; restore brings one back');
   await phone.openSettings();

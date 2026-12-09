@@ -516,6 +516,12 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - The device now fills in missing settings fields itself (`withDefaults` on load and after sync): a settings document stored before the private prefix existed would otherwise lack it until the settings changed on the server.
 - The phone keeps the server's cover when its own newer edit wins and the text is unchanged (`mergeItem`), like the short title.
 
+## After v1: private items, show all (Jesse, 9 Dec)
+
+- A long-press (500 ms) on the house switches "show all" on or off: private rows, toasts, search results, the archive and the snooze sheet show the text instead of the cover. The lock on a private row stays, so you see what is private. A short tap still goes Home; the long-press does not. Android fires `contextmenu` on a long-press, which counts as the long-press too and never opens a menu; with a mouse, a right-click does the same.
+- No visible button, as Jesse asked. While it is on, the house takes Info's rose with a glow, so it is easy to notice and switch off; a short toast says "Showing private items" or "Private items hidden", and the house's label for screen readers says so too.
+- Never stored: off at every start. Switched off whenever the page is hidden (`visibilitychange` to hidden: minimised, screen locked, another app on top) or left (`pagehide`). A private item open in the popup is closed at that moment too, since the popup shows its text. The edit sheet stays open (closing it would lose what you typed).
+
 ## Later
 
 Nothing yet.

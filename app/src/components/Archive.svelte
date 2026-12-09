@@ -16,7 +16,7 @@
       {#each entries as { item, kind } (item.id)}
         <li>
           <button type="button" onclick={() => app.restore(item)}>
-            <span>{itemLabel(item)}</span>
+            <span>{itemLabel(item, app.showPrivate)}</span>
             <small>{LIST_NAMES[item.list]} · {kind} {formatWhen(item.updatedAt, app.timeZone, app.now)} · Restore</small>
           </button>
         </li>

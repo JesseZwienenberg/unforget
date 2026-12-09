@@ -100,6 +100,31 @@ class App {
   focusBox: () => void = () => {};
   private wantedItemId: string | null = null;
 
+  /**
+   * "Show all": private items show their text instead of their cover. Turned on and off by a
+   * long-press on the house; never stored, so it is off at every start, and it is switched off
+   * whenever the app goes to the background (minimised, screen locked, another app).
+   */
+  showPrivate = $state(false);
+
+  constructor() {
+    const hide = () => {
+      this.showPrivate = false;
+      // A private item open in the popup is closed too: its text is what the popup shows.
+      if (this.viewing?.private) this.viewingId = null;
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') hide();
+    });
+    window.addEventListener('pagehide', hide);
+  }
+
+  /** The long-press on the house. */
+  toggleShowPrivate(): void {
+    this.showPrivate = !this.showPrivate;
+    this.say(this.showPrivate ? 'Showing private items' : 'Private items hidden');
+  }
+
   /** The capture box's text. While searching it is the query. */
   boxText = $state('');
   /** The box searches instead of saving: opened with the magnifier, or with "?" at the start. */
@@ -316,7 +341,7 @@ class App {
     if (!until) return;
     const item = await this.change(id, { remindAt: until.toISOString(), notifiedAt: null, status: 'open' });
     if (item?.remindAt) {
-      this.showToast({ text: `Snoozed → ⏰ ${formatWhen(item.remindAt, this.timeZone, this.now)} · ${shownText(item)}`, warning: this.offlineWarning(), itemId: null, undo: null });
+      this.showToast({ text: `Snoozed → ⏰ ${formatWhen(item.remindAt, this.timeZone, this.now)} · ${shownText(item, this.showPrivate)}`, warning: this.offlineWarning(), itemId: null, undo: null });
     }
   }
 
@@ -392,7 +417,7 @@ class App {
       ? 'Saved → Groceries · already on the list, quantity raised'
       : items.length === 1
         ? this.savedText(first)
-        : `Saved → ${items.length} items · ${[first, ...items.filter((i) => i !== first)].map((i) => shownText(i)).join(' · ')}`;
+        : `Saved → ${items.length} items · ${[first, ...items.filter((i) => i !== first)].map((i) => shownText(i, this.showPrivate)).join(' · ')}`;
     if (text === toast.text) return;
     this.showToast({ ...toast, text, hint: undefined, itemId: first?.id ?? null });
   }
@@ -402,7 +427,7 @@ class App {
     const topic = (item.list === 'thoughts' || item.list === 'info') && item.topic ? ` › ${item.topic}` : '';
     // While the sorter is deciding, no list is named yet.
     // A private item is named by its cover, here too: the toast is on screen for anyone to see.
-    const text = shownText(item);
+    const text = shownText(item, this.showPrivate);
     return this.sorting.has(item.id) ? `Saved${when} · ${text}` : `Saved → ${LIST_NAMES[item.list]}${topic}${when} · ${text}`;
   }
 
@@ -462,7 +487,7 @@ class App {
   async setDone(id: string, done: boolean): Promise<void> {
     if (this.snoozingId === id) this.snoozingId = null;
     const item = await this.change(id, { status: done ? 'done' : 'open' });
-    if (item && done) this.showToast({ text: `Done · ${shownText(item)}`, itemId: null, undo: () => void this.setDone(id, false) });
+    if (item && done) this.showToast({ text: `Done · ${shownText(item, this.showPrivate)}`, itemId: null, undo: () => void this.setDone(id, false) });
     else if (item) this.dismissToast();
   }
 
@@ -732,7 +757,7 @@ class App {
     this.searchArchive = this.searchArchive.filter((i) => i.id !== item.id);
     if (!this.items.some((i) => i.id === item.id)) this.items = [...this.items, item];
     await this.change(item.id, { status: 'open' });
-    this.showToast({ text: `Restored → ${LIST_NAMES[item.list]} · ${shownText(item)}`, itemId: null, undo: null });
+    this.showToast({ text: `Restored → ${LIST_NAMES[item.list]} · ${shownText(item, this.showPrivate)}`, itemId: null, undo: null });
   }
 
   /** Runs the nightly clean-up now, on the server, then pulls the result. */

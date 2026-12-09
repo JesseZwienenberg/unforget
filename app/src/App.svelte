@@ -143,6 +143,35 @@
         return { tone: app.updateReady ? 'warn' : 'ok', text: app.updateReady ? 'Update ready' : '' };
     }
   });
+
+  // A long-press on the house switches "show all" (private items show their text) on or off.
+  // Android fires contextmenu on a long-press; that counts too, and it never opens a menu.
+  const LONG_PRESS_MS = 500;
+  let pressTimer: ReturnType<typeof setTimeout> | undefined;
+  let pressFired = false;
+  function housePressStart(event: PointerEvent) {
+    event.preventDefault(); // keeps the keyboard as it is, like the tabs
+    pressFired = false;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(houseLongPress, LONG_PRESS_MS);
+  }
+  function housePressEnd() {
+    clearTimeout(pressTimer);
+  }
+  function houseLongPress() {
+    clearTimeout(pressTimer);
+    if (pressFired) return;
+    pressFired = true;
+    app.toggleShowPrivate();
+    navigator.vibrate?.(15);
+  }
+  function houseClick() {
+    if (pressFired) {
+      pressFired = false; // the long-press was this tap: it does not also go Home
+      return;
+    }
+    app.showTab('home');
+  }
 </script>
 
 {#snippet page(tab: Tab)}
@@ -192,7 +221,7 @@
       <h2>Recent</h2>
       <div class="recent">
         {#each groceries.recent as item (item.id)}
-          <button type="button" onclick={() => app.readd(item.id)}><span aria-hidden="true">+</span> {groceryLabel(item)}</button>
+          <button type="button" onclick={() => app.readd(item.id)}><span aria-hidden="true">+</span> {groceryLabel(item, app.showPrivate)}</button>
         {/each}
       </div>
     {/if}
@@ -239,13 +268,22 @@
 <div class="shell" data-tab={app.tab}>
   <header>
     <!-- Home is the house at the top left; its badge counts what is overdue or due today. -->
+    <!-- Its long-press shows private items; the house is tinted while it does. -->
     <button
       type="button"
       class="home"
-      aria-label={todayCount ? `Home, ${todayCount} overdue or due today` : 'Home'}
+      class:reveal={app.showPrivate}
+      aria-label={`${todayCount ? `Home, ${todayCount} overdue or due today` : 'Home'}${app.showPrivate ? ', showing private items' : ''}`}
       aria-current={app.tab === 'home' && !app.searching ? 'page' : undefined}
-      onpointerdown={(e) => e.preventDefault()}
-      onclick={() => app.showTab('home')}
+      onpointerdown={housePressStart}
+      onpointerup={housePressEnd}
+      onpointercancel={housePressEnd}
+      onpointerleave={housePressEnd}
+      oncontextmenu={(e) => {
+        e.preventDefault();
+        houseLongPress();
+      }}
+      onclick={houseClick}
     >
       {#if todayCount}<b aria-hidden="true">{todayCount}</b>{/if}
     </button>
@@ -291,10 +329,10 @@
                 {#each found.closed as item (item.id)}
                   <li class="closed">
                     <span>
-                      {item.list === 'groceries' ? groceryLabel(item) : shownText(item)}
+                      {item.list === 'groceries' ? groceryLabel(item, app.showPrivate) : shownText(item, app.showPrivate)}
                       <small>{item.list === 'thoughts' && item.topic ? `${LIST_NAMES.thoughts} › ${item.topic}` : LIST_NAMES[item.list]} · {item.status === 'done' ? 'done' : 'faded'} {formatWhen(item.updatedAt, app.timeZone, app.now)}</small>
                     </span>
-                    <button type="button" aria-label="Restore: {shownText(item)}" onclick={() => app.restore(item)}>Restore</button>
+                    <button type="button" aria-label="Restore: {shownText(item, app.showPrivate)}" onclick={() => app.restore(item)}>Restore</button>
                   </li>
                 {/each}
               </ul>
@@ -631,6 +669,17 @@
   }
   .home[aria-current] {
     color: var(--chip-ink);
+  }
+  .home {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  /* "Show all" is on: the house takes Info's rose, so it is easy to notice and switch off. */
+  .home.reveal {
+    color: var(--c-info);
+  }
+  .home.reveal::before {
+    filter: drop-shadow(0 0 0.45rem var(--c-info));
   }
   .home[aria-current]::before {
     filter: drop-shadow(0 0 0.4rem var(--glow));

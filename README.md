@@ -96,7 +96,9 @@ and sorted like any other.
 In the app a private row shows its cover with a small lock; a tap shows the text, a second tap
 edits it. The toast after saving has a lock next to Undo to make the capture private in one
 tap, and the edit sheet has a Private switch and a Cover title field. Search finds private
-items by their real text but shows the cover.
+items by their real text but shows the cover. A long-press on the house shows every private
+item's text (the house turns rose while it does); it switches off by itself when the app goes
+to the background, and it is always off when the app starts.
 
 To tune the prompts (`worker/src/sort/prompt.ts`, `worker/src/headline/prompt.ts`,
 `worker/src/cover/prompt.ts`): run the **Eval sorting** workflow from the Actions tab, or put
