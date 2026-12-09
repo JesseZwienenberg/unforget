@@ -35,11 +35,11 @@ export function splitPrivate(text: string, privatePrefix: string, prefixes: Part
   return { isPrivate: false, text: trimmed };
 }
 
-/** Info's cover: its label and dots ("Wi-Fi: ••••"), or the placeholder when it has no label. */
+/** Info's cover: its label and dots ("Wi-Fi: ••••"), or only dots when it has no label (its group is shown already). */
 export function infoCover(title: string): string {
   const colon = title.indexOf(':');
   const label = colon > 0 ? title.slice(0, colon).replace(/\s+/g, ' ').trim() : '';
-  return label && label.length <= INFO_LABEL_MAX ? `${label}: ${DOTS}` : PRIVATE_PLACEHOLDER;
+  return label && label.length <= INFO_LABEL_MAX ? `${label}: ${DOTS}` : DOTS;
 }
 
 /**

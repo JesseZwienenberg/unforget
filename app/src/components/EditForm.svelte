@@ -1,5 +1,6 @@
 <script lang="ts">
   import { hasShortTitles, MAX_HEADLINE_LENGTH, needsHeadline } from '$shared/headline';
+  import { MAX_COVER_LENGTH } from '$shared/private';
   import { dueDate, fromInputValue, toInputValue } from '$shared/time';
   import { cleanTopic, knownTopics } from '$shared/topics';
   import { LIST_NAMES, LISTS, type Item, type ListId } from '$shared/types';
@@ -20,6 +21,11 @@
   // Shows the title the row shows now: your own, or the one Unforget made.
   // svelte-ignore state_referenced_locally
   let shortTitle = $state(item.shortTitle ?? item.headline ?? '');
+  // svelte-ignore state_referenced_locally
+  let isPrivate = $state(Boolean(item.private));
+  // Shows the cover the row shows now: your own, or the one Unforget made.
+  // svelte-ignore state_referenced_locally
+  let cover = $state(item.ownCover ?? item.cover ?? '');
   // svelte-ignore state_referenced_locally
   const original = { remind, due };
   // Thoughts and Info each have their own topics.
@@ -46,6 +52,13 @@
     return !item.shortTitle && typed === item.headline ? null : typed;
   }
 
+  /** The same for the cover title of a private item: typed here it is yours, emptied it is Unforget's. */
+  function ownCover(): string | null {
+    const typed = cover.replace(/\s+/g, ' ').trim().slice(0, MAX_COVER_LENGTH).trim();
+    if (!typed) return null;
+    return !item.ownCover && typed === item.cover ? null : typed;
+  }
+
   function save(event: SubmitEvent) {
     event.preventDefault();
     void app.saveEdit(item.id, {
@@ -57,6 +70,9 @@
       // Only the topic of a thought or Info item and a short title shown here are edited; anything else keeps what it had.
       ...(withTopic ? { topic: cleanTopic(topic) } : {}),
       ...(withShortTitle ? { shortTitle: ownTitle() } : {}),
+      private: isPrivate,
+      // Info never gets one from Unforget (it shows its label and dots), but one typed here is kept.
+      ownCover: isPrivate ? ownCover() : (item.ownCover ?? null),
     });
   }
 </script>
@@ -89,6 +105,25 @@
     <label class="field">
       <span>Short title</span>
       <input type="text" bind:value={shortTitle} maxlength={MAX_HEADLINE_LENGTH} placeholder={titlePlaceholder} autocomplete="off" enterkeyhint="done" />
+    </label>
+  {/if}
+
+  <label class="toggle">
+    <input type="checkbox" bind:checked={isPrivate} />
+    <span>Private <small>shows a cover title until you tap it</small></span>
+  </label>
+
+  {#if isPrivate}
+    <label class="field">
+      <span>Cover title</span>
+      <input
+        type="text"
+        bind:value={cover}
+        maxlength={MAX_COVER_LENGTH}
+        placeholder={list === 'info' ? 'Empty = its label and dots' : 'A few words; empty = Unforget makes one'}
+        autocomplete="off"
+        enterkeyhint="done"
+      />
     </label>
   {/if}
 
@@ -210,6 +245,22 @@
     background: none;
     color: inherit;
     font: inherit;
+  }
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3rem;
+  }
+  .toggle input {
+    width: 1.4rem;
+    height: 1.4rem;
+    accent-color: var(--accent);
+  }
+  .toggle small {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--muted);
   }
   .actions {
     display: flex;

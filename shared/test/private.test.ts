@@ -66,9 +66,9 @@ describe('what a private item shows', () => {
 
   it('Info: its label and dots, never the model’s words', () => {
     expect(infoCover('Wi-Fi thuis: hunter2')).toBe('Wi-Fi thuis: ••••');
-    expect(infoCover('hunter2')).toBe(PRIVATE_PLACEHOLDER);
-    expect(infoCover(': hunter2')).toBe(PRIVATE_PLACEHOLDER);
-    expect(infoCover(`${'a'.repeat(31)}: 1234`)).toBe(PRIVATE_PLACEHOLDER);
+    expect(infoCover('hunter2')).toBe('••••');
+    expect(infoCover(': hunter2')).toBe('••••');
+    expect(infoCover(`${'a'.repeat(31)}: 1234`)).toBe('••••');
     expect(coverOf({ list: 'info', title: 'Pincode bank: 1234', private: true })).toBe('Pincode bank: ••••');
     expect(coverOf({ list: 'info', title: 'Pincode bank: 1234', private: true, ownCover: 'Bank' })).toBe('Bank');
   });

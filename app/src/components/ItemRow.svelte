@@ -12,6 +12,8 @@
   const dueLate = $derived(Boolean(due && due < today));
   const warning = $derived(app.notScheduled(item));
   const label = $derived(itemLabel(item));
+  // Private and showing its cover: a small lock says there is more behind the tap.
+  const covered = $derived(Boolean(item.private));
 </script>
 
 <li class:starred={item.starred} class:late={remindLate || dueLate}>
@@ -24,7 +26,7 @@
     </button>
   {/if}
   <button type="button" class="body" onclick={() => app.open(item)}>
-    <span class="title">{label}</span>
+    <span class="title">{#if covered}<span class="lock" role="img" aria-label="Private"></span>{/if}{label}</span>
     {#if warning}<span class="warning">⚠ {warning}</span>{/if}
     {#if item.remindAt || due || showList || item.unsorted}
       <span class="meta">
@@ -133,6 +135,16 @@
     flex-direction: column;
     justify-content: center;
     gap: 0.3rem;
+  }
+  .lock {
+    display: inline-block;
+    width: 0.85em;
+    height: 0.85em;
+    margin-right: 0.35em;
+    vertical-align: -0.06em;
+    background: currentColor;
+    opacity: 0.55;
+    mask: var(--lock) center / contain no-repeat;
   }
   .title {
     overflow-wrap: anywhere;

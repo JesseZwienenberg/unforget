@@ -1,5 +1,6 @@
 // Pure functions that decide what each screen shows. Tested without a browser.
 import { firstWords, hasShortTitles, needsHeadline, shortTitleOf } from '$shared/headline';
+import { coverOf } from '$shared/private';
 import { sectionFor, type Settings } from '$shared/settings';
 import { addDays, dueDate, localDate } from '$shared/time';
 import { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
@@ -202,17 +203,23 @@ export function groceryKey(item: Item): string {
 }
 
 /**
- * What a row shows. A thought, Personal or Work item with a short title shows that: one
- * typed by hand, else the model's for a long text (its first words until that arrives).
- * The popup shows the full text. Groceries show their quantity.
+ * What a row shows. A private item shows its cover title (unless `revealed`). A thought,
+ * Personal or Work item with a short title shows that: one typed by hand, else the model's
+ * for a long text (its first words until that arrives). The popup shows the full text.
+ * Groceries show their quantity.
  */
-export function itemLabel(item: Item): string {
-  if (item.list === 'groceries') return groceryLabel(item);
+export function itemLabel(item: Item, revealed = false): string {
+  if (item.list === 'groceries') return groceryLabel(item, revealed);
+  const cover = revealed ? null : coverOf(item);
+  if (cover) return cover;
   if (item.list === 'info') return item.title; // a code is never cut short
   const short = shortTitleOf(item);
   if (short) return short;
   return needsHeadline(item.title) ? firstWords(item.title) : item.title;
 }
+
+/** The text of an item where a sentence names it (a toast, a closed search result): its cover when private. */
+export const shownText = (item: Item, revealed = false): string => (revealed ? null : coverOf(item)) ?? item.title;
 
 /** The heading of an item's popup: its short title, or null when the text is its own title. */
 export const popupHeading = (item: Item): string | null => shortTitleOf(item);
@@ -223,13 +230,14 @@ export const popupHeading = (item: Item): string | null => shortTitleOf(item);
  * only when its row does not show all of it.
  */
 export function opensInFull(item: Item): boolean {
-  if (item.list === 'thoughts' || item.list === 'info') return true;
+  // A private item: the tap is how its text is read.
+  if (item.list === 'thoughts' || item.list === 'info' || item.private) return true;
   return hasShortTitles(item.list) && (needsHeadline(item.title) || Boolean(item.shortTitle));
 }
 
-/** What a grocery line shows. The title is the truth: it is what an edit changes. */
-export function groceryLabel(item: Item): string {
-  const name = item.title;
+/** What a grocery line shows. The title is the truth: it is what an edit changes. A private one shows its cover. */
+export function groceryLabel(item: Item, revealed = false): string {
+  const name = shownText(item, revealed);
   const q = item.grocery?.quantity;
   return q && q !== 1 ? `${name} × ${q}` : name;
 }

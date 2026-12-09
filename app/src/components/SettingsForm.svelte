@@ -136,7 +136,9 @@
       {#each LISTS as list (list)}
         <label>{LIST_NAMES[list]} <input type="text" bind:value={s.prefixes[list]} maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
       {/each}
+      <label>Private <input type="text" bind:value={s.privatePrefix} maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
     </div>
+    <p class="muted">Private works alone (“{s.privatePrefix} …”) or joined to a list prefix (“{s.privatePrefix}{s.prefixes.work} …”): the item shows a cover title until you tap it.</p>
   </section>
 
   <section>

@@ -20,11 +20,14 @@ export function searchWords(query: string): string[] {
 // object can be kept between keystrokes.
 const folded = new WeakMap<Item, string>();
 
-/** What an item is found by: its text, its short titles, its topic and its grocery name. */
+/**
+ * What an item is found by: its text, its short titles, its topic and its grocery name. A
+ * private item is found by its real text too (and by its cover); the result shows the cover.
+ */
 function searchText(item: Item): string {
   let text = folded.get(item);
   if (text === undefined) {
-    text = fold([item.title, item.shortTitle, item.headline, item.topic, item.grocery?.displayName].filter(Boolean).join('\n'));
+    text = fold([item.title, item.shortTitle, item.headline, item.ownCover, item.cover, item.topic, item.grocery?.displayName].filter(Boolean).join('\n'));
     folded.set(item, text);
   }
   return text;
