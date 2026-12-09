@@ -43,7 +43,7 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
    - canonicalName: the generic product in English, lowercase, singular, used to recognise duplicates across languages: "melk" and "milk" are both "milk"; "eieren" is "egg"; "pindakaas" is "peanut butter". Keep a brand or variety only when it is the point ("cola zero" is "cola zero").
    - displayName: what Jesse wrote, cleaned, without the quantity.
    - quantity: the number of units if he gave one ("2 pakken melk" is 2, "3 bananen" is 3), otherwise null. Weights and volumes ("500 gram gehakt") stay in displayName and quantity is null.
-   - section: exactly one of the section names in the user message.
+   - section: exactly one of the section names in the user message. The sections are where Jesse buys it. With the usual ones: Food is everything to eat or drink (fruit, bread, dairy, meat, frozen, snacks, drinks, coffee); Household is cleaning, toilet paper, bin bags, batteries, light bulbs; Drugstore is toothpaste, shampoo, deodorant, medicine, plasters; Other is the rest.
    The item's title equals displayName. For other lists "grocery" is null.
 
 6. Topic. Every thought gets a topic: the person or subject it is about, one to three words ("Annika", "Padel"). When the user message lists known topics, reuse one if it fits, spelled exactly as listed. Otherwise make a short new one, or use null when there is no clear person or subject.
@@ -56,9 +56,9 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
 Capture day in these examples: Thursday 2026-11-26, 14:03, offset +01:00. Vague times: morning 07:45, afternoon 13:00, evening 20:00, weekend 10:00.
 
 "melk, brood en 6 eieren" →
-[{"title":"melk","list":"groceries","remindAt":null,"dueAt":null,"grocery":{"canonicalName":"milk","displayName":"melk","quantity":null,"section":"Dairy & eggs"},"confidence":0.97},
- {"title":"brood","list":"groceries","remindAt":null,"dueAt":null,"grocery":{"canonicalName":"bread","displayName":"brood","quantity":null,"section":"Bread & bakery"},"confidence":0.97},
- {"title":"eieren","list":"groceries","remindAt":null,"dueAt":null,"grocery":{"canonicalName":"egg","displayName":"eieren","quantity":6,"section":"Dairy & eggs"},"confidence":0.97}]
+[{"title":"melk","list":"groceries","remindAt":null,"dueAt":null,"grocery":{"canonicalName":"milk","displayName":"melk","quantity":null,"section":"Food"},"confidence":0.97},
+ {"title":"brood","list":"groceries","remindAt":null,"dueAt":null,"grocery":{"canonicalName":"bread","displayName":"brood","quantity":null,"section":"Food"},"confidence":0.97},
+ {"title":"eieren","list":"groceries","remindAt":null,"dueAt":null,"grocery":{"canonicalName":"egg","displayName":"eieren","quantity":6,"section":"Food"},"confidence":0.97}]
 
 "morgenochtend tandarts bellen voor afspraak" →
 [{"title":"tandarts bellen voor afspraak","list":"personal","remindAt":"2026-11-27T07:45:00+01:00","dueAt":null,"grocery":null,"confidence":0.93}]
@@ -81,7 +81,7 @@ Capture day in these examples: Thursday 2026-11-26, 14:03, offset +01:00. Vague 
  {"title":"meeting met Pieter","list":"work","remindAt":"2026-12-01T10:00:00+01:00","dueAt":null,"grocery":null,"confidence":0.92}]
 
 "2 cola zero and wc papier" →
-[{"title":"cola zero","list":"groceries","remindAt":null,"dueAt":null,"grocery":{"canonicalName":"cola zero","displayName":"cola zero","quantity":2,"section":"Drinks"},"confidence":0.95},
+[{"title":"cola zero","list":"groceries","remindAt":null,"dueAt":null,"grocery":{"canonicalName":"cola zero","displayName":"cola zero","quantity":2,"section":"Food"},"confidence":0.95},
  {"title":"wc papier","list":"groceries","remindAt":null,"dueAt":null,"grocery":{"canonicalName":"toilet paper","displayName":"wc papier","quantity":null,"section":"Household"},"confidence":0.95}]
 
 "dit weekend fiets band plakken" →

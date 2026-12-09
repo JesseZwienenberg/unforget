@@ -480,6 +480,13 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 - The prompt's examples ("offerte schilder aanvragen (eerst kozijnen opmeten)", "verhuizing regelen: busje huren, dozen halen") are not in the eval set; Jesse's real capture is, so the eval checks that the rule generalises.
 - Eval: 8 new cases. 6 must stay one item (brackets in Dutch and English, brackets plus a time, a colon, a dash, "en daarna"); 2 must still split (three unrelated chores in one comma list; two Work tasks with their own days). The existing split cases (slides and standup, milk and a thought, milk and a door code, grocery lists) are unchanged. Result with the short rule: 100, 101 and 100 of 101. Both misses were "Annika vanavond vertellen over het nieuwe project", a thought that kept "vanavond" in its text next to its 20:00 reminder (nothing lost, just one word too many); it never failed on `main`. Accepted, because every wording tried so far that fixes the split nudges some unrelated case.
 
+## After v1: grocery sections by store (Jesse, 9 Dec)
+
+- The 12 supermarket aisles became 4 sections by where Jesse buys things: Food (everything to eat or drink), Household, Drugstore, Other. Jesse chose this split; he buys all food at the supermarket and wanted it together.
+- No data is rewritten. A stored settings list exactly equal to the old default (never edited) is read as the new default (`withDefaults`); a list Jesse edited himself is kept. An item sorted before this keeps its old section in the database and is shown under the new one (`sectionFor`: Dairy, Snacks, Drinks and the other food aisles → Food, Personal care → Drugstore). The sorter's answer goes through the same mapping, so an old name from the model is never lost to Other.
+- The prompt explains what each section holds, because the names alone ("Food", "Other") leave room for doubt: batteries and light bulbs are Household, plasters and medicine Drugstore. Eval cases updated to the new names, plus two new ones (frozen pizza, cola and chips all Food; bin bags Household and sunscreen Drugstore).
+- Revert: the old code shows items sorted under the new names in "Other" until they are re-sorted, because its default list doesn't have them; settings saved with the new list keep it.
+
 ## Later
 
 Nothing yet.

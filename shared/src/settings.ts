@@ -31,22 +31,54 @@ export const DEFAULT_SETTINGS: Settings = {
   snoozePresets: ['1h', 'tonight', 'tomorrow-morning'],
   // Info is "c" (code), not "i": an English sentence starting with "I " would be filed under Info.
   prefixes: { work: 'w', personal: 'p', groceries: 'g', thoughts: 't', info: 'c' },
-  grocerySections: [
-    'Fruit & vegetables',
-    'Bread & bakery',
-    'Dairy & eggs',
-    'Cheese & deli',
-    'Meat & fish',
-    'Frozen',
-    'Pantry',
-    'Drinks',
-    'Snacks',
-    'Household',
-    'Personal care',
-    'Other',
-  ],
+  // By where Jesse buys it (7 Dec): all food and drinks come from the supermarket.
+  grocerySections: ['Food', 'Household', 'Drugstore', 'Other'],
   llm: { enabled: true, dailyCap: 300, learnFromFixes: true },
 };
+
+/** The sections before 9 Dec. A stored list exactly like this one counts as never edited. */
+export const OLD_GROCERY_SECTIONS = [
+  'Fruit & vegetables',
+  'Bread & bakery',
+  'Dairy & eggs',
+  'Cheese & deli',
+  'Meat & fish',
+  'Frozen',
+  'Pantry',
+  'Drinks',
+  'Snacks',
+  'Household',
+  'Personal care',
+  'Other',
+];
+
+/** Where an item with an old section goes in the new ones. The stored item is never rewritten. */
+const OLD_TO_NEW: Record<string, string> = {
+  'Fruit & vegetables': 'Food',
+  'Bread & bakery': 'Food',
+  'Dairy & eggs': 'Food',
+  'Cheese & deli': 'Food',
+  'Meat & fish': 'Food',
+  Frozen: 'Food',
+  Pantry: 'Food',
+  Drinks: 'Food',
+  Snacks: 'Food',
+  'Personal care': 'Drugstore',
+};
+
+/**
+ * The section a grocery is shown and stored under: its own when it is in the list, else the
+ * new name of an old section, else "Other" (or the last section when there is no "Other").
+ */
+export function groceryFallbackSection(sections: string[]): string {
+  return sections.includes('Other') ? 'Other' : (sections[sections.length - 1] ?? 'Other');
+}
+export function sectionFor(wanted: string | null | undefined, sections: string[]): string {
+  if (wanted && sections.includes(wanted)) return wanted;
+  const renamed = wanted ? OLD_TO_NEW[wanted] : undefined;
+  if (renamed && sections.includes(renamed)) return renamed;
+  return groceryFallbackSection(sections);
+}
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const SNOOZE_PRESET = /^(?:[1-9]\d{0,2}[mh]|tonight|tomorrow-morning)$/;
@@ -77,6 +109,8 @@ const word = (v: unknown, fallback: string): string => (typeof v === 'string' &&
  * Stored settings → valid settings. Anything missing or malformed falls back to
  * its default, so old data, a newer app version or a bad sync can never break a device.
  */
+const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
 export function withDefaults(stored: unknown): Settings {
   const s = rec(stored);
   const d = DEFAULT_SETTINGS;
@@ -118,7 +152,8 @@ export function withDefaults(stored: unknown): Settings {
     notificationButtons: [buttons[0] as string, buttons[1] as string],
     snoozePresets: presets.length ? [...new Set(presets)].slice(0, 6) : d.snoozePresets,
     prefixes: distinct ? p : d.prefixes,
-    grocerySections: sections.length ? sections : d.grocerySections,
+    // The old default list, never edited, becomes the new default.
+    grocerySections: sections.length && !sameList(sections, OLD_GROCERY_SECTIONS) ? sections : d.grocerySections,
     llm: {
       enabled: typeof llm.enabled === 'boolean' ? llm.enabled : d.llm.enabled,
       dailyCap: typeof llm.dailyCap === 'number' && Number.isInteger(llm.dailyCap) && llm.dailyCap >= 0 && llm.dailyCap <= 5000 ? llm.dailyCap : d.llm.dailyCap,

@@ -66,7 +66,8 @@ const model = createServer((req, res) => {
     const grocery = (name, canonicalName, section) => item(name, { list: 'groceries', grocery: { canonicalName, displayName: name, quantity: null, section } });
     const items = capture.startsWith('sorteer en vraag')
       ? [item('vraag naar weekend', { list: 'thoughts', topic: 'ANNIKA' })]
-      : [grocery('melk', 'milk', 'Dairy & eggs'), grocery('brood', 'bread', 'Bread & bakery'), item('tandarts bellen', { remindAt: '2030-01-07T07:45:00+01:00' })];
+      : // Melk with a section from before 9 Dec: it must still land in Food.
+        [grocery('melk', 'milk', 'Dairy & eggs'), grocery('brood', 'bread', 'Food'), item('tandarts bellen', { remindAt: '2030-01-07T07:45:00+01:00' })];
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't1', name: 'file_items', input: { items } }], usage }));
   });
 }).listen(8788);
@@ -260,8 +261,8 @@ try {
   await phone.page.getByText('Sorting… · Tap to fix').waitFor({ timeout: 5000 });
   await phone.page.getByText('Saved → 3 items · Melk · Brood · Tandarts bellen').waitFor({ timeout: 10000 });
   await phone.tab('Groceries');
-  await phone.page.getByRole('heading', { name: 'Dairy & eggs' }).waitFor({ timeout: 5000 });
-  await phone.page.getByRole('heading', { name: 'Bread & bakery' }).waitFor({ timeout: 5000 });
+  await phone.page.getByRole('heading', { name: 'Food' }).waitFor({ timeout: 5000 });
+  if (await phone.page.getByRole('heading', { name: 'Dairy & eggs' }).count()) throw new Error('an old section is still shown');
   await phone.page.getByLabel('Mark done: Melk').waitFor({ timeout: 5000 });
   await phone.tab('Personal');
   await see(phone.page, 'Tandarts bellen');
@@ -329,7 +330,7 @@ try {
 
   step('settings: a changed prefix and grocery order work at once and reach the laptop');
   await phone.settings.getByLabel('Work', { exact: true }).fill('j');
-  await phone.settings.getByLabel('Grocery sections').fill('Bread & bakery\nDairy & eggs\nOther');
+  await phone.settings.getByLabel('Grocery sections').fill('Other\nFood');
   await phone.saveSettings();
   await phone.page.getByText('Settings saved').waitFor({ timeout: 5000 });
   await phone.capture('j kantoor bellen');
@@ -337,7 +338,7 @@ try {
   await phone.synced();
   await phone.tab('Groceries');
   const headings = await phone.page.locator('main h2').allInnerTexts();
-  if (headings.slice(0, 2).join('|').toLowerCase() !== 'bread & bakery|dairy & eggs') throw new Error(`grocery sections out of order: ${headings}`);
+  if (headings.slice(0, 2).join('|').toLowerCase() !== 'other|food') throw new Error(`grocery sections out of order: ${headings}`);
   await laptop.page.reload();
   await laptop.synced();
   await laptop.capture('j vanaf de laptop');

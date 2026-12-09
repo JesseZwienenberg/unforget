@@ -1,6 +1,6 @@
 // Pure functions that decide what each screen shows. Tested without a browser.
 import { firstWords, hasShortTitles, needsHeadline, shortTitleOf } from '$shared/headline';
-import type { Settings } from '$shared/settings';
+import { sectionFor, type Settings } from '$shared/settings';
 import { addDays, dueDate, localDate } from '$shared/time';
 import { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
 import { topicKey } from '$shared/topics';
@@ -161,12 +161,11 @@ const byCreated = (a: Item, b: Item) => a.createdAt.localeCompare(b.createdAt);
 export function groceryView(items: Item[], settings: Settings): { starred: Item[]; sections: GrocerySection[]; recent: Item[] } {
   const groceries = items.filter((i) => i.list === 'groceries' && i.deletedAt === null);
   const order = settings.grocerySections;
-  const fallback = order.includes('Other') ? 'Other' : (order[order.length - 1] ?? 'Other');
   const starred = groceries.filter((i) => open(i) && i.starred).sort(byCreated);
   const bySection = new Map<string, Item[]>();
   for (const item of groceries.filter((i) => open(i) && !i.starred)) {
-    const wanted = item.grocery?.section;
-    const name = wanted && order.includes(wanted) ? wanted : fallback;
+    // An item sorted before 9 Dec ("Dairy & eggs") shows under its new section ("Food").
+    const name = sectionFor(item.grocery?.section, order);
     bySection.set(name, [...(bySection.get(name) ?? []), item]);
   }
   const names = [...order, ...[...bySection.keys()].filter((n) => !order.includes(n))];
