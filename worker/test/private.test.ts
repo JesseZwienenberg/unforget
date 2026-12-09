@@ -205,6 +205,9 @@ describe('the private prefix on the server', () => {
 describe('reading the cover from the model', () => {
   it('accepts a short cover and tidies small slips', () => {
     expect(parseCoverOutput({ title: '"telefoontje plegen."' }, 'Huisarts bellen over de uitslag')).toBe('Telefoontje plegen');
+    // A name's initial keeps its full stop.
+    expect(parseCoverOutput({ title: 'Iets bestellen voor A.' }, 'Cadeau voor Annika bestellen')).toBe('Iets bestellen voor A.');
+    expect(parseCoverOutput({ title: '"Vragen naar B."' }, 'Bram vragen hoe het gaat')).toBe('Vragen naar B.');
   });
 
   it('rejects anything that hides nothing or is not a short label', () => {

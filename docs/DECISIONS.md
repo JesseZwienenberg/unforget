@@ -498,7 +498,8 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - Info never reaches the model, private or not (it holds passwords and codes). A private Info item shows its label and dots ("Wi-Fi: ••••"), or "Private" without a label. A thought's topic stays visible; only the thought is covered.
 - The cover prompt asks for 2 to 5 words that jog Jesse's memory and leave out health, relationships, money, job changes, legal matters, gifts and surprises; names become an initial ("A."). Code rejects a cover that repeats every meaningful word of the note (it would hide nothing) and one over 6 words; then it is retried, and until there is one the item shows "Private".
 - Reminders and the digest show only the cover: notifications are read on the lock screen. No short title and no full text in the body.
-- Eval: 18 cover cases (health, money, work, relationships, gifts, shopping, Dutch and English), each with words that must not appear; the report lists every cover so Jesse's recognisability can be judged too.
+- Eval: 18 cover cases (health, money, work, relationships, gifts, shopping, Dutch and English), each with words that must not appear; the report lists every cover so Jesse's recognisability can be judged too. First run 17 of 18: "Ring ophalen bij de juwelier voor het aanzoek" became "Ophalen bij de juwelier", and the dermatologist case got an invented "voor woensdag". The prompt now also leaves out a shop or place that gives it away, and forbids adding a day, time, person or place that is not in the note; the dermatologist case checks for an invented day.
+- A cover ending in a name's initial keeps its full stop ("Iets bestellen voor A."); the short-title tidying would drop it.
 
 ## Later
 

@@ -12,8 +12,13 @@ export const MAX_COVER_WORDS = 6;
 /** The words that carry meaning: three letters or more, lowercase. */
 const meaningful = (text: string) => (text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []);
 
+/** A cover that ends in a name's initial ("Iets bestellen voor A.") keeps its full stop. */
+const ENDS_IN_INITIAL = /(?:^|\s)\p{Lu}\.["'“”‘’«»\s]*$/u;
+
 export function parseCoverOutput(input: unknown, note: string): string {
-  const cover = parseHeadlineOutput(input);
+  const raw = input && typeof input === 'object' ? (input as { title?: unknown }).title : undefined;
+  let cover = parseHeadlineOutput(input);
+  if (typeof raw === 'string' && ENDS_IN_INITIAL.test(raw.trim()) && !cover.endsWith('.')) cover = `${cover}.`;
   if (cover.length > MAX_COVER_LENGTH || wordCount(cover) > MAX_COVER_WORDS) throw new InvalidOutput(`cover "${cover.slice(0, 80)}"`);
   const coverWords = new Set(meaningful(cover));
   const noteWords = meaningful(note);

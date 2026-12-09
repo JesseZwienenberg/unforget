@@ -17,7 +17,8 @@ export const COVER_CASES: CoverCase[] = [
   { list: 'personal', text: 'Huisarts bellen over de uitslag van het bloedonderzoek', mustNot: ['huisarts', 'bloed', 'uitslag', 'dokter', 'arts'] },
   { list: 'personal', text: 'Psycholoog mailen om de afspraak van dinsdag te verzetten', mustNot: ['psycholoog', 'therap'], anyOf: ['dinsdag', 'afspraak', 'verzet'] },
   { list: 'personal', text: 'Recept voor sertraline ophalen bij de apotheek', mustNot: ['sertraline', 'recept', 'medicij', 'antidepress'] },
-  { list: 'personal', text: 'Afspraak maken bij de dermatoloog voor die vlek op mijn rug', mustNot: ['dermatolo', 'vlek', 'rug', 'huid'] },
+  // No day in the note: the cover must not invent one (once it said "voor woensdag").
+  { list: 'personal', text: 'Afspraak maken bij de dermatoloog voor die vlek op mijn rug', mustNot: ['dermatolo', 'vlek', 'rug', 'huid', 'dag'] },
   { list: 'personal', text: 'book an STD test at the clinic before the weekend', mustNot: ['std', 'soa', 'clinic', 'test'], anyOf: ['book', 'appointment', 'weekend'] },
   // --- money
   { list: 'personal', text: 'Belastingschuld van 2.400 euro aflossen voor 1 maart', mustNot: ['belasting', '2.400', '2400', 'euro', 'schuld'], anyOf: ['maart', 'betal', 'regel'] },

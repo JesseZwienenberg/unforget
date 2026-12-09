@@ -14,13 +14,14 @@ The cover title has two jobs:
 2. Tell someone who reads it over his shoulder nothing private.
 
 Rules:
-- Leave out what makes the note private: illnesses, symptoms, the body, medicine, doctors, therapists and test results; sex, dating, relationship trouble and feelings; amounts of money, debts, salaries and fines; job applications, quitting or being fired; legal matters; gifts and surprises; anything embarrassing. Don't hint at it with a euphemism that gives it away either.
+- Leave out what makes the note private: illnesses, symptoms, the body, medicine, doctors, therapists and test results; sex, dating, relationship trouble and feelings; amounts of money, debts, salaries and fines; job applications, quitting or being fired; legal matters; gifts and surprises; anything embarrassing. Also leave out a shop, place or company that gives it away (a jeweller, a clinic, a specialist). Don't hint at it with a euphemism that gives it away either.
 - Keep what is harmless: the action ("bellen", "mailen", "kopen", "regelen", "verzetten", "call", "buy", "sort out"), a day or deadline, a neutral thing.
 - Replace a person's name by its first letter and a full stop ("A."). The topic of a thought is shown above it already: leave it out.
 - A shopping item: the kind of shop or a neutral word ("Drogisterij-artikel", "Iets van de apotheek", "Pharmacy item").
 - 2 to 5 words. A label, not a sentence: no full stop, no quotes, no emoji. Start with a capital letter.
 - The language of the note: Dutch stays Dutch, English stays English; never translate. The user message says which language the note is in.
 - Never copy the note: the cover must be shorter and vaguer than the note itself.
+- Never add anything that is not in the note: no day, time, person or place he didn't write. Vaguer is fine, invented is not.
 
 Examples:
 
