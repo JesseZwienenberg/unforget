@@ -82,15 +82,35 @@ describe('groceryView', () => {
     item(`g ${name}`, { grocery: section ? { canonicalName: name, displayName: name, quantity: null, section } : null, ...patch }, minute);
 
   it('groups by section in the configured order, unknown sections under Other', () => {
-    const view = groceryView([g('soap', 'Household'), g('milk', 'Dairy & eggs'), g('apples', 'Fruit & vegetables'), g('thing', null), g('odd', 'Nonexistent')], DEFAULT_SETTINGS);
-    expect(view.sections.map((s) => s.name)).toEqual(['Fruit & vegetables', 'Dairy & eggs', 'Household', 'Other']);
+    const view = groceryView([g('soap', 'Household'), g('milk', 'Food'), g('shampoo', 'Drugstore'), g('thing', null), g('odd', 'Nonexistent')], DEFAULT_SETTINGS);
+    expect(view.sections.map((s) => s.name)).toEqual(['Food', 'Household', 'Drugstore', 'Other']);
     expect(titles(view.sections[3]!.items)).toEqual(['Thing', 'Odd']);
+  });
+
+  it('shows items sorted under the old sections in the new ones', () => {
+    const view = groceryView(
+      [g('milk', 'Dairy & eggs', {}, 0), g('apples', 'Fruit & vegetables', {}, 1), g('chips', 'Snacks', {}, 2), g('cola', 'Drinks', {}, 3), g('soap', 'Household'), g('toothpaste', 'Personal care')],
+      DEFAULT_SETTINGS,
+    );
+    expect(view.sections.map((s) => [s.name, titles(s.items)])).toEqual([
+      ['Food', ['Milk', 'Apples', 'Chips', 'Cola']],
+      ['Household', ['Soap']],
+      ['Drugstore', ['Toothpaste']],
+    ]);
+  });
+
+  it('keeps old sections when Jesse still lists them himself', () => {
+    const view = groceryView([g('milk', 'Dairy & eggs'), g('chips', 'Snacks')], { ...DEFAULT_SETTINGS, grocerySections: ['Dairy & eggs', 'Food', 'Other'] });
+    expect(view.sections.map((s) => [s.name, titles(s.items)])).toEqual([
+      ['Dairy & eggs', ['Milk']],
+      ['Food', ['Chips']],
+    ]);
   });
 
   it('puts starred lines on top, not again in their section', () => {
     const view = groceryView([g('melk', 'Dairy & eggs', {}, 1), g('kaas', 'Dairy & eggs', { starred: true }, 2), g('cadeau', null, { starred: true }, 0), g('brood', 'Bread & bakery', { starred: true, status: 'done' })], DEFAULT_SETTINGS);
     expect(titles(view.starred)).toEqual(['Cadeau', 'Kaas']);
-    expect(view.sections.map((s) => [s.name, titles(s.items)])).toEqual([['Dairy & eggs', ['Melk']]]);
+    expect(view.sections.map((s) => [s.name, titles(s.items)])).toEqual([['Food', ['Melk']]]);
   });
   it('lists ticked items under Recent, latest first, once each, unless back on the list', () => {
     const view = groceryView(

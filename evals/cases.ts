@@ -74,31 +74,33 @@ const WITH_FIXES = { fixes: FIXES, topics: [...KNOWN_TOPICS, 'Side projects'] };
 
 export const CASES: EvalCase[] = [
   // --- groceries: single, lists, quantities, mixed languages
-  { text: 'ketchup', expect: [g('ketchup', ['ketchup'], ['Pantry'])] },
-  { text: 'bananen', expect: [g('banan', ['banana'], ['Fruit & vegetables'])] },
+  { text: 'ketchup', expect: [g('ketchup', ['ketchup'], ['Food'])] },
+  { text: 'bananen', expect: [g('banan', ['banana'], ['Food'])] },
   {
     text: 'kaas, yoghurt en 2 komkommers',
-    expect: [g('kaas', ['cheese'], ['Cheese & deli']), g('yoghurt', ['yogurt', 'yoghurt'], ['Dairy & eggs']), g('komkommer', ['cucumber'], ['Fruit & vegetables'], 2)],
+    expect: [g('kaas', ['cheese'], ['Food']), g('yoghurt', ['yogurt', 'yoghurt'], ['Food']), g('komkommer', ['cucumber'], ['Food'], 2)],
   },
   { text: 'wc eend en afwasmiddel', expect: [g('wc eend', ['toilet cleaner', 'wc eend', 'toilet duck'], ['Household']), g('afwasmiddel', ['dish soap', 'dishwashing liquid', 'washing-up liquid'], ['Household'])] },
   {
     text: 'tandpasta shampoo deodorant',
-    expect: [g('tandpasta', ['toothpaste'], ['Personal care']), g('shampoo', ['shampoo'], ['Personal care']), g('deodorant', ['deodorant'], ['Personal care'])],
+    expect: [g('tandpasta', ['toothpaste'], ['Drugstore']), g('shampoo', ['shampoo'], ['Drugstore']), g('deodorant', ['deodorant'], ['Drugstore'])],
   },
-  { text: 'g 3 blikken tomaten', expect: [{ list: 'groceries', title: 'tomaten', quantity: 3, section: ['Pantry'] }] },
+  { text: 'g 3 blikken tomaten', expect: [{ list: 'groceries', title: 'tomaten', quantity: 3, section: ['Food'] }] },
   {
     text: "pak havermelk, coffee beans en 2 avocado's",
     expect: [
       { list: 'groceries', title: 'havermelk', canonical: ['oat milk'] },
       { list: 'groceries', title: 'coffee', canonical: ['coffee bean', 'coffee beans', 'coffee'] },
-      g('avocado', ['avocado'], ['Fruit & vegetables'], 2),
+      g('avocado', ['avocado'], ['Food'], 2),
     ],
   },
   {
     text: 'kip, rijst en doe ook maar chips',
-    expect: [g('kip', ['chicken'], ['Meat & fish']), g('rijst', ['rice'], ['Pantry']), g('chips', ['chips', 'potato chips', 'crisps', 'chip', 'potato chip', 'crisp'], ['Snacks'])],
+    expect: [g('kip', ['chicken'], ['Food']), g('rijst', ['rice'], ['Food']), g('chips', ['chips', 'potato chips', 'crisps', 'chip', 'potato chip', 'crisp'], ['Food'])],
   },
-  { text: 'paracetamol en pleisters', expect: [g('paracetamol', ['paracetamol', 'acetaminophen'], ['Personal care']), g('pleister', ['bandage', 'plaster', 'band-aid', 'adhesive bandage'], ['Personal care'])] },
+  { text: 'diepvriespizza, cola en een zak chips', expect: [g('pizza', ['frozen pizza', 'pizza'], ['Food']), g('cola', ['cola', 'coke'], ['Food']), g('chips', ['chips', 'potato chips', 'crisps', 'chip', 'potato chip', 'crisp'], ['Food'])] },
+  { text: 'vuilniszakken en zonnebrand', expect: [g('vuilniszak', ['bin bag', 'trash bag', 'garbage bag', 'bin bags', 'trash bags', 'garbage bags'], ['Household']), g('zonnebrand', ['sunscreen', 'sun cream', 'sunblock'], ['Drugstore'])] },
+  { text: 'paracetamol en pleisters', expect: [g('paracetamol', ['paracetamol', 'acetaminophen'], ['Drugstore']), g('pleister', ['bandage', 'plaster', 'band-aid', 'adhesive bandage'], ['Drugstore'])] },
 
   // --- reminders: explicit and vague times
   { text: 'morgen om 9 uur garage bellen', expect: [{ list: 'personal', title: 'garage bellen', remindAt: '2026-11-27 09:00', dueAt: null }] },
@@ -194,14 +196,14 @@ export const CASES: EvalCase[] = [
   { text: 'vragen aan Annika of ze vrijdag kan', expect: [{ list: 'thoughts', topic: 'Annika', title: 'vragen aan annika of ze vrijdag kan', remindAt: null }] },
   {
     text: 'melk halen en Annika vragen hoe haar presentatie ging',
-    expect: [g('melk', ['milk'], ['Dairy & eggs']), { list: 'thoughts', topic: 'Annika', title: 'presentatie' }],
+    expect: [g('melk', ['milk'], ['Food']), { list: 'thoughts', topic: 'Annika', title: 'presentatie' }],
   },
 
   // --- to-dos about a person stay to-dos
   { text: 'zaterdag cadeau voor Annika regelen', expect: [{ list: 'personal', title: 'cadeau', onDate: '2026-11-28', topic: null }] },
   { text: 'Annika bellen over kerst', expect: [{ list: 'personal', title: 'annika bellen', topic: null }] },
   { text: 'Tandarts: morgen om 9 uur bellen', expect: [{ list: 'personal', title: 'tandarts', remindAt: '2026-11-27 09:00', topic: null }] },
-  { text: 'boodschappen: melk en eieren', expect: [g('melk', ['milk'], ['Dairy & eggs']), g('eier', ['egg'], ['Dairy & eggs'])] },
+  { text: 'boodschappen: melk en eieren', expect: [g('melk', ['milk'], ['Food']), g('eier', ['egg'], ['Food'])] },
 
   // --- a message to send is a to-do; the words in quotation marks stay exactly as typed
   {
@@ -247,7 +249,7 @@ export const CASES: EvalCase[] = [
   { text: 'parkeercode kantoor 4821#', expect: [{ list: 'info', topic: 'Kantoor', titleExact: 'arkeercode kantoor 4821#' }] },
   { text: 'kantoor: wifi gasten GuestNet / Welkom!2026', expect: [{ list: 'info', topic: 'Kantoor', titleExact: 'GuestNet / Welkom!2026' }] },
   { text: 'code hek bij de volkstuin vanaf maandag 2580', expect: [{ list: 'info', titleExact: 'vanaf maandag 2580', remindAt: null, dueAt: null }] },
-  { text: 'melk en de deurcode van mama is 1960', expect: [g('melk', ['milk'], ['Dairy & eggs']), { list: 'info', title: '1960' }] },
+  { text: 'melk en de deurcode van mama is 1960', expect: [g('melk', ['milk'], ['Food']), { list: 'info', title: '1960' }] },
   // ...while something to do with a number, or asking for one, is not Info.
   { text: 'parkeervergunning verlengen voor vrijdag', expect: [{ list: 'personal', title: 'parkeervergunning', dueAt: '2026-11-27' }] },
   { text: 'garage bellen 020 123 4567', expect: [{ list: 'personal', titleStart: 'garage bellen' }] },

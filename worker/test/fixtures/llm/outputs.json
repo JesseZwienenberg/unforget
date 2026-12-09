@@ -16,9 +16,9 @@
         ]
       },
       "expected": [
-        { "title": "melk", "list": "groceries", "remindAt": null, "dueAt": null, "grocery": { "canonicalName": "milk", "displayName": "melk", "quantity": null, "section": "Dairy & eggs" }, "confidence": 0.97 },
-        { "title": "brood", "list": "groceries", "remindAt": null, "dueAt": null, "grocery": { "canonicalName": "bread", "displayName": "brood", "quantity": null, "section": "Bread & bakery" }, "confidence": 0.97 },
-        { "title": "eieren", "list": "groceries", "remindAt": null, "dueAt": null, "grocery": { "canonicalName": "egg", "displayName": "eieren", "quantity": 6, "section": "Dairy & eggs" }, "confidence": 0.97 }
+        { "title": "melk", "list": "groceries", "remindAt": null, "dueAt": null, "grocery": { "canonicalName": "milk", "displayName": "melk", "quantity": null, "section": "Food" }, "confidence": 0.97 },
+        { "title": "brood", "list": "groceries", "remindAt": null, "dueAt": null, "grocery": { "canonicalName": "bread", "displayName": "brood", "quantity": null, "section": "Food" }, "confidence": 0.97 },
+        { "title": "eieren", "list": "groceries", "remindAt": null, "dueAt": null, "grocery": { "canonicalName": "egg", "displayName": "eieren", "quantity": 6, "section": "Food" }, "confidence": 0.97 }
       ]
     },
     {

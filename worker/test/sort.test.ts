@@ -46,9 +46,10 @@ describe('real recorded model answers', () => {
     expect(find('voor vrijdag declaraties indienen')[0]).toMatchObject({ list: 'work', remindAt: null, dueAt: '2026-11-27' });
     expect(find('half 4 Lisa ophalen van school')[0]).toMatchObject({ remindAt: '2026-11-26T14:30:00.000Z' });
     expect(find('kaas, yoghurt en 2 komkommers').map((i) => [i.grocery!.canonicalName, i.grocery!.quantity, i.grocery!.section])).toEqual([
-      ['cheese', null, 'Cheese & deli'],
-      ['yogurt', null, 'Dairy & eggs'],
-      ['cucumber', 2, 'Fruit & vegetables'],
+      // Recorded before 9 Dec with the old sections; they land in the new ones.
+      ['cheese', null, 'Food'],
+      ['yogurt', null, 'Food'],
+      ['cucumber', 2, 'Food'],
     ]);
   });
 });
@@ -92,7 +93,7 @@ describe('prompt', () => {
     expect(message).toContain('Monday 2026-11-30');
     expect(message).toContain('Thursday 2026-12-10');
     expect(message).toContain('Vague times: morning 07:45, afternoon 13:00, evening 20:00, weekend Saturday 10:00');
-    expect(message).toContain('Grocery sections: Fruit & vegetables | Bread & bakery');
+    expect(message).toContain('Grocery sections: Food | Household | Drugstore | Other');
     expect(message).toContain('Fixed list: none');
     expect(message).toContain('Device reminder: none');
     expect(message).toContain('<capture>\nmorgenochtend tandarts bellen\n</capture>');
@@ -191,7 +192,7 @@ const deps = (minute = 4, settings = S): SortDeps => ({ db: db.d1, sorter, setti
 const out = (...items: Partial<SortedItem>[]) => ({
   items: items.map((i) => ({ title: 'x', list: 'personal', remindAt: null, dueAt: null, grocery: null, confidence: 0.9, ...i })),
 });
-const groc = (canonicalName: string, displayName: string, quantity: number | null = null, section = 'Dairy & eggs') => ({
+const groc = (canonicalName: string, displayName: string, quantity: number | null = null, section = 'Food') => ({
   title: displayName,
   list: 'groceries' as const,
   grocery: { canonicalName, displayName, quantity, section },
@@ -225,7 +226,7 @@ describe('sortCapture', () => {
 
   it('splits one capture into several items with ids that are the same on a retry', async () => {
     const { capture, item } = await captureText('melk, brood en bel de tandarts morgen');
-    answer = () => out(groc('milk', 'melk'), groc('bread', 'brood', null, 'Bread & bakery'), { title: 'bel de tandarts', remindAt: '2026-11-27T07:45:00+01:00' });
+    answer = () => out(groc('milk', 'melk'), groc('bread', 'brood'), { title: 'bel de tandarts', remindAt: '2026-11-27T07:45:00+01:00' });
     await sortCapture(deps(), capture.id, 1000);
     const items = await live();
     expect(items.map((i) => i.title).sort()).toEqual(['Bel de tandarts', 'Brood', 'Melk']);
@@ -234,7 +235,7 @@ describe('sortCapture', () => {
     expect(items.find((i) => i.title === 'Bel de tandarts')).toMatchObject({ id: await derivedId(capture.id, 2), remindAt: '2026-11-27T06:45:00.000Z', list: 'personal' });
     const inOrder = [...items].sort((x, y) => x.createdAt.localeCompare(y.createdAt)).map((i) => i.title);
     expect(inOrder).toEqual(['Melk', 'Brood', 'Bel de tandarts']);
-    expect(items.find((i) => i.title === 'Brood')!.grocery).toEqual({ canonicalName: 'bread', displayName: 'Brood', quantity: null, section: 'Bread & bakery' });
+    expect(items.find((i) => i.title === 'Brood')!.grocery).toEqual({ canonicalName: 'bread', displayName: 'Brood', quantity: null, section: 'Food' });
   });
 
   it('sends the text without its prefix and forces the list', async () => {
@@ -329,7 +330,7 @@ describe('grocery de-duplication', () => {
     answer = () => out(groc('milk', 'melk'));
     await sortCapture(deps(), first.capture.id, 1000);
     const second = await captureText('brood en melk', 5);
-    answer = () => out(groc('bread', 'brood', null, 'Bread & bakery'), groc('milk', 'melk'));
+    answer = () => out(groc('bread', 'brood'), groc('milk', 'melk'));
     await sortCapture(deps(6), second.capture.id, 1000);
     const items = await live();
     expect(items.map((i) => `${i.title}:${i.grocery!.quantity}`).sort()).toEqual(['Brood:null', 'Melk:2']);
@@ -557,13 +558,13 @@ describe('sorting inside the sync request', () => {
     const seen: { url: string; headers: Record<string, string>; body: Record<string, unknown> }[] = [];
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       seen.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(init.body as string) });
-      return anthropic(out(groc('ketchup', 'ketchup', null, 'Pantry')));
+      return anthropic(out(groc('ketchup', 'ketchup')));
     });
     const made = createCapture('ketchup', 'typed', at(3), S, newId);
     const res = await post({ since: 0, captures: [made.capture], items: [made.item] });
     const body = (await res.json()) as SyncResponse;
     expect(body.items).toHaveLength(1);
-    expect(body.items[0]).toMatchObject({ id: made.item.id, title: 'Ketchup', list: 'groceries', provisional: false, grocery: { canonicalName: 'ketchup', section: 'Pantry' } });
+    expect(body.items[0]).toMatchObject({ id: made.item.id, title: 'Ketchup', list: 'groceries', provisional: false, grocery: { canonicalName: 'ketchup', section: 'Food' } });
     expect(body.captures[0]).toMatchObject({ sortStatus: 'sorted', text: 'ketchup' });
 
     expect(seen).toHaveLength(1);

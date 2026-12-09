@@ -1,6 +1,6 @@
 // Validates what the model returned, and turns it into safe values. The model is
 // asked for a strict shape, but we never trust it: anything off fails the attempt.
-import type { Settings } from '../../../shared/src/settings';
+import { sectionFor, type Settings } from '../../../shared/src/settings';
 import { fromWallTime } from '../../../shared/src/time';
 import { cleanTopic } from '../../../shared/src/topics';
 import type { Grocery, ListId } from '../../../shared/src/types';
@@ -71,14 +71,12 @@ function grocery(v: unknown, settings: Settings): Grocery | null {
   if (typeof v !== 'object' || Array.isArray(v)) return bad('grocery');
   const g = v as Record<string, unknown>;
   const q = g.quantity;
-  const sections = settings.grocerySections;
-  const fallback = sections.includes('Other') ? 'Other' : (sections[sections.length - 1] ?? 'Other');
   return {
     canonicalName: text(g.canonicalName, 'grocery.canonicalName', 100).toLowerCase(),
     displayName: text(g.displayName, 'grocery.displayName', 200),
     quantity: q === null || q === undefined ? null : typeof q === 'number' && Number.isFinite(q) && q > 0 && q < 10_000 ? q : bad('grocery.quantity'),
     // An unknown section is a small mistake, not a failed sort.
-    section: typeof g.section === 'string' && sections.includes(g.section) ? g.section : fallback,
+    section: sectionFor(typeof g.section === 'string' ? g.section : null, settings.grocerySections),
   };
 }
 

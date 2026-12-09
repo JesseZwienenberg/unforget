@@ -1,7 +1,7 @@
 // Sorting one capture end to end: claim it, ask the model, validate, and replace
 // the phone's provisional item with the result in one transaction.
 import { parseCapture, splitPrefix } from '../../../shared/src/parse';
-import type { Settings } from '../../../shared/src/settings';
+import { groceryFallbackSection, type Settings } from '../../../shared/src/settings';
 import { localDate } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
 import { bracketedPassages, capitalizeFirst, quotedPassages } from '../../../shared/src/text';
@@ -141,8 +141,7 @@ export function settle(
   settings: Settings,
   context: SettleContext = {},
 ): (SortedItem & { unsorted: boolean })[] {
-  const sections = settings.grocerySections;
-  const fallbackSection = sections.includes('Other') ? 'Other' : (sections[sections.length - 1] ?? 'Other');
+  const fallbackSection = groceryFallbackSection(settings.grocerySections);
   const settled = items.map((raw) => {
     // Every item starts with a capital, whatever the model wrote.
     const item = {
