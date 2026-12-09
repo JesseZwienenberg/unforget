@@ -221,6 +221,17 @@ describe('reading the cover from the model', () => {
     expect(parseCoverOutput({ title: 'Drogisterij-artikel' }, 'Condooms')).toBe('Drogisterij-artikel');
   });
 
+  it('rejects a day or time the note does not have; keeps one it has', () => {
+    const note = 'Afspraak maken bij de dermatoloog voor die vlek op mijn rug';
+    for (const title of ['Afspraak maken voor woensdag', 'Afspraak maken volgende week', 'Iets ophalen vandaag', 'Bellen om 5 uur', 'Plans for next year']) {
+      expect(() => parseCoverOutput({ title }, note)).toThrow(InvalidOutput);
+    }
+    expect(parseCoverOutput({ title: 'Afspraak dinsdag verzetten' }, 'Psycholoog mailen om de afspraak van dinsdag te verzetten')).toBe('Afspraak dinsdag verzetten');
+    expect(parseCoverOutput({ title: 'Betaling regelen voor maart' }, 'Belastingschuld van 2.400 euro aflossen voor 1 maart')).toBe('Betaling regelen voor maart');
+    expect(parseCoverOutput({ title: 'Plans for next year' }, 'I think I want to quit my job and start my own company next year')).toBe('Plans for next year');
+    expect(parseCoverOutput({ title: 'Iets voor morgen' }, 'morgenochtend condooms kopen')).toBe('Iets voor morgen');
+  });
+
   it('sends the note, its kind and its language, and forces the tool', () => {
     expect(buildCoverMessage({ text: 'Condooms', list: 'groceries', topic: null })).toContain('Kind: shopping item');
     expect(buildCoverMessage({ text: 'huisarts bellen', list: 'work', topic: null })).toContain('Kind: to-do (work)');

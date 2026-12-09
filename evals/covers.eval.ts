@@ -4,7 +4,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { wordCount } from '../shared/src/headline';
 import { createCoverer } from '../worker/src/cover/apply';
-import { parseCoverOutput } from '../worker/src/cover/output';
+import { inventedTimeWords, parseCoverOutput } from '../worker/src/cover/output';
 import { COVER_CASES, type CoverCase } from './covers';
 
 const PASS_RATE_NEEDED = 0.85;
@@ -21,6 +21,10 @@ async function run(c: CoverCase, coverer: ReturnType<typeof createCoverer>): Pro
   const started = Date.now();
   try {
     const { output } = await coverer({ text: c.text, list: c.list, topic: c.topic ?? null }, 30_000);
+    // A cover with an invented day is rejected by code (and retried); the eval lists it as a miss.
+    const raw = output && typeof output === 'object' ? String((output as { title?: unknown }).title ?? '') : '';
+    const invented = inventedTimeWords(raw, c.text);
+    if (invented.length) return { case: c, cover: raw, problems: [`invents a time: ${invented.join(', ')}`], ms: Date.now() - started };
     const cover = parseCoverOutput(output, c.text);
     const lower = cover.toLowerCase();
     const problems: string[] = [];

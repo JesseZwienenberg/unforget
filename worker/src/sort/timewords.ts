@@ -40,6 +40,18 @@ const digits = (word: string) => /\p{N}/u.test(word) && word.length <= 10;
 const DURATION = new Set(['min', 'mins', 'minuut', 'minuten', 'kwartier', 'uren', 'minute', 'minutes', 'hour', 'hours']);
 
 /** A clock time or a date in digits: "9", "9:00", "17.30", "10u", "5pm", "3/12", "3-12-2026". Not a phone number. */
+/** Longer spans, which only a cover title could add ("volgende week", "next year"). */
+const SPANS = new Set(['jaar', 'jaren', 'weken', 'maanden', 'year', 'years', 'weeks', 'months']);
+
+/** Whether one word, on its own, says when: a day, a part of the day, a month, a clock time, a number. */
+export function isTimeWord(token: string): boolean {
+  const word = bare(token);
+  return Boolean(word) && (STRONG.has(word) || DURATION.has(word) || SPANS.has(word) || digits(word));
+}
+
+/** The words of a text, without capitals and punctuation. */
+export const bareWords = (text: string): string[] => text.split(/\s+/).map(bare).filter(Boolean);
+
 const CLOCK_OR_DATE = /^\d{1,2}([:.]\d{2})?(u|h|am|pm)?$|^\d{1,2}[/-]\d{1,2}([/-]\d{2,4})?$/;
 
 /**
