@@ -3,6 +3,7 @@ import { isAuthorized } from './auth';
 import type { Env } from './env';
 import { corsHeaders, json, withHeaders } from './http';
 import { digestIfDue, nightlyIfDue, runFading } from './maintenance';
+import { coverPending, createCoverer } from './cover/apply';
 import { createTitler, titlePending } from './headline/apply';
 import { createSender, deleteSubscription, listSubscriptions, pushConfigured, saveSubscription, sendToAll } from './push';
 import { deliverDueReminders } from './reminders';
@@ -64,6 +65,11 @@ const INLINE_TITLE_MS = 2500;
 const INLINE_TITLE_MAX = 3;
 const CRON_TITLE_MS = 15_000;
 const CRON_TITLE_MAX = 5;
+/** Cover titles for private items: the same, alongside the short titles. */
+const INLINE_COVER_MS = 2500;
+const INLINE_COVER_MAX = 3;
+const CRON_COVER_MS = 15_000;
+const CRON_COVER_MAX = 5;
 
 /** The settings, when the model may be used at all ("Sort captures automatically" on, key set). */
 async function modelSettings(env: Env): Promise<Settings | null> {
@@ -98,13 +104,20 @@ async function handleSync(request: Request, env: Env, ctx: ExecutionContext | un
     );
     changed ||= outcomes.includes('sorted');
   }
-  // Then give a new long thought its short title, so it arrives in the same answer.
+  // Then give a new long thought its short title and a new private item its cover title, at
+  // the same time, so they arrive in the same answer.
   if (settings) {
-    const titles = await titlePending({ db: env.DB, titler: createTitler(env), settings, now }, INLINE_TITLE_MAX, INLINE_TITLE_MS).catch((err) => {
-      console.error('inline titles', err);
-      return null;
-    });
-    changed ||= Boolean(titles?.titled);
+    const [titles, covers] = await Promise.all([
+      titlePending({ db: env.DB, titler: createTitler(env), settings, now }, INLINE_TITLE_MAX, INLINE_TITLE_MS).catch((err) => {
+        console.error('inline titles', err);
+        return null;
+      }),
+      coverPending({ db: env.DB, coverer: createCoverer(env), settings, now }, INLINE_COVER_MAX, INLINE_COVER_MS).catch((err) => {
+        console.error('inline covers', err);
+        return null;
+      }),
+    ]);
+    changed ||= Boolean(titles?.titled) || Boolean(covers?.covered);
   }
   if (changed) response = await sync(env.DB, { since: parsed.value.since, captures: [], items: [], settings: null }, now);
   // A reminder that was already due when it arrived (the phone was offline) goes
@@ -211,6 +224,8 @@ export async function runCron(env: Env, now: Date): Promise<void> {
     if (tally.sorted || tally.failed || tally.capped) console.log('sorting', JSON.stringify(tally));
     const titles = await titlePending({ db: env.DB, titler: createTitler(env), settings: ai, now }, CRON_TITLE_MAX, CRON_TITLE_MS);
     if (titles.titled || titles.failed || titles.capped) console.log('titles', JSON.stringify(titles));
+    const covers = await coverPending({ db: env.DB, coverer: createCoverer(env), settings: ai, now }, CRON_COVER_MAX, CRON_COVER_MS);
+    if (covers.covered || covers.failed || covers.capped) console.log('covers', JSON.stringify(covers));
   }
   // The two once-a-day jobs. Each is one cheap lookup on every other minute.
   const settings = await loadSettings(env.DB);

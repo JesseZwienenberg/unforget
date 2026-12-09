@@ -1,6 +1,7 @@
 name: Eval sorting
 
-# Runs the eval sets (sorting: evals/cases.ts; short titles: evals/titles.ts) against
+# Runs the eval sets (sorting: evals/cases.ts; short titles: evals/titles.ts; cover titles
+# of private items: evals/covers.ts) against
 # the real Anthropic API and reports mismatches in the run summary. Costs well under
 # a cent. Never runs on its own:
 # - by hand (Actions → Eval sorting → Run workflow), or

@@ -34,7 +34,7 @@ const UPSERT_ITEMS = `
 INSERT INTO items (
   id, capture_id, list, title, remind_at, due_at, notified_at, status, touched_at,
   grocery_canonical, grocery_display, grocery_quantity, grocery_section,
-  unsorted, provisional, topic, short_title, starred, created_at, updated_at, deleted_at, rev)
+  unsorted, provisional, topic, short_title, starred, private, own_cover, created_at, updated_at, deleted_at, rev)
 SELECT
   json_extract(j.value, '$.id'),
   json_extract(j.value, '$.captureId'),
@@ -63,6 +63,13 @@ SELECT
   CASE WHEN json_type(j.value, '$.starred') IS NULL
     THEN COALESCE((SELECT i.starred FROM items AS i WHERE i.id = json_extract(j.value, '$.id')), 0)
     ELSE json_extract(j.value, '$.starred') END,
+  -- The same for private and a cover typed by hand (app versions from before them send neither).
+  CASE WHEN json_type(j.value, '$.private') IS NULL
+    THEN COALESCE((SELECT i.private FROM items AS i WHERE i.id = json_extract(j.value, '$.id')), 0)
+    ELSE json_extract(j.value, '$.private') END,
+  CASE WHEN json_type(j.value, '$.ownCover') IS NULL
+    THEN (SELECT i.own_cover FROM items AS i WHERE i.id = json_extract(j.value, '$.id'))
+    ELSE json_extract(j.value, '$.ownCover') END,
   json_extract(j.value, '$.createdAt'),
   json_extract(j.value, '$.updatedAt'),
   json_extract(j.value, '$.deletedAt'),
@@ -75,6 +82,10 @@ ON CONFLICT (id) DO UPDATE SET
   headline = CASE WHEN excluded.title IS items.title THEN items.headline ELSE NULL END,
   headline_tries = CASE WHEN excluded.title IS items.title THEN items.headline_tries ELSE 0 END,
   headline_next_at = CASE WHEN excluded.title IS items.title THEN items.headline_next_at ELSE NULL END,
+  -- The same for the cover title of a private item.
+  cover = CASE WHEN excluded.title IS items.title THEN items.cover ELSE NULL END,
+  cover_tries = CASE WHEN excluded.title IS items.title THEN items.cover_tries ELSE 0 END,
+  cover_next_at = CASE WHEN excluded.title IS items.title THEN items.cover_next_at ELSE NULL END,
   title = excluded.title,
   -- notified_at is the server's. It survives edits, and is cleared only when the
   -- reminder time itself changes (snooze), which re-arms the reminder.
@@ -92,6 +103,8 @@ ON CONFLICT (id) DO UPDATE SET
   topic = excluded.topic,
   short_title = excluded.short_title,
   starred = excluded.starred,
+  private = excluded.private,
+  own_cover = excluded.own_cover,
   updated_at = excluded.updated_at,
   deleted_at = excluded.deleted_at,
   rev = excluded.rev
@@ -135,6 +148,9 @@ interface ItemRow {
   headline?: string | null;
   short_title?: string | null;
   starred?: number;
+  private?: number;
+  cover?: string | null;
+  own_cover?: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -188,6 +204,10 @@ export function itemFromRow(r: ItemRow): Item {
     ...(r.short_title === null || r.short_title === undefined ? {} : { shortTitle: r.short_title }),
     // Sent only when starred, so unstarred items keep the shape older app versions know.
     ...(r.starred === 1 ? { starred: true } : {}),
+    // The same for private and its cover titles.
+    ...(r.private === 1 ? { private: true } : {}),
+    ...(r.cover === null || r.cover === undefined ? {} : { cover: r.cover }),
+    ...(r.own_cover === null || r.own_cover === undefined ? {} : { ownCover: r.own_cover }),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     deletedAt: r.deleted_at,

@@ -1,5 +1,6 @@
 // What the Worker pushes and the service worker shows.
 import { shortTitleOf } from './headline';
+import { coverOf } from './private';
 import type { Settings } from './settings';
 import { actionLabel } from './snooze';
 import { formatWhen } from './time';
@@ -26,16 +27,22 @@ export function isLate(remindAt: string, now: Date): boolean {
 
 /**
  * A long item with a short title shows the short title on top and its full text below,
- * so a message to send can be read in the notification itself.
+ * so a message to send can be read in the notification itself. A private item shows only
+ * its cover title: notifications are read on the lock screen.
  */
-export function reminderPayload(item: Pick<Item, 'id' | 'title' | 'list' | 'remindAt' | 'headline' | 'shortTitle'>, now: Date, settings: Settings): PushPayload {
+export function reminderPayload(
+  item: Pick<Item, 'id' | 'title' | 'list' | 'remindAt' | 'headline' | 'shortTitle' | 'private' | 'cover' | 'ownCover'>,
+  now: Date,
+  settings: Settings,
+): PushPayload {
   const when = item.remindAt ? formatWhen(item.remindAt, settings.timeZone, now) : '';
   const late = item.remindAt ? isLate(item.remindAt, now) : false;
-  const short = shortTitleOf(item);
+  const cover = coverOf(item);
+  const short = cover ? null : shortTitleOf(item);
   const time = late ? `Late · was due ${when} · ${LIST_NAMES[item.list]}` : `⏰ ${when} · ${LIST_NAMES[item.list]}`;
   return {
     kind: 'reminder',
-    title: short ?? item.title,
+    title: cover ?? short ?? item.title,
     body: short ? `${item.title}\n${time}` : time,
     tag: `item-${item.id}`,
     itemId: item.id,

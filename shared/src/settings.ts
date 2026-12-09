@@ -17,6 +17,8 @@ export interface Settings {
   /** Presets offered in the snooze sheet: '<n>m', '<n>h', 'tonight', 'tomorrow-morning'. */
   snoozePresets: string[];
   prefixes: Record<VisibleList, string>;
+  /** Makes a capture private: alone ("x …") or joined to a list prefix ("xw …", "wx …"). */
+  privatePrefix: string;
   grocerySections: string[];
   /** learnFromFixes: the sorter gets Jesse's recent fixes (an item moved to another list or topic) as examples. */
   llm: { enabled: boolean; dailyCap: number; learnFromFixes: boolean };
@@ -31,6 +33,8 @@ export const DEFAULT_SETTINGS: Settings = {
   snoozePresets: ['1h', 'tonight', 'tomorrow-morning'],
   // Info is "c" (code), not "i": an English sentence starting with "I " would be filed under Info.
   prefixes: { work: 'w', personal: 'p', groceries: 'g', thoughts: 't', info: 'c' },
+  // "x" is no word in Dutch or English, and "xw", "xp", "xg", "xt", "xc" aren't either.
+  privatePrefix: 'x',
   // By where Jesse buys it (7 Dec): all food and drinks come from the supermarket.
   grocerySections: ['Food', 'Household', 'Drugstore', 'Other'],
   llm: { enabled: true, dailyCap: 300, learnFromFixes: true },
@@ -133,6 +137,9 @@ export function withDefaults(stored: unknown): Settings {
     info: word(prefixes.info, d.prefixes.info),
   };
   const distinct = new Set(Object.values(p).map((x) => x.toLowerCase())).size === Object.keys(p).length;
+  const listPrefixes = distinct ? p : d.prefixes;
+  const privatePrefix = word(s.privatePrefix, d.privatePrefix);
+  const privateFree = !Object.values(listPrefixes).some((x) => x.toLowerCase() === privatePrefix.toLowerCase());
   return {
     timeZone: isTimeZone(s.timeZone) ? s.timeZone : d.timeZone,
     vagueTimes: {
@@ -151,7 +158,8 @@ export function withDefaults(stored: unknown): Settings {
     },
     notificationButtons: [buttons[0] as string, buttons[1] as string],
     snoozePresets: presets.length ? [...new Set(presets)].slice(0, 6) : d.snoozePresets,
-    prefixes: distinct ? p : d.prefixes,
+    prefixes: listPrefixes,
+    privatePrefix: privateFree ? privatePrefix : d.privatePrefix,
     // The old default list, never edited, becomes the new default.
     grocerySections: sections.length && !sameList(sections, OLD_GROCERY_SECTIONS) ? sections : d.grocerySections,
     llm: {
@@ -172,6 +180,9 @@ export function settingsProblems(s: Settings): string[] {
   const p = Object.values(s.prefixes).map((x) => x.trim().toLowerCase());
   if (p.some((x) => !/^\S{1,12}$/.test(x))) problems.push('Each prefix must be 1 to 12 characters without spaces.');
   else if (new Set(p).size !== p.length) problems.push('The prefixes must all be different.');
+  const x = s.privatePrefix.trim().toLowerCase();
+  if (!/^\S{1,12}$/.test(x)) problems.push('The private prefix must be 1 to 12 characters without spaces.');
+  else if (p.includes(x)) problems.push('The private prefix must differ from the list prefixes.');
   if (!s.grocerySections.some((x) => x.trim())) problems.push('Keep at least one grocery section.');
   for (const [name, value] of Object.entries(s.fading)) {
     if (value !== null && !(Number.isFinite(value) && value >= 0 && value <= 3650)) problems.push(`Fading "${name}" must be a number of days, or empty for never.`);
