@@ -1,6 +1,7 @@
 // Sorting one capture end to end: claim it, ask the model, validate, and replace
 // the phone's provisional item with the result in one transaction.
 import { parseCapture, splitPrefix } from '../../../shared/src/parse';
+import { splitPrivate } from '../../../shared/src/private';
 import { groceryFallbackSection, type Settings } from '../../../shared/src/settings';
 import { localDate } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
@@ -57,6 +58,7 @@ interface ItemRow {
   created_at: string;
   updated_at: string;
   starred: number;
+  private: number;
 }
 
 interface OpenGrocery {
@@ -238,14 +240,19 @@ const UPSERT_ITEM = `
 INSERT INTO items (
   id, capture_id, list, title, remind_at, due_at, notified_at, status, touched_at,
   grocery_canonical, grocery_display, grocery_quantity, grocery_section,
-  unsorted, provisional, created_at, updated_at, deleted_at, rev, topic, starred, sorted_list, sorted_topic)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, 'open', ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13, ?14, NULL, ${REV} - ?15, ?16, ?17, ?3, ?16)
+  unsorted, provisional, created_at, updated_at, deleted_at, rev, topic, starred, sorted_list, sorted_topic, private)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, 'open', ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13, ?14, NULL, ${REV} - ?15, ?16, ?17, ?3, ?16, ?18)
 ON CONFLICT (id) DO UPDATE SET
   -- What the sorter decided, kept apart: a later edit changes list and topic, not these.
   sorted_list = excluded.sorted_list, sorted_topic = excluded.sorted_topic,
   headline = CASE WHEN excluded.title IS items.title THEN items.headline ELSE NULL END,
   headline_tries = CASE WHEN excluded.title IS items.title THEN items.headline_tries ELSE 0 END,
   headline_next_at = CASE WHEN excluded.title IS items.title THEN items.headline_next_at ELSE NULL END,
+  cover = CASE WHEN excluded.title IS items.title THEN items.cover ELSE NULL END,
+  cover_tries = CASE WHEN excluded.title IS items.title THEN items.cover_tries ELSE 0 END,
+  cover_next_at = CASE WHEN excluded.title IS items.title THEN items.cover_next_at ELSE NULL END,
+  -- Made private on the phone while the model was answering: it stays private.
+  private = max(items.private, excluded.private),
   list = excluded.list, title = excluded.title, topic = excluded.topic,
   notified_at = CASE WHEN excluded.remind_at IS items.remind_at THEN items.notified_at ELSE NULL END,
   remind_at = excluded.remind_at, due_at = excluded.due_at,
@@ -253,16 +260,26 @@ ON CONFLICT (id) DO UPDATE SET
   grocery_quantity = excluded.grocery_quantity, grocery_section = excluded.grocery_section,
   unsorted = excluded.unsorted, provisional = 0, updated_at = excluded.updated_at, rev = excluded.rev`;
 
-async function apply(deps: SortDeps, capture: CaptureRow, provisional: ItemRow, items: (SortedItem & { unsorted: boolean })[]): Promise<void> {
+async function apply(
+  deps: SortDeps,
+  capture: CaptureRow,
+  provisional: ItemRow,
+  items: (SortedItem & { unsorted: boolean })[],
+  isPrivate: boolean,
+): Promise<void> {
   const { db, now } = deps;
-  const { results: open } = await db
-    .prepare(
-      `SELECT id, grocery_canonical, grocery_quantity, updated_at FROM items
-       WHERE list = 'groceries' AND status = 'open' AND deleted_at IS NULL AND grocery_canonical IS NOT NULL
-         AND (capture_id IS NULL OR capture_id != ?1)`,
-    )
-    .bind(capture.id)
-    .all<OpenGrocery>();
+  // A private grocery is never merged into one already on the list, nor the other way
+  // round: a merge would show it under the other's name, or hide the other under a cover.
+  const { results: open } = isPrivate
+    ? { results: [] as OpenGrocery[] }
+    : await db
+        .prepare(
+          `SELECT id, grocery_canonical, grocery_quantity, updated_at FROM items
+           WHERE list = 'groceries' AND status = 'open' AND deleted_at IS NULL AND grocery_canonical IS NOT NULL AND private = 0
+             AND (capture_id IS NULL OR capture_id != ?1)`,
+        )
+        .bind(capture.id)
+        .all<OpenGrocery>();
   const onList = new Map(open.map((g) => [g.grocery_canonical, g]));
 
   interface NewRow {
@@ -326,6 +343,8 @@ async function apply(deps: SortDeps, capture: CaptureRow, provisional: ItemRow, 
           item.list === 'thoughts' || item.list === 'info' ? (item.topic ?? null) : null,
           // A star set on the provisional item carries over to everything it became.
           provisional.starred,
+          // So does private, and the private prefix makes everything of the capture private.
+          isPrivate ? 1 : 0,
         ),
     );
   }
@@ -357,7 +376,7 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   if (!capture) return 'busy';
 
   const { results: items } = await db
-    .prepare('SELECT id, status, provisional, remind_at, touched_at, created_at, updated_at, starred FROM items WHERE capture_id = ?1 AND deleted_at IS NULL')
+    .prepare('SELECT id, status, provisional, remind_at, touched_at, created_at, updated_at, starred, private FROM items WHERE capture_id = ?1 AND deleted_at IS NULL')
     .bind(captureId)
     .all<ItemRow>();
   const provisional = items.find((i) => i.provisional === 1 && i.status === 'open');
@@ -373,11 +392,14 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   }
 
   const capturedAt = new Date(capture.captured_at);
-  const { list: fixedList, rest } = splitPrefix(capture.text, settings.prefixes);
-  const deviceRemindAt = parseCapture(capture.text, capturedAt, settings.prefixes).remindAt;
+  // The private prefix goes first ("xw …" → private, "w …"); the model never sees it.
+  const plain = splitPrivate(capture.text, settings.privatePrefix, settings.prefixes);
+  const isPrivate = plain.isPrivate || provisional.private === 1;
+  const { list: fixedList, rest } = splitPrefix(plain.text, settings.prefixes);
+  const deviceRemindAt = parseCapture(plain.text, capturedAt, settings.prefixes).remindAt;
   const topics = await knownTopics(db);
   const infoTopics = await knownTopics(db, 30, 'info');
-  const fixes = settings.llm.learnFromFixes ? await recentFixes(db, settings.prefixes) : [];
+  const fixes = settings.llm.learnFromFixes ? await recentFixes(db, settings.prefixes, undefined, settings.privatePrefix) : [];
   const spoken = capture.spoken === 1;
 
   let sorted: SortedItem[];
@@ -398,7 +420,7 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
     return 'failed';
   }
 
-  await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text, topics, infoTopics }));
+  await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text, topics, infoTopics }), isPrivate);
   return 'sorted';
 }
 

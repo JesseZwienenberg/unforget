@@ -77,6 +77,22 @@ export interface Item {
    * field out, and the server then keeps the star it has.
    */
   starred?: boolean;
+  /**
+   * Private: the app shows a cover title instead of the text until Jesse taps it, and so do
+   * notifications and the digest. Absent means not private; an app version from before
+   * private items leaves the field out, and the server then keeps what it has.
+   */
+  private?: boolean;
+  /**
+   * Server-owned: the cover title the model made for a private item ("Afspraak opvolgen").
+   * Devices only read it; the server clears it when the text changes. Absent when there is none.
+   */
+  cover?: string | null;
+  /**
+   * A cover title Jesse typed himself. It wins over `cover`, and while it is set the model
+   * makes none. Absent on items from app versions before it existed: the server keeps its own.
+   */
+  ownCover?: string | null;
   /** Made on the device by the quick parser; the LLM result may still replace it. */
   provisional: boolean;
   createdAt: string;

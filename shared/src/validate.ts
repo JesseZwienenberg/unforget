@@ -1,5 +1,6 @@
 // Checks everything a client sends before it gets near the database.
 import { MAX_HEADLINE_LENGTH } from './headline';
+import { MAX_COVER_LENGTH } from './private';
 import { withDefaults } from './settings';
 import { ALL_LISTS, MAX_SYNC_ROWS, MAX_TEXT_LENGTH, MAX_TOPIC_LENGTH } from './types';
 import type { Capture, Grocery, Item, SettingsDoc, SyncRequest } from './types';
@@ -79,6 +80,13 @@ function shortTitle(v: unknown): string | null {
   return t ? t.slice(0, MAX_HEADLINE_LENGTH).trim() : null;
 }
 
+/** A cover title typed by hand, tidied. Empty means none. */
+function ownCover(v: unknown): string | null {
+  if (v === null) return null;
+  const t = str(v, 'item.ownCover', MAX_COVER_LENGTH * 2).replace(/\s+/g, ' ').trim();
+  return t ? t.slice(0, MAX_COVER_LENGTH).trim() : null;
+}
+
 function item(v: unknown, now: Date): Item {
   const r = rec(v, 'item');
   return {
@@ -98,6 +106,9 @@ function item(v: unknown, now: Date): Item {
     ...(r.topic === undefined ? {} : { topic: topic(r.topic) }),
     ...(r.shortTitle === undefined ? {} : { shortTitle: shortTitle(r.shortTitle) }),
     ...(r.starred === undefined ? {} : { starred: bool(r.starred, 'item.starred') }),
+    ...(r.private === undefined ? {} : { private: bool(r.private, 'item.private') }),
+    ...(r.ownCover === undefined ? {} : { ownCover: ownCover(r.ownCover) }),
+    // cover is server-owned: what a device sends is ignored.
     createdAt: iso(r.createdAt, 'item.createdAt'),
     updatedAt: clampFuture(iso(r.updatedAt, 'item.updatedAt'), now),
     deletedAt: isoOrNull(r.deletedAt, 'item.deletedAt'),

@@ -2,6 +2,7 @@
 // when there is something to say.
 import { fadingSoon } from './fading';
 import { shortTitleOf } from './headline';
+import { coverOf } from './private';
 import type { PushPayload } from './notify';
 import type { Settings } from './settings';
 import { formatWhen, localDate, toWallTime } from './time';
@@ -38,8 +39,8 @@ export function digestPayload(items: Item[], now: Date, settings: Settings): Pus
   ].filter(Boolean);
   if (!counts.length) return null;
 
-  // One line per item: a long item is named by its short title.
-  const name = (i: Item) => shortTitleOf(i) ?? i.title;
+  // One line per item: a private item by its cover title, a long item by its short title.
+  const name = (i: Item) => coverOf(i) ?? shortTitleOf(i) ?? i.title;
   const lines = [
     ...c.reminders.map((i) => `⏰ ${formatWhen(i.remindAt!, settings.timeZone, now)} ${name(i)}`),
     ...c.due.map((i) => `Due today: ${name(i)}`),

@@ -3,7 +3,8 @@
 // when Jesse later moves the item to another list or gives a thought another topic,
 // the difference is a fix. The newest fixes go to the sorter as examples.
 import { splitPrefix } from '../../../shared/src/parse';
-import type { Settings } from '../../../shared/src/settings';
+import { splitPrivate } from '../../../shared/src/private';
+import { DEFAULT_SETTINGS, type Settings } from '../../../shared/src/settings';
 import type { ListId } from '../../../shared/src/types';
 
 export interface Fix {
@@ -34,7 +35,12 @@ interface Row {
 const norm = (topic: string | null) => (topic ?? '').trim().toLowerCase();
 
 /** Jesse's most recent fixes, newest first, one per capture and item. */
-export async function recentFixes(db: D1Database, prefixes: Settings['prefixes'], limit = MAX_FIXES): Promise<Fix[]> {
+export async function recentFixes(
+  db: D1Database,
+  prefixes: Settings['prefixes'],
+  limit = MAX_FIXES,
+  privatePrefix: string = DEFAULT_SETTINGS.privatePrefix,
+): Promise<Fix[]> {
   // Deleted items are left out: deleting the item is the way to drop a fix.
   const { results } = await db
     .prepare(
@@ -50,7 +56,7 @@ export async function recentFixes(db: D1Database, prefixes: Settings['prefixes']
   const fixes: Fix[] = [];
   const seen = new Set<string>();
   for (const r of results) {
-    const { list: forced, rest } = splitPrefix(r.text, prefixes);
+    const { list: forced, rest } = splitPrefix(splitPrivate(r.text, privatePrefix, prefixes).text, prefixes);
     // A list forced by a prefix was Jesse's choice, not the sorter's: moving it teaches nothing.
     // (A Thoughts prefix never reaches the sorter, so a topic is always the sorter's choice.)
     const listFixed = r.list !== r.sorted_list && forced === null;

@@ -82,10 +82,22 @@ changed. A reminder for such an item shows the short title on top and the full t
 made inside the sync request when there is time, otherwise by the cron, and a new text gets a
 new title. Like sorting, this only happens while "Sort captures automatically" is on.
 
-To tune the prompts (`worker/src/sort/prompt.ts`, `worker/src/headline/prompt.ts`): run the
-**Eval sorting** workflow from the Actions tab, or put the label `eval` on a pull request. It
-runs `evals/cases.ts` and `evals/titles.ts` against the real API and lists the results in the
-run summary (and, for a pull request, in a comment on it).
+Private items (`items.private`) keep the text off the screen for people who glance at it. The
+private prefix (`x`, a setting) makes a capture private: alone (`x …`, the sorter picks the
+list) or joined to a list prefix in either order (`xw …`, `wx …`). The server strips it before
+the sorter sees the text, and every item of that capture is private. A private item gets a
+cover title from the model (`items.cover`, `worker/src/cover/`): a few words that remind you
+of the note but leave out what makes it private. A cover you type yourself (`items.own_cover`)
+wins and is never replaced. Reminders and the digest show only the cover. Info never goes to
+the model: a private Info item shows its label and dots (`Wi-Fi: ••••`). A private grocery is
+never merged with another line. Private is about the screen, not secrecy: the text is stored
+and sorted like any other.
+
+To tune the prompts (`worker/src/sort/prompt.ts`, `worker/src/headline/prompt.ts`,
+`worker/src/cover/prompt.ts`): run the **Eval sorting** workflow from the Actions tab, or put
+the label `eval` on a pull request. It runs `evals/cases.ts`, `evals/titles.ts` and
+`evals/covers.ts` against the real API and lists the results in the run summary (and, for a
+pull request, in a comment on it).
 
 ## Self-cleaning and the morning digest
 
@@ -188,7 +200,7 @@ device. The one deploy-time setting is the list of allowed browser origins:
 | -------------------- | ----------------------------------------------------------- |
 | GitHub Pages         | €0                                                          |
 | Cloudflare Worker+D1 | €0 (free plan: 100,000 requests/day; the app uses a tiny fraction) |
-| Claude Haiku         | About $0.0003 per capture; capped at 300 calls/day (≈ $0.10) |
+| Claude Haiku         | About $0.0003 per capture; capped at 300 calls/day (≈ $0.10). Short titles and cover titles are one more small call each, within the same cap |
 | Speaking a capture   | €0 (Chrome's built-in speech recognition)                   |
 
 The app shows the running total: tap the dot in the top right → **Spending** (today, this
