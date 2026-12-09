@@ -9,7 +9,7 @@
   import { app, TAB_ORDER, type Tab } from './lib/app.svelte';
   import { searchView } from './lib/search';
   import { addSample, dragAxis, dragOffset, neighbour, settleMs, settleStep, speed, type Sample } from './lib/swipe';
-  import { groceryLabel, groceryView, homeView, infoView, listItems, thoughtsView } from './lib/views';
+  import { groceryLabel, groceryView, homeView, infoView, listItems, shownText, thoughtsView } from './lib/views';
 
   // A failure to start is shown as a banner (see storageError); nothing more to do here.
   app.start().catch(() => undefined);
@@ -291,10 +291,10 @@
                 {#each found.closed as item (item.id)}
                   <li class="closed">
                     <span>
-                      {item.list === 'groceries' ? groceryLabel(item) : item.title}
+                      {item.list === 'groceries' ? groceryLabel(item) : shownText(item)}
                       <small>{item.list === 'thoughts' && item.topic ? `${LIST_NAMES.thoughts} › ${item.topic}` : LIST_NAMES[item.list]} · {item.status === 'done' ? 'done' : 'faded'} {formatWhen(item.updatedAt, app.timeZone, app.now)}</small>
                     </span>
-                    <button type="button" aria-label="Restore: {item.title}" onclick={() => app.restore(item)}>Restore</button>
+                    <button type="button" aria-label="Restore: {shownText(item)}" onclick={() => app.restore(item)}>Restore</button>
                   </li>
                 {/each}
               </ul>
@@ -328,6 +328,20 @@
               {app.toast.text}
               {#if app.toast.warning}<strong>⚠ {app.toast.warning}</strong>{/if}
             </span>
+          {/if}
+          {#if app.toast.captureId && app.toast.undo}
+            {@const captureId = app.toast.captureId}
+            {@const locked = app.capturePrivate(captureId)}
+            <!-- The lock: make what was just saved private (or public again) in one tap. -->
+            <button
+              type="button"
+              class="lock"
+              class:on={locked}
+              aria-label="Private"
+              aria-pressed={locked}
+              onpointerdown={(e) => e.preventDefault()}
+              onclick={() => app.setCapturePrivate(captureId, !locked)}><span aria-hidden="true"></span></button
+            >
           {/if}
           {#if app.toast.undo}
             <button type="button" class="undo" onpointerdown={(e) => e.preventDefault()} onclick={() => app.toast?.undo?.()}>Undo</button>
@@ -428,6 +442,8 @@
     --c-info: #f43f5e;
     /* the magnifier, drawn in CSS (as a mask), in the header and in the box while searching */
     --magnifier: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E");
+    /* the lock of a private item: on its row, and in the toast to make a capture private */
+    --lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='2.2'/%3E%3Cpath d='M8.2 10.5V7.6a3.8 3.8 0 0 1 7.6 0v2.9'/%3E%3C/svg%3E");
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     font-size: 17px;
     line-height: 1.4;
@@ -939,6 +955,29 @@
     display: block;
     opacity: 0.65;
     font-size: 0.78rem;
+  }
+  .lock {
+    flex: none;
+    width: 3.2rem;
+    border: 0;
+    border-left: 1px solid color-mix(in srgb, var(--bg) 25%, transparent);
+    background: none;
+    color: inherit;
+    display: grid;
+    place-items: center;
+  }
+  .lock span {
+    width: 1.15rem;
+    height: 1.15rem;
+    background: currentColor;
+    opacity: 0.6;
+    mask: var(--lock) center / contain no-repeat;
+  }
+  .lock.on {
+    background: color-mix(in srgb, var(--bg) 14%, transparent);
+  }
+  .lock.on span {
+    opacity: 1;
   }
   .undo {
     flex: none;

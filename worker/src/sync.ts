@@ -30,6 +30,12 @@ WHERE excluded.updated_at > captures.updated_at`;
 // Not updated on conflict: text, captured_at, source, spoken (a capture's content never
 // changes) and sort_status (server-owned).
 
+/** The device sent its copy from before sorting, and the server has already sorted the item. */
+const STALE = '(items.provisional = 0 AND excluded.provisional = 1)';
+/** A content column: the sorter's when the device's copy is from before sorting. */
+const keep = (column: string) => `CASE WHEN ${STALE} THEN items.${column} ELSE excluded.${column} END`;
+const SAME_TITLE = `(excluded.title IS items.title OR ${STALE})`;
+
 const UPSERT_ITEMS = `
 INSERT INTO items (
   id, capture_id, list, title, remind_at, due_at, notified_at, status, touched_at,
@@ -76,31 +82,34 @@ SELECT
   (SELECT seq FROM sync_state WHERE id = 1) - ?2 - j.key
 FROM json_each(?1) AS j WHERE true
 ON CONFLICT (id) DO UPDATE SET
-  capture_id = excluded.capture_id,
-  list = excluded.list,
+  -- A device's copy from before sorting (still provisional, while the server already sorted
+  -- it) must not undo the sorting: a star, a lock or a tick set on it in those first seconds
+  -- is taken, but the content stays the sorter's (${STALE}).
+  capture_id = ${keep('capture_id')},
+  list = ${keep('list')},
   -- headline is the server's. A new text makes it stale: clear it, so a new one is made.
-  headline = CASE WHEN excluded.title IS items.title THEN items.headline ELSE NULL END,
-  headline_tries = CASE WHEN excluded.title IS items.title THEN items.headline_tries ELSE 0 END,
-  headline_next_at = CASE WHEN excluded.title IS items.title THEN items.headline_next_at ELSE NULL END,
+  headline = CASE WHEN ${SAME_TITLE} THEN items.headline ELSE NULL END,
+  headline_tries = CASE WHEN ${SAME_TITLE} THEN items.headline_tries ELSE 0 END,
+  headline_next_at = CASE WHEN ${SAME_TITLE} THEN items.headline_next_at ELSE NULL END,
   -- The same for the cover title of a private item.
-  cover = CASE WHEN excluded.title IS items.title THEN items.cover ELSE NULL END,
-  cover_tries = CASE WHEN excluded.title IS items.title THEN items.cover_tries ELSE 0 END,
-  cover_next_at = CASE WHEN excluded.title IS items.title THEN items.cover_next_at ELSE NULL END,
-  title = excluded.title,
+  cover = CASE WHEN ${SAME_TITLE} THEN items.cover ELSE NULL END,
+  cover_tries = CASE WHEN ${SAME_TITLE} THEN items.cover_tries ELSE 0 END,
+  cover_next_at = CASE WHEN ${SAME_TITLE} THEN items.cover_next_at ELSE NULL END,
+  title = ${keep('title')},
   -- notified_at is the server's. It survives edits, and is cleared only when the
   -- reminder time itself changes (snooze), which re-arms the reminder.
-  notified_at = CASE WHEN excluded.remind_at IS items.remind_at THEN items.notified_at ELSE NULL END,
-  remind_at = excluded.remind_at,
-  due_at = excluded.due_at,
+  notified_at = CASE WHEN excluded.remind_at IS items.remind_at OR ${STALE} THEN items.notified_at ELSE NULL END,
+  remind_at = ${keep('remind_at')},
+  due_at = ${keep('due_at')},
   status = excluded.status,
   touched_at = excluded.touched_at,
-  grocery_canonical = excluded.grocery_canonical,
-  grocery_display = excluded.grocery_display,
-  grocery_quantity = excluded.grocery_quantity,
-  grocery_section = excluded.grocery_section,
-  unsorted = excluded.unsorted,
-  provisional = excluded.provisional,
-  topic = excluded.topic,
+  grocery_canonical = ${keep('grocery_canonical')},
+  grocery_display = ${keep('grocery_display')},
+  grocery_quantity = ${keep('grocery_quantity')},
+  grocery_section = ${keep('grocery_section')},
+  unsorted = ${keep('unsorted')},
+  provisional = ${keep('provisional')},
+  topic = ${keep('topic')},
   short_title = excluded.short_title,
   starred = excluded.starred,
   private = excluded.private,

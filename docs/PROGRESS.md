@@ -67,8 +67,8 @@ Changes now ship as pull requests that merge themselves once the checks are gree
 - Grocery sections by store (Jesse's request, 9 Dec): Food · Household · Drugstore · Other instead of 12 aisles. Existing groceries move along on screen (Dairy, Snacks and so on show under Food); nothing in the database is rewritten. Waiting for Jesse's phone test.
 
 Private items (Jesse said "go" on 9 Dec). Items can be private: the list shows a cover title from Claude until tapped; notifications and the digest show only the cover. Three PRs:
-1. **Server** (this step; nothing visible): `private`, `cover` and `own_cover` per item (D1 columns), synced; the private prefix `x` (alone, or `xw`/`wx` with a list prefix) understood by the sorter; cover titles from Haiku for private items (not Info: label and dots); reminders and digest show the cover; a private grocery is never merged. Cover eval: 18 cases.
-2. **App**: the prefix on the phone, a lock next to Undo in the toast, a Private switch and a cover field in the edit sheet, the cover and a lock on every row (Home, lists, search, snooze sheet), tap to read the text in the popup.
+1. **Server** (PR #41, live): `private`, `cover` and `own_cover` per item (D1 columns), synced; the private prefix `x` (alone, or `xw`/`wx` with a list prefix) understood by the sorter; cover titles from Haiku for private items (not Info: label and dots); reminders and digest show the cover; a private grocery is never merged. Cover eval: 18 of 18, no invented days.
+2. **App** (this step): the prefix on the phone, a lock next to Undo in the toast, a Private switch and a cover field in the edit sheet, the cover and a lock on every row (Home, lists, search, archive, toasts, snooze sheet), tap to read the text in the popup; the private prefix in Settings. Also a server fix: a phone's copy from before sorting no longer undoes the sorting. Waiting for Jesse's phone test.
 3. **App**: long-press the house to show everything; off again when the app goes to the background and at every start.
 Left out: Claude spotting private items by itself (later), hiding a thought's topic, a fingerprint.
 

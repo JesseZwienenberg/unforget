@@ -93,6 +93,11 @@ the model: a private Info item shows its label and dots (`Wi-Fi: ••••`).
 never merged with another line. Private is about the screen, not secrecy: the text is stored
 and sorted like any other.
 
+In the app a private row shows its cover with a small lock; a tap shows the text, a second tap
+edits it. The toast after saving has a lock next to Undo to make the capture private in one
+tap, and the edit sheet has a Private switch and a Cover title field. Search finds private
+items by their real text but shows the cover.
+
 To tune the prompts (`worker/src/sort/prompt.ts`, `worker/src/headline/prompt.ts`,
 `worker/src/cover/prompt.ts`): run the **Eval sorting** workflow from the Actions tab, or put
 the label `eval` on a pull request. It runs `evals/cases.ts`, `evals/titles.ts` and

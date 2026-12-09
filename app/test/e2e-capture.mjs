@@ -43,6 +43,8 @@ if (migrate.status !== 0) {
 // so the rest of this test keeps exercising the provisional (model unavailable) path,
 // and it gives every long thought the same short title.
 const SHORT_TITLE = 'Weekend in Lissabon';
+// And every private item the same cover title.
+const COVER = 'Even bijpraten';
 const modelCalls = [];
 const model = createServer((req, res) => {
   let body = '';
@@ -54,8 +56,9 @@ const model = createServer((req, res) => {
     const tool = request.tool_choice?.name;
     modelCalls.push({ capture, topics, tool, key: req.headers['x-api-key'], model: request.model });
     const usage = { input_tokens: 2000, output_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
-    if (tool === 'title_note') {
-      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't2', name: tool, input: { title: SHORT_TITLE } }], usage }));
+    if (tool === 'title_note' || tool === 'cover_note') {
+      const title = tool === 'title_note' ? SHORT_TITLE : COVER;
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't2', name: tool, input: { title } }], usage }));
       return;
     }
     if (!capture.startsWith('sorteer')) {
@@ -493,6 +496,52 @@ try {
   await laptop.tab('Personal');
   await laptop.page.locator('main li.starred', { hasText: 'Paspoort verlengen' }).waitFor({ timeout: 5000 });
 
+  step('private: "xt Annika: …" shows a cover title with a lock; a tap shows the text');
+  const privateText = 'Ik wil haar vertellen dat ik me nog rot voel over zondag';
+  await phone.tab('Thoughts');
+  await phone.capture(`xt Annika: ${privateText}`);
+  const privateRow = phone.page.locator('main li', { hasText: COVER });
+  await privateRow.waitFor({ timeout: 10000 });
+  if ((await privateRow.getByRole('img', { name: 'Private' }).count()) !== 1) throw new Error('a private row has no lock');
+  if (await phone.page.locator('main li .title', { hasText: 'zondag' }).count()) throw new Error('the row shows the text of a private item');
+  if (!modelCalls.some((c) => c.tool === 'cover_note')) throw new Error('no cover title was asked for');
+  await privateRow.locator('button.body').click();
+  const privatePopup = phone.page.getByRole('dialog', { name: 'Thought' });
+  await privatePopup.getByText(privateText, { exact: true }).waitFor({ timeout: 5000 });
+  await phone.page.keyboard.press('Escape');
+  await privatePopup.waitFor({ state: 'hidden' });
+  await phone.synced();
+  const privateStored = (await server({ since: 0 })).items.find((i) => i.title === privateText);
+  if (!privateStored?.private || privateStored.cover !== COVER || privateStored.topic !== 'Annika') throw new Error(`the private thought on the server: ${JSON.stringify(privateStored)}`);
+
+  step('private: the lock in the toast hides what was just saved; the edit sheet makes it public again');
+  await phone.tab('Personal');
+  await phone.capture('p tandarts bellen over de kroon');
+  await phone.page.getByText('Saved → Personal · Tandarts bellen over de kroon').waitFor({ timeout: 5000 });
+  const toastLock = phone.page.locator('.toast').getByRole('button', { name: 'Private', exact: true });
+  if ((await toastLock.getAttribute('aria-pressed')) !== 'false') throw new Error('the lock in the toast starts closed');
+  await toastLock.click();
+  await phone.page.getByText('Saved → Personal · Private').waitFor({ timeout: 5000 });
+  if ((await toastLock.getAttribute('aria-pressed')) !== 'true') throw new Error('the lock in the toast does not say it is on');
+  if (await phone.page.locator('main li .title', { hasText: 'kroon' }).count()) throw new Error('the row still shows the text after the lock');
+  await phone.synced();
+  if ((await server({ since: 0 })).items.find((i) => i.title === 'Tandarts bellen over de kroon')?.private !== true) throw new Error('the server did not get the lock');
+  // The model does not sort this one (see the stand-in above), so it has no cover yet: "Private".
+  const lockedRow = phone.page.locator('main li', { has: phone.page.locator('.title', { hasText: /^Private$/ }) });
+  if ((await lockedRow.count()) !== 1) throw new Error(`expected one row showing "Private": ${JSON.stringify(await phone.page.locator('main li .title').allTextContents())}`);
+  await lockedRow.locator('button.body').click();
+  const lockedPopup = phone.page.getByRole('dialog', { name: 'Personal' });
+  await lockedPopup.getByText('Tandarts bellen over de kroon', { exact: true }).click();
+  const fixPrivate = phone.page.getByRole('dialog', { name: 'Fix item' });
+  const privateBox = fixPrivate.getByRole('checkbox', { name: /Private/ });
+  if (!(await privateBox.isChecked())) throw new Error('the edit sheet does not show it is private');
+  await privateBox.uncheck();
+  await fixPrivate.getByRole('button', { name: 'Save' }).click();
+  await fixPrivate.waitFor({ state: 'hidden' });
+  await phone.page.locator('main li .title', { hasText: 'Tandarts bellen over de kroon' }).waitFor({ timeout: 5000 });
+  await phone.synced();
+  if ((await server({ since: 0 })).items.find((i) => i.title === 'Tandarts bellen over de kroon')?.private) throw new Error('the server still has it private');
+
   step('self-cleaning: with fading at 0 days, clean-up archives undated Personal items; restore brings one back');
   await phone.openSettings();
   await phone.settings.getByLabel('Personal, no date').fill('0');
@@ -538,7 +587,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 21) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 23) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 

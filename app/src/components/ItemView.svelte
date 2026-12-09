@@ -45,7 +45,7 @@
 <div class="view">
   <!-- One big tap target: tapping the item again opens the edit sheet. -->
   <button type="button" class="card" onclick={() => app.edit(item.id)}>
-    <span class="kicker">{thought || info ? (item.topic ?? (info ? 'Info' : 'No topic')) : LIST_NAMES[item.list]}</span>
+    <span class="kicker">{thought || info ? (item.topic ?? (info ? 'Info' : 'No topic')) : LIST_NAMES[item.list]}{item.private ? ' · Private' : ''}</span>
     {#if heading}<span class="heading">{heading}</span>{/if}
     <span class="text" class:big={info}>{item.title}</span>
     <span class="meta">

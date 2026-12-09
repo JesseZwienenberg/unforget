@@ -2,6 +2,7 @@
 import { createCapture } from '$shared/capture';
 import type { UsageReport } from '$shared/cost';
 import { splitPrefix } from '$shared/parse';
+import { splitPrivate } from '$shared/private';
 import { capitalizeFirst } from '$shared/text';
 import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from '$shared/settings';
 import { resolveSnooze } from '$shared/snooze';
@@ -15,7 +16,7 @@ import { currentPushState, sendTest, subscribe, type PushState } from './push';
 import { registerServiceWorker, requestPersistentStorage, type ShellStatus } from './pwa';
 import type { Config, Storage } from './storage/types';
 import { OfflineError, runSync, UnauthorizedError } from './sync';
-import { groceryAfterEdit, opensInFull } from './views';
+import { groceryAfterEdit, opensInFull, shownText } from './views';
 
 export type Tab = 'home' | VisibleList;
 /** Home first, then the lists: the order of swiping, and of the tabs above the box (Home is the house at the top left). */
@@ -31,7 +32,7 @@ export interface Toast {
   hint?: string;
   /** Tapping the toast opens this item for a quick fix. */
   itemId: string | null;
-  /** The capture this toast is about, so it can be refreshed when the sorter answers. */
+  /** The capture this toast is about, so it can be refreshed when the sorter answers, and locked. */
   captureId?: string;
   undo: (() => void) | null;
 }
@@ -80,6 +81,13 @@ class App {
   sorting = $state.raw<ReadonlySet<string>>(new Set());
   usage = $state.raw<UsageReport | null>(null);
   usageNote = $state<string | null>(null);
+
+  /**
+   * Captures made private (true) or public (false) with the lock in the toast, while the sorter
+   * may still be turning them into items. Applied again after each sync until every item of the
+   * capture is sorted and has it: a lock tapped during sorting must not get lost.
+   */
+  private wantedPrivacy = new Map<string, boolean>();
 
   /** Items the server has not accepted yet: their reminders are not scheduled. */
   unsynced = $state.raw<ReadonlySet<string>>(new Set());
@@ -179,7 +187,7 @@ class App {
     ]);
     this.config = config;
     this.apiHost = config ? new URL(config.api).host : null;
-    if (settings) this.settings = settings.value;
+    if (settings) this.settings = withDefaults(settings.value);
     this.items = items;
     await this.refreshOutbox();
     this.syncState = config ? (navigator.onLine ? 'idle' : 'offline') : 'unconfigured';
@@ -308,7 +316,7 @@ class App {
     if (!until) return;
     const item = await this.change(id, { remindAt: until.toISOString(), notifiedAt: null, status: 'open' });
     if (item?.remindAt) {
-      this.showToast({ text: `Snoozed → ⏰ ${formatWhen(item.remindAt, this.timeZone, this.now)} · ${item.title}`, warning: this.offlineWarning(), itemId: null, undo: null });
+      this.showToast({ text: `Snoozed → ⏰ ${formatWhen(item.remindAt, this.timeZone, this.now)} · ${shownText(item)}`, warning: this.offlineWarning(), itemId: null, undo: null });
     }
   }
 
@@ -335,8 +343,9 @@ class App {
     // Without a prefix the sorter decides the list. If it can answer right away, wait
     // for it instead of showing the item under Personal first. A thought the device
     // filed itself (prefix or known topic) is final and never waits.
+    const plain = splitPrivate(text, this.settings.privatePrefix, this.settings.prefixes).text;
     const awaitSort =
-      item.provisional && splitPrefix(text, this.settings.prefixes).list === null && this.settings.llm.enabled && this.config !== null && navigator.onLine;
+      item.provisional && splitPrefix(plain, this.settings.prefixes).list === null && this.settings.llm.enabled && this.config !== null && navigator.onLine;
     if (awaitSort) {
       this.sorting = new Set([...this.sorting, item.id]);
       setTimeout(() => this.stopWaiting(item.id), SORT_WAIT_MS);
@@ -383,7 +392,7 @@ class App {
       ? 'Saved → Groceries · already on the list, quantity raised'
       : items.length === 1
         ? this.savedText(first)
-        : `Saved → ${items.length} items · ${[first, ...items.filter((i) => i !== first)].map((i) => i.title).join(' · ')}`;
+        : `Saved → ${items.length} items · ${[first, ...items.filter((i) => i !== first)].map((i) => shownText(i)).join(' · ')}`;
     if (text === toast.text) return;
     this.showToast({ ...toast, text, hint: undefined, itemId: first?.id ?? null });
   }
@@ -392,7 +401,34 @@ class App {
     const when = item.remindAt ? ` · ⏰ ${formatWhen(item.remindAt, this.timeZone, this.now)}` : '';
     const topic = (item.list === 'thoughts' || item.list === 'info') && item.topic ? ` › ${item.topic}` : '';
     // While the sorter is deciding, no list is named yet.
-    return this.sorting.has(item.id) ? `Saved${when} · ${item.title}` : `Saved → ${LIST_NAMES[item.list]}${topic}${when} · ${item.title}`;
+    // A private item is named by its cover, here too: the toast is on screen for anyone to see.
+    const text = shownText(item);
+    return this.sorting.has(item.id) ? `Saved${when} · ${text}` : `Saved → ${LIST_NAMES[item.list]}${topic}${when} · ${text}`;
+  }
+
+  /** Whether everything a capture became is private (the lock in its toast is closed). */
+  capturePrivate(captureId: string): boolean {
+    const wanted = this.wantedPrivacy.get(captureId);
+    if (wanted !== undefined) return wanted;
+    const items = this.items.filter((i) => i.captureId === captureId);
+    return items.length > 0 && items.every((i) => i.private);
+  }
+
+  /** The lock in the toast: makes everything a capture became private, or public again. */
+  async setCapturePrivate(captureId: string, value: boolean): Promise<void> {
+    this.wantedPrivacy.set(captureId, value);
+    await this.applyWantedPrivacy();
+    this.refreshToast();
+  }
+
+  private async applyWantedPrivacy(): Promise<void> {
+    for (const [captureId, value] of [...this.wantedPrivacy]) {
+      const items = this.items.filter((i) => i.captureId === captureId && !i.deletedAt);
+      const off = items.filter((i) => Boolean(i.private) !== value);
+      if (off.length) await this.changeMany(off.map((i) => i.id), { private: value });
+      // Done once the sorter is: then no new item can appear, and no copy from before can undo it.
+      if (!items.length || items.every((i) => !i.provisional)) this.wantedPrivacy.delete(captureId);
+    }
   }
 
   private async undoCapture(captureId: string): Promise<void> {
@@ -426,7 +462,7 @@ class App {
   async setDone(id: string, done: boolean): Promise<void> {
     if (this.snoozingId === id) this.snoozingId = null;
     const item = await this.change(id, { status: done ? 'done' : 'open' });
-    if (item && done) this.showToast({ text: `Done · ${item.title}`, itemId: null, undo: () => void this.setDone(id, false) });
+    if (item && done) this.showToast({ text: `Done · ${shownText(item)}`, itemId: null, undo: () => void this.setDone(id, false) });
     else if (item) this.dismissToast();
   }
 
@@ -470,13 +506,19 @@ class App {
   }
 
   /** Saves a manual fix. A hand-edited item is no longer provisional: the sorter must not overwrite it. */
-  async saveEdit(id: string, patch: Pick<Item, 'title' | 'list' | 'remindAt' | 'dueAt'> & Pick<Partial<Item>, 'topic' | 'shortTitle'>): Promise<void> {
+  async saveEdit(
+    id: string,
+    patch: Pick<Item, 'title' | 'list' | 'remindAt' | 'dueAt'> & Pick<Partial<Item>, 'topic' | 'shortTitle' | 'private' | 'ownCover'>,
+  ): Promise<void> {
     const old = this.items.find((i) => i.id === id);
     if (!old) return;
+    // A hand edit is the latest word on private too: a lock from the toast is not applied again.
+    if (old.captureId) this.wantedPrivacy.delete(old.captureId);
     const title = capitalizeFirst(patch.title);
-    // A new text makes the short title stale; the server makes a new one.
+    // A new text makes the short title and the cover stale; the server makes new ones.
     const headline = title === old.title ? (old.headline ?? null) : null;
-    await this.change(id, { ...patch, title, headline, grocery: groceryAfterEdit(old, title, patch.list), provisional: false, unsorted: false });
+    const cover = title === old.title ? (old.cover ?? null) : null;
+    await this.change(id, { ...patch, title, headline, cover, grocery: groceryAfterEdit(old, title, patch.list), provisional: false, unsorted: false });
     this.stopWaiting(id);
     this.editingId = null;
   }
@@ -635,9 +677,10 @@ class App {
         if (received) {
           const [items, settings] = await Promise.all([this.storage.loadItems(), this.storage.loadSettings()]);
           this.items = items;
-          if (settings) this.settings = settings.value;
+          if (settings) this.settings = withDefaults(settings.value);
           // Sorted items (no longer provisional, or merged away) stop waiting.
           this.stopWaiting(...[...this.sorting].filter((id) => this.items.find((i) => i.id === id)?.provisional !== true));
+          if (this.wantedPrivacy.size) await this.applyWantedPrivacy();
           this.refreshToast();
           this.openWanted();
         }
@@ -689,7 +732,7 @@ class App {
     this.searchArchive = this.searchArchive.filter((i) => i.id !== item.id);
     if (!this.items.some((i) => i.id === item.id)) this.items = [...this.items, item];
     await this.change(item.id, { status: 'open' });
-    this.showToast({ text: `Restored → ${LIST_NAMES[item.list]} · ${item.title}`, itemId: null, undo: null });
+    this.showToast({ text: `Restored → ${LIST_NAMES[item.list]} · ${shownText(item)}`, itemId: null, undo: null });
   }
 
   /** Runs the nightly clean-up now, on the server, then pulls the result. */

@@ -202,6 +202,40 @@ describe('the private prefix on the server', () => {
   });
 });
 
+describe('a lock or star set on the phone in the first seconds, after the server sorted', () => {
+  it('is taken, but the phone’s copy from before sorting does not undo the sorting', async () => {
+    const { capture, item } = await put('morgen 9 uur huisarts bellen', 1);
+    sortAnswer = () => out({ title: 'Huisarts bellen', list: 'personal', remindAt: '2026-12-10T09:00:00+01:00' });
+    await sortCapture(sortDeps(2), capture.id, 1000);
+    // The phone still has its provisional copy and locks and stars it a moment later.
+    await edit(item, { private: true, starred: true }, 3);
+    expect(await find(item.id)).toMatchObject({
+      title: 'Huisarts bellen',
+      list: 'personal',
+      provisional: false,
+      remindAt: '2026-12-10T08:00:00.000Z',
+      private: true,
+      starred: true,
+    });
+  });
+
+  it('ticking off or undoing it still works', async () => {
+    const { capture, item } = await put('huisarts bellen', 1);
+    await sortCapture(sortDeps(2), capture.id, 1000);
+    await edit(item, { status: 'done' }, 3);
+    expect(await find(item.id)).toMatchObject({ title: 'Tandarts bellen', status: 'done' });
+    await edit(item, { deletedAt: at(4).toISOString() }, 4);
+    expect((await find(item.id)).deletedAt).toBe(at(4).toISOString());
+  });
+
+  it('a hand edit after sorting still wins as before', async () => {
+    const { capture, item } = await put('huisarts bellen', 1);
+    await sortCapture(sortDeps(2), capture.id, 1000);
+    await edit(await find(item.id), { title: 'Huisarts bellen over uitslag', list: 'work' }, 3);
+    expect(await find(item.id)).toMatchObject({ title: 'Huisarts bellen over uitslag', list: 'work' });
+  });
+});
+
 describe('reading the cover from the model', () => {
   it('accepts a short cover and tidies small slips', () => {
     expect(parseCoverOutput({ title: '"telefoontje plegen."' }, 'Huisarts bellen over de uitslag')).toBe('Telefoontje plegen');

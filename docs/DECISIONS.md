@@ -495,12 +495,26 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - Every item of a private capture is private, and a lock set on the phone while the sorter works carries over (`max(private)`), like the star.
 - A private grocery is never merged with a line already on the list, and a normal one is never merged into a private line: a merge would show the private one under the other's name, or hide the other under a cover.
 - Cover titles work like short titles (same claim, backoff, daily cap, inline in the sync request next to short titles, then the cron), for every private item of Work, Personal, Groceries and Thoughts, short ones included. An item the sorter has not finished waits up to 10 minutes, so no call is spent on text the sorter will rewrite.
-- Info never reaches the model, private or not (it holds passwords and codes). A private Info item shows its label and dots ("Wi-Fi: ••••"), or "Private" without a label. A thought's topic stays visible; only the thought is covered.
+- Info never reaches the model, private or not (it holds passwords and codes). A private Info item shows its label and dots ("Wi-Fi: ••••"), or only dots without a label (step 2: "c Group: value" files just the value under its group, which is shown already). A thought's topic stays visible; only the thought is covered.
 - The cover prompt asks for 2 to 5 words that jog Jesse's memory and leave out health, relationships, money, job changes, legal matters, gifts and surprises; names become an initial ("A."). Code rejects a cover that repeats every meaningful word of the note (it would hide nothing) and one over 6 words; then it is retried, and until there is one the item shows "Private".
 - Reminders and the digest show only the cover: notifications are read on the lock screen. No short title and no full text in the body.
 - Eval: 18 cover cases (health, money, work, relationships, gifts, shopping, Dutch and English), each with words that must not appear; the report lists every cover so Jesse's recognisability can be judged too. First run 17 of 18: "Ring ophalen bij de juwelier voor het aanzoek" became "Ophalen bij de juwelier", and the dermatologist case got an invented "voor woensdag". The prompt now also leaves out a shop or place that gives it away, and forbids adding a day, time, person or place that is not in the note; the dermatologist case checks for an invented day.
 - Second run 18 of 18, but three covers had a made-up time ("Iets ophalen vandaag", "Afspraak maken volgende week", "Iets ophalen voor vrijdag"), which looks like a real deadline. Code now rejects a cover with a time word (a day, part of the day, month, week, year, number) that is not in the note, and the attempt is retried; the eval reports it as a miss. The prompt says a day only when the note has one, with two examples without one.
 - A cover ending in a name's initial keeps its full stop ("Iets bestellen voor A."); the short-title tidying would drop it.
+
+## After v1: private items in the app (Jesse, 9 Dec)
+
+- The phone takes the private prefix off first (`splitPrivate` in `createCapture`), so "xt Annika: …" and "xc Bank: …" are filed on the phone as before, private. The capture keeps the text as typed. Whether a capture waits for the sorter is decided on the text without the private prefix.
+- Every place that names an item shows the cover: rows (with a small lock), Home, search results (open and closed), the archive, toasts (saved, done, snoozed, restored) and the snooze sheet (which gets a "Show text" button). The popup after a tap shows the real text, with "· Private" next to the list; the edit sheet shows it too. A tap on a private row always opens the popup first, also for a short to-do.
+- `itemLabel(item, revealed)` and `shownText(item, revealed)` take a `revealed` flag already, for "show all" in step 3.
+- A private row's lock stays even when its text is shown (step 3), so you can see what is private.
+- Search finds a private item by its real text and by its cover; the result shows the cover.
+- The lock in the toast sits left of Undo, only on the toast of a new capture. It locks (or unlocks) everything the capture became. A tap during sorting could get lost (the phone's write can arrive after the sorter's and be older), so the wish is kept in memory and applied again after each sync until every item of the capture is sorted and has it. A hand edit of one of its items ends the wish: the edit is the latest word.
+- Server fix bundled here: a device's copy from before sorting (still provisional, while the server already sorted it) no longer undoes the sorting. Its lock, star, tick, delete and timestamps are taken; title, list, times, grocery and topic stay the sorter's. This also fixes a star tapped in the first second.
+- Edit sheet: a "Private" switch, and when on, a "Cover title" field (like the short title: typed here it is yours and never replaced; left as Unforget's it stays Unforget's; emptied, Unforget makes one). Turning private off keeps a typed cover for next time.
+- Settings: the private prefix sits with the list prefixes, with a line that explains alone and joined use.
+- The device now fills in missing settings fields itself (`withDefaults` on load and after sync): a settings document stored before the private prefix existed would otherwise lack it until the settings changed on the server.
+- The phone keeps the server's cover when its own newer edit wins and the text is unchanged (`mergeItem`), like the short title.
 
 ## Later
 

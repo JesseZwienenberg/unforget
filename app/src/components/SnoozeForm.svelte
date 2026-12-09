@@ -3,13 +3,16 @@
   import { formatWhen, fromInputValue, toInputValue } from '$shared/time';
   import type { Item } from '$shared/types';
   import { app } from '../lib/app.svelte';
-  import { popupHeading } from '../lib/views';
+  import { popupHeading, shownText } from '../lib/views';
   import CopyMessage from './CopyMessage.svelte';
 
   let { item }: { item: Item } = $props();
 
   // A long item is named by its short title, with its full text below (a message to send).
   const heading = $derived(popupHeading(item));
+  // A private item shows its cover; its text only after a tap on Show.
+  let shown = $state(false);
+  const covered = $derived(Boolean(item.private) && !shown);
 
   const presets = $derived(
     app.settings.snoozePresets
@@ -28,10 +31,16 @@
 </script>
 
 <div class="snooze">
-  <p class="title">{heading ?? item.title}</p>
-  {#if item.remindAt}<p class="muted">⏰ {formatWhen(item.remindAt, app.timeZone, app.now)}</p>{/if}
-  {#if heading}<p class="text">{item.title}</p>{/if}
-  <CopyMessage text={item.title} />
+  {#if covered}
+    <p class="title">{shownText(item)}</p>
+    {#if item.remindAt}<p class="muted">⏰ {formatWhen(item.remindAt, app.timeZone, app.now)}</p>{/if}
+    <button type="button" class="show" onclick={() => (shown = true)}>Show text</button>
+  {:else}
+    <p class="title">{heading ?? item.title}</p>
+    {#if item.remindAt}<p class="muted">⏰ {formatWhen(item.remindAt, app.timeZone, app.now)}</p>{/if}
+    {#if heading}<p class="text">{item.title}</p>{/if}
+    <CopyMessage text={item.title} />
+  {/if}
 
   <div class="options">
     {#each presets as preset (preset.id)}
@@ -126,5 +135,8 @@
   }
   .done {
     margin-top: 0.25rem;
+  }
+  .show {
+    justify-content: center;
   }
 </style>
