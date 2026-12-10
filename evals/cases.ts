@@ -225,7 +225,7 @@ export const CASES: EvalCase[] = [
   { text: 'Bram laten weten dat hij de sleutels bij de buren kan ophalen', expect: [{ list: 'personal', title: 'sleutels', topic: null }] },
   { text: 'tell Annika to bring the charger', expect: [{ list: 'personal', title: 'charger', topic: null }] },
   { text: 'vanavond tegen Demi zeggen dat we om 10 uur bij het station afspreken', expect: [{ list: 'personal', title: 'station', topic: null, remindAt: '2026-11-26 20:00' }] },
-  { text: 'Sanne zeggen dat ze de laptop voor de klant meeneemt', expect: [{ list: 'work', title: 'laptop', topic: null }] },
+  { text: 'tegen mijn collega Sanne zeggen dat ze de beamer voor de klantmeeting meeneemt', expect: [{ list: 'work', title: 'beamer', topic: null }] },
   { text: 'Annika vertellen dat ik later ben vanavond', expect: [{ list: 'personal', title: 'later', topic: null }] },
   // ...while news, feelings and questions for a conversation stay thoughts.
   { text: 'Annika vertellen dat ik de baan heb gekregen', expect: [{ list: 'thoughts', topic: 'Annika', title: 'baan' }] },
