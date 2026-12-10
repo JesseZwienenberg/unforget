@@ -181,7 +181,6 @@ export const CASES: EvalCase[] = [
 
   // --- thoughts: something to bring up with someone or keep in mind, under a topic
   { text: 'vragen aan Annika hoe haar presentatie ging', expect: [{ list: 'thoughts', topic: 'Annika', title: 'presentatie', remindAt: null }] },
-  { text: 'ik moet tegen Annika zeggen dat ik volgend weekend niet kan', expect: [{ list: 'thoughts', topic: 'Annika', title: 'volgend weekend', remindAt: null }] },
   { text: 'ik vind het echt leuk hoe spontaan annika is, wil ik haar een keer zeggen', expect: [{ list: 'thoughts', topic: 'Annika', title: 'spontaan' }] },
   { text: 'tell Annika about the concert tickets idea', expect: [{ list: 'thoughts', topic: 'Annika', title: 'concert' }] },
   { text: 'Annika: vrijdag samen naar de film?', expect: [{ list: 'thoughts', topic: 'Annika', title: 'samen naar de film', remindAt: null }] },
@@ -219,6 +218,19 @@ export const CASES: EvalCase[] = [
     expect: [{ list: 'work', titleStart: 'mail pieter', title: 'kunnen we de budgetmeeting naar donderdag verzetten?', remindAt: null, dueAt: null }],
   },
   { text: 'Annika een berichtje sturen dat ik later ben', expect: [{ list: 'personal', title: 'later', topic: null }] },
+
+  // --- letting someone know something practical to arrange is a to-do, even with "zeggen" (Jesse, 10 Dec)
+  { text: 'Annika zeggen dat ze een stekkerdoos meeneemt', expect: [{ list: 'personal', title: 'stekkerdoos', topic: null, remindAt: null }] },
+  { text: 'ik moet tegen Annika zeggen dat ik volgend weekend niet kan', expect: [{ list: 'personal', title: 'volgend weekend', topic: null, remindAt: null }] },
+  { text: 'Bram laten weten dat hij de sleutels bij de buren kan ophalen', expect: [{ list: 'personal', title: 'sleutels', topic: null }] },
+  { text: 'tell Annika to bring the charger', expect: [{ list: 'personal', title: 'charger', topic: null }] },
+  { text: 'vanavond tegen Demi zeggen dat we om 10 uur bij het station afspreken', expect: [{ list: 'personal', title: 'station', topic: null, remindAt: '2026-11-26 20:00' }] },
+  { text: 'tegen mijn collega Sanne zeggen dat ze de beamer voor de klantmeeting meeneemt', expect: [{ list: 'work', title: 'beamer', topic: null }] },
+  { text: 'Annika vertellen dat ik later ben vanavond', expect: [{ list: 'personal', title: 'later', topic: null }] },
+  // ...while news, feelings and questions for a conversation stay thoughts.
+  { text: 'Annika vertellen dat ik de baan heb gekregen', expect: [{ list: 'thoughts', topic: 'Annika', title: 'baan' }] },
+  { text: 'tegen Bram zeggen dat ik zijn speech echt mooi vond', expect: [{ list: 'thoughts', topic: 'Bram', title: 'speech' }] },
+  { text: 'tell Annika about the funny thing at the gym', expect: [{ list: 'thoughts', topic: 'Annika', title: 'gym' }] },
   // Learning from fixes (2 Dec): the same or a similar capture is filed the way Jesse fixed it...
   { text: 'Jeroen appen', expect: [{ list: 'work', title: 'jeroen' }], ...WITH_FIXES },
   { text: 'schroevendraaier', expect: [{ list: 'groceries', canonical: ['screwdriver'] }], ...WITH_FIXES },
