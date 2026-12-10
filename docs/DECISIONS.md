@@ -522,6 +522,13 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - No visible button, as Jesse asked. While it is on, the house takes Info's rose with a glow, so it is easy to notice and switch off; a short toast says "Showing private items" or "Private items hidden", and the house's label for screen readers says so too.
 - Never stored: off at every start. Switched off whenever the page is hidden (`visibilitychange` to hidden: minimised, screen locked, another app on top) or left (`pagehide`). A private item open in the popup is closed at that moment too, since the popup shows its text. The edit sheet stays open (closing it would lose what you typed).
 
+## After v1: practical messages are to-dos (Jesse, 10 Dec)
+
+- Letting someone know something practical to arrange is a Personal (or Work) to-do, also when the capture says "zeggen", "vertellen", "laten weten" or "tell": that they should bring, fetch, pick up, buy or do something, a cancellation, being late, a time or place to meet. Jesse's report: "Annika zeggen dat ze een stekkerdoos meeneemt" kept landing in Thoughts.
+- News, stories, feelings, compliments and questions about how someone is stay thoughts ("Annika vertellen dat ik de baan heb gekregen").
+- Cancelling ("tegen Annika zeggen dat ik volgend weekend niet kan") counts as arranging, so it is now Personal; the eval case that expected Thoughts was changed. Jesse left this open; decided here.
+- Questions about plans ("vragen aan Annika of ze vrijdag kan", "Annika: vrijdag samen naar de film?") are unchanged and stay thoughts.
+
 ## Later
 
 Nothing yet.
