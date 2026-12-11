@@ -36,6 +36,7 @@ function compare(expected: ExpectedItem, got: Settled | undefined, n: number): s
   if (expected.title !== undefined && !got.title.toLowerCase().includes(expected.title)) say('title', `…${expected.title}…`, got.title);
   if (expected.titleStart !== undefined && !got.title.toLowerCase().startsWith(expected.titleStart)) say('title start', `${expected.titleStart}…`, got.title);
   if (expected.titleExact !== undefined && !got.title.includes(expected.titleExact)) say('exact title', `…${expected.titleExact}…`, got.title);
+  for (const lack of expected.titleLacks ?? []) if (got.title.toLowerCase().includes(lack)) say('title without', lack, got.title);
   if (expected.remindAt !== undefined && local(got.remindAt) !== expected.remindAt) say('remindAt', expected.remindAt, local(got.remindAt));
   const due = got.dueAt ? dueDate(got.dueAt, S.timeZone) : null;
   if (expected.dueAt !== undefined && due !== expected.dueAt) say('dueAt', expected.dueAt, due);

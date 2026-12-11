@@ -529,6 +529,15 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - Cancelling ("tegen Annika zeggen dat ik volgend weekend niet kan") counts as arranging, so it is now Personal; the eval case that expected Thoughts was changed. Jesse left this open; decided here.
 - Questions about plans ("vragen aan Annika of ze vrijdag kan", "Annika: vrijdag samen naar de film?") are unchanged and stay thoughts.
 
+## After v1: asking or telling someone is a to-do (Jesse, 11 Dec)
+
+- "Annika vragen of haar plantenproject goed gaat morgen 12 uur" went to Thoughts, with "morgen 12 uur" still in its text. Jesse: something that is clearly a task is not a thought, and asking someone something is a clear task, with or without a time. A thought would be written as one: "ik vraag me af hoe het met Annika gaat".
+- The sorter's line moved: whatever is written as something to do is a to-do, also asking, telling or saying something to someone, whatever the question or the news (Personal; Work when it is about his job). Thoughts are what he wonders, feels, noticed or would like, ideas, hobby tips, and "Name: …" captures. This replaces the 30 Nov rule (a question to ask a person was a thought) and the 10 Dec rule (news, feelings and questions stayed thoughts).
+- Telling someone news or a compliment ("Annika vertellen dat ik de baan heb gekregen") is now Personal too. Jesse named asking; telling follows from his rule and was decided here. Told Jesse.
+- A time before or after the question or news says when to ask: it becomes the reminder and leaves the title ("… goed gaat morgen 12 uur" → reminder tomorrow 12:00). A time inside the question stays in it and is no reminder ("Annika vragen of ze vrijdag kan"). A to-do's title is written by the model, as before, so no new code; thoughts keep the time-word guard of 2 Dec.
+- Unchanged: `t …`, and `Annika: …` once Annika is a topic, are filed as thoughts on the phone without the sorter (Jesse's own choice). Thoughts filed before this stay where they are.
+- Eval: Jesse's capture, two more with the time at the end, four thoughts written as thoughts (Dutch and English; "Bram leek vandaag echt gestrest" must get no reminder). The existing question and news cases now expect Personal. New check `titleLacks`: words the title must have lost. Jesse's own wordings are only in the eval, not in the prompt. Result: 115 and 114 of 117 in 2 runs; every new and changed case passed both times. The misses are unrelated: "een zak chips" got quantity 1 (both runs), the known "look at 3 options for a new laptop" got a 15:00 reminder (both runs), and "voor vrijdag declaraties indienen" went to Personal instead of Work (once). Cover eval 18 of 18, title eval 18 of 18.
+
 ## Later
 
 Nothing yet.

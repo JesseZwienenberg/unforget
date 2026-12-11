@@ -76,8 +76,14 @@ describe('settling a message to send', () => {
   });
 
   it('the prompt tells the model that a message to send is a to-do, kept word for word', () => {
-    expect(SYSTEM_PROMPT).toContain('Sending someone a message');
+    expect(SYSTEM_PROMPT).toContain('sending a message, a text, an app or a mail: all to-dos');
     expect(SYSTEM_PROMPT).toContain('copied exactly as he wrote it');
+  });
+
+  it('the prompt tells the model that asking or telling someone is a to-do, and where its time goes (Jesse, 11 Dec)', () => {
+    expect(SYSTEM_PROMPT).toContain('Asking someone something, telling or saying something to someone');
+    expect(SYSTEM_PROMPT).toContain('A thought is written as a thought, not as a task');
+    expect(SYSTEM_PROMPT).toContain('A time before or after the whole question or news, also at the very end of the capture');
   });
 });
 
