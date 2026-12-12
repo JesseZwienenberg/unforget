@@ -538,6 +538,11 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - Unchanged: `t …`, and `Annika: …` once Annika is a topic, are filed as thoughts on the phone without the sorter (Jesse's own choice). Thoughts filed before this stay where they are.
 - Eval: Jesse's capture, two more with the time at the end, four thoughts written as thoughts (Dutch and English; "Bram leek vandaag echt gestrest" must get no reminder). The existing question and news cases now expect Personal. New check `titleLacks`: words the title must have lost. Jesse's own wordings are only in the eval, not in the prompt. Result: 115 and 114 of 117 in 2 runs; every new and changed case passed both times. The misses are unrelated: "een zak chips" got quantity 1 (both runs), the known "look at 3 options for a new laptop" got a 15:00 reminder (both runs), and "voor vrijdag declaraties indienen" went to Personal instead of Work (once). Cover eval 18 of 18, title eval 18 of 18.
 
+## After v1: Personal first (Jesse, 12 Dec)
+
+- Personal is the first tab and Work the second (Jesse's request): Personal · Work · Groceries · Thoughts · Info. The order lives in one place (`LISTS`), so swiping (Home · Personal · Work · …), the list choice in the edit sheet and the prefix fields in Settings follow it too. Earlier entries that name the old order describe how it was then.
+- The server's list order (`ALL_LISTS`, the sorter's lists) is unchanged: order means nothing there. Nothing is stored by position, so a revert is clean.
+
 ## Later
 
 Nothing yet.

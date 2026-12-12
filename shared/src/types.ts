@@ -4,9 +4,12 @@
 export type ListId = 'work' | 'personal' | 'groceries' | 'thoughts' | 'info';
 /** Every list an item can be on. The server accepts all of them. */
 export const ALL_LISTS: readonly ListId[] = ['work', 'personal', 'groceries', 'thoughts', 'info'];
-/** The lists the app offers as tabs, in the edit sheet and as prefixes: all of them, now that Info has its tab. */
+/**
+ * The lists the app offers as tabs, in the edit sheet and as prefixes: all of them, now that Info has its tab.
+ * This is also the order they are shown in (tab bar, swiping after Home, edit sheet, settings): Personal first.
+ */
 export type VisibleList = ListId;
-export const LISTS: readonly VisibleList[] = ['work', 'personal', 'groceries', 'thoughts', 'info'];
+export const LISTS: readonly VisibleList[] = ['personal', 'work', 'groceries', 'thoughts', 'info'];
 export const LIST_NAMES: Record<ListId, string> = { work: 'Work', personal: 'Personal', groceries: 'Groceries', thoughts: 'Thoughts', info: 'Info' };
 /** Longest topic name a thought can have ("Annika", "Padel"). */
 export const MAX_TOPIC_LENGTH = 60;

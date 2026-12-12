@@ -180,7 +180,7 @@ The app stores the token on the device and removes it from the address bar.
   captured in the last 7 days (except groceries), newest first, with its list on each row.
   The house at the top left takes you there from anywhere; its badge counts what is overdue or
   due today.
-- Tap the tabs above the box (Work, Personal, Groceries, Thoughts, Info) or swipe sideways to
+- Tap the tabs above the box (Personal, Work, Groceries, Thoughts, Info) or swipe sideways to
   move between them; Home comes first when swiping.
 - The back gesture closes what is open: a sheet, then search, then a list tab (back to Home).
   On Home it leaves the app.
