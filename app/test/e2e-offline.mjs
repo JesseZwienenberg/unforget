@@ -103,26 +103,27 @@ try {
   const midway = await page.evaluate(() =>
     Object.fromEntries([...document.querySelectorAll('main .view')].map((el) => [el.dataset.panel, Math.round(el.getBoundingClientRect().left)])),
   );
-  if (!(midway.home < -100 && midway.work > 200 && midway.work < 330)) throw new Error(`mid-swipe the tabs were at ${JSON.stringify(midway)}`);
+  if (!(midway.home < -100 && midway.personal > 200 && midway.personal < 330)) throw new Error(`mid-swipe the tabs were at ${JSON.stringify(midway)}`);
   if ((await title()) !== 'Home') throw new Error('the tab changed before the finger was lifted');
   // Let go a third of the way, after stopping: back to Home.
   await release(150);
   await page.waitForTimeout(450);
   await expectTab('Home', 'letting go a third of the way');
 
+  // The order after Home: Personal, Work, Groceries, Thoughts, Info.
   await swipe(-230, 8, { steps: 30, hold: 200 });
-  await expectTab('Work', 'a slow drag past 40%');
+  await expectTab('Personal', 'a slow drag past 40%');
   await swipe(-90, -6, { steps: 4 });
-  await expectTab('Personal', 'a short flick left');
+  await expectTab('Work', 'a short flick left');
   await swipe(-30, 220);
-  await expectTab('Personal', 'scrolling down');
+  await expectTab('Work', 'scrolling down');
   // A swipe keeps history like a tab tap: one entry for all list tabs, so back goes Home.
   if ((await page.evaluate(() => history.state?.unforgetDepth)) !== 1) throw new Error('swiping to a list tab did not add one history entry');
   await page.evaluate(() => history.back());
   await page.waitForTimeout(250);
   await expectTab('Home', 'the back gesture after swiping');
   await swipe(-90, 0, { steps: 4 });
-  await expectTab('Work', 'a flick from Home');
+  await expectTab('Personal', 'a flick from Home');
   await swipe(150, 0);
   await expectTab('Home', 'a flick right');
   if (await page.evaluate(() => history.state?.unforgetDepth)) throw new Error('swiping back to Home left a history entry');
