@@ -4,6 +4,7 @@ import { coverOf } from '$shared/private';
 import { sectionFor, type Settings } from '$shared/settings';
 import { addDays, dueDate, localDate } from '$shared/time';
 import { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
+import { quotedPassages } from '$shared/text';
 import { topicKey } from '$shared/topics';
 import type { Item, ListId } from '$shared/types';
 
@@ -276,6 +277,59 @@ export const shownText = (item: Item, revealed = false): string => (revealed ? n
 
 /** The heading of an item's popup: its short title, or null when the text is its own title. */
 export const popupHeading = (item: Item): string | null => shortTitleOf(item);
+
+// ---- buttons that match the verb -----------------------------------------
+
+const CALL_VERB = /(?<![\p{L}\p{N}])(bel|bellen|belt|opbellen|terugbellen|telefoneren|call|phone|ring)(?![\p{L}\p{N}])/iu;
+const APP_VERB = /(?<![\p{L}\p{N}])(app|appen|appje|whatsapp|whatsappen)(?![\p{L}\p{N}])/iu;
+/** Words that say nothing about who to call. */
+const FILLER = new Set(['bel', 'bellen', 'belt', 'opbellen', 'terugbellen', 'telefoneren', 'call', 'phone', 'ring', 'even', 'nog', 'voor', 'met', 'over', 'naar', 'van', 'the', 'and', 'een', 'het', 'about', 'with', 'morgen', 'vandaag', 'straks', 'today', 'tomorrow']);
+
+/**
+ * The first phone number in a text, as written and as a dialler link; null when there is none.
+ * A number starts with 0 or + and has 9 to 13 digits ("020 555 01 23", "06-12345678",
+ * "+31 20 555 0123"), so codes, amounts and years never count.
+ */
+export function phoneIn(text: string): { shown: string; href: string } | null {
+  for (const m of text.matchAll(/(?<![\d+])(\+|0)[\d\s().-]{7,20}\d/g)) {
+    const shown = m[0].trim();
+    const digits = shown.replace(/\D/g, '');
+    if (digits.length >= 9 && digits.length <= 13) return { shown, href: `tel:${shown.startsWith('+') ? '+' : ''}${digits}` };
+  }
+  return null;
+}
+
+export interface VerbActions {
+  /** "bellen" plus a number: in the item itself, or in Info under a name the item mentions. */
+  call: { shown: string; href: string } | null;
+  /** "appen" plus a message in quotation marks: opens WhatsApp with the message ready. */
+  whatsapp: string | null;
+}
+
+/** Buttons that match what a to-do says: Call for "bellen", WhatsApp for "appen". Private items get none. */
+export function verbActions(item: Item, items: Item[]): VerbActions {
+  const none: VerbActions = { call: null, whatsapp: null };
+  if (item.private || item.list === 'info' || item.list === 'groceries') return none;
+  let call: VerbActions['call'] = null;
+  if (CALL_VERB.test(item.title)) {
+    call = phoneIn(item.title);
+    if (!call) {
+      const names = wording(item.title).split(' ').filter((w) => w.length >= 3 && !FILLER.has(w));
+      let best = 0;
+      for (const info of items) {
+        if (!open(info) || info.list !== 'info' || info.private) continue;
+        const number = phoneIn(info.title);
+        if (!number) continue;
+        const words = new Set(wording(`${info.topic ?? ''} ${info.title}`).split(' '));
+        const hits = names.filter((n) => words.has(n)).length;
+        if (hits > best) [best, call] = [hits, number];
+      }
+    }
+  }
+  const message = quotedPassages(item.title).join('\n\n');
+  const whatsapp = message && APP_VERB.test(item.title) ? `whatsapp://send?text=${encodeURIComponent(message)}` : null;
+  return { call, whatsapp };
+}
 
 /**
  * Whether tapping the row first opens the popup with the full text. Every thought does,

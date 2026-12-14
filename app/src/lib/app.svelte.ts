@@ -18,7 +18,7 @@ import { currentPushState, sendTest, subscribe, type PushState } from './push';
 import { registerServiceWorker, requestPersistentStorage, type ShellStatus } from './pwa';
 import type { Config, Storage } from './storage/types';
 import { OfflineError, runSync, UnauthorizedError } from './sync';
-import { groceryAfterEdit, opensInFull, shownText, twinOf } from './views';
+import { groceryAfterEdit, opensInFull, shownText, twinOf, verbActions } from './views';
 
 export type Tab = 'home' | VisibleList;
 /** Home first, then the lists: the order of swiping, and of the tabs above the box (Home is the house at the top left). */
@@ -608,7 +608,9 @@ class App {
   open(item: Item): void {
     // Opening a row that has visibly paled counts as touching it: full ink, fresh fading clock.
     if (ink(item, this.now, this.settings) < PALED_INK) void this.change(item.id, {});
-    if (!opensInFull(item)) return this.edit(item.id);
+    // A to-do with a Call or WhatsApp button opens in the popup too: that is where the button is.
+    const verbs = verbActions(item, this.items);
+    if (!opensInFull(item) && !verbs.call && !verbs.whatsapp) return this.edit(item.id);
     this.dismissToast();
     this.viewingId = item.id;
   }
