@@ -601,6 +601,11 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - A short to-do with such a button now opens in the popup first (tap again to edit), like long items do: otherwise the button would only be reachable from a notification.
 - Private items get no buttons: their text stays covered, and a number on a button would give it away.
 
+## After v1: no real names in the app (Jesse, 14 Dec)
+
+- The app's own texts (the empty Thoughts tab, the topic field's hint) use the made-up name "Sam" instead of a real person's name. Jesse's items are untouched: only texts that ship with the app changed.
+- New texts in the app never use a real name from Jesse's life. The docs, tests, eval cases and the sorter's examples still contain the old example name; replacing those is a separate step (the prompts need an eval run).
+
 ## Later
 
 Nothing yet.

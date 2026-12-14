@@ -250,7 +250,7 @@
     {/each}
     {#if !thoughts.length}
       <p class="empty">
-        No thoughts yet. Start a line with “{app.settings.prefixes.thoughts} Annika: ” to keep a thought about Annika for later. After that, “Annika: ” is enough.
+        No thoughts yet. Start a line with “{app.settings.prefixes.thoughts} Sam: ” to keep a thought about Sam for later. After that, “Sam: ” is enough.
       </p>
     {/if}
   {:else if tab === 'info'}

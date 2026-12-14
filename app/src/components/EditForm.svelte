@@ -130,7 +130,7 @@
   {#if withTopic}
     <label class="field">
       <span>Topic</span>
-      <input type="text" bind:value={topic} list="edit-topics" placeholder={list === 'info' ? 'Office, Home, Car, …' : 'Annika, Padel, …'} autocomplete="off" enterkeyhint="done" />
+      <input type="text" bind:value={topic} list="edit-topics" placeholder={list === 'info' ? 'Office, Home, Car, …' : 'Sam, Padel, …'} autocomplete="off" enterkeyhint="done" />
       <datalist id="edit-topics">
         {#each topics as t (t)}<option value={t}></option>{/each}
       </datalist>

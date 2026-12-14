@@ -117,6 +117,8 @@ Proposed order (quick and visible first):
 
 Not picked (don't bring up again unless he asks): The list learns my route, Back before the day, One press to the box, Recipe to groceries, Horizon, The usual offered, Echo, A tiny picture per item, Bed mode, The toast keeps the promise, NFC stickers, When it's dry, Scan the empty pack, A link for the other person at home, The next reminder on the lock screen.
 
+- No real names in the app's own texts (Jesse's request, 14 Dec): the empty Thoughts tab and the topic hint say "Sam". PR #54. Open question for Jesse: also replace the name in the repo's docs, tests, eval cases and sorter examples (public repo)?
+
 ## Exact next step
 
 0. Jesse picked nine ideas on 14 Dec (section above) and said "go" for the proposed order. Jesse asked on 14 Dec to build several per chat. Live: 1 to 6 (PRs #48 to #53); 2 to 6 wait for Jesse's phone test. Next: number 7, Type into the notification: give the short plan first (step 1 is the test notification). For 7, 8 and 9 give the short plan first and wait for his go.
