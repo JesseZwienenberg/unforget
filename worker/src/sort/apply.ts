@@ -126,6 +126,9 @@ async function finish(db: D1Database, id: string, status: 'sorted' | 'failed' | 
   ]);
 }
 
+/** The number one, written so that it can only be a number ("een" and "a" are mostly articles). */
+const SAYS_ONE = /(?<![\p{L}\p{N}])(?:1(?!\p{N}|[.,:]\p{N})|(?:één|eentje|one)(?![\p{L}\p{N}]))/iu;
+
 export interface SettleContext {
   /** The capture text without its prefix: a capture that is one thought keeps it word for word. */
   text?: string;
@@ -162,6 +165,11 @@ export function settle(
     if (item.confidence < MIN_CONFIDENCE) return withTopic({ ...item, list: 'personal' as const, grocery: null, unsorted: true }, context);
     return withTopic({ ...item, unsorted: false }, context);
   });
+  // "een zak chips" is a bag of crisps, not one bag: a quantity of 1 is kept only when the
+  // capture says the number. (A missing quantity counts as 1 when lines are merged anyway.)
+  if (context.text !== undefined && !SAYS_ONE.test(context.text)) {
+    for (const item of settled) if (item.grocery?.quantity === 1) item.grocery = { ...item.grocery, quantity: null };
+  }
   // Info is a fact, never a reminder or a deadline: a day in it is part of the fact.
   for (const item of settled) {
     if (item.list !== 'info') continue;

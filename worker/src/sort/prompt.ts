@@ -17,7 +17,7 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
 
 2. List. Pick one per item:
    - groceries: something to buy in a supermarket or drugstore (food, drinks, household products, personal care).
-   - work: anything about his job: colleagues, meetings, clients, reports, presentations, deadlines, code, the office.
+   - work: anything about his job: colleagues, meetings, clients, reports, presentations, deadlines, expense claims (declaraties), code, the office.
    - thoughts: not a task but a thought to keep in mind for a while: something he wonders, feels or noticed about a person, an idea, a tip for a hobby. "ik vraag me af of Bram die baan krijgt", "Anouk leek gestrest de laatste tijd", "padel: vaker aan het net spelen".
    - info: not a task but a fact to look up later: a code (door, gate, parking, alarm, bike lock), a Wi-Fi name or password, a number plate, a size, a customer, member or account number, a phone number or address to keep. "deurcode schuur 1975", "kenteken leaseauto 31-XKB-7", "schoenmaat Demi 38".
    - personal: everything else: home, family, friends, health, errands, money, hobbies, things to watch or read, and things to buy or get outside the supermarket (a tool, a bike part, a present).
@@ -216,6 +216,8 @@ export function dutchClockHints(text: string): string[] {
   for (const m of text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])half\s+${HOUR}(?![\p{L}\p{N}:.])`, 'giu'))) add(m[0], hourOf(m[1]!) - 1 || 12, '30');
   for (const m of text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])kwart\s+voor\s+${HOUR}(?![\p{L}\p{N}:.])`, 'giu'))) add(m[0], hourOf(m[1]!) - 1 || 12, '45');
   for (const m of text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])kwart\s+over\s+${HOUR}(?![\p{L}\p{N}:.])`, 'giu'))) add(m[0], hourOf(m[1]!), '15');
+  // "morgen 12 uur" is noon. Without "om" it got the afternoon time (13:00) in the eval.
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}:.,])(?<!\bom\s)12\s*uur(?![\p{L}\p{N}])/giu)) hints.push(`"${m[0].trim()}" is a clock time: 12:00 (noon)`);
   return hints;
 }
 
@@ -229,6 +231,8 @@ export function bareHourHints(text: string, capturedAt: Date, timeZone: string):
   const hints: string[] = [];
   const re = /(?<![\p{L}\p{N}])(at|om)\s+(\d{1,2})(?:[:.](\d\d))?(?:\s*uur)?(?![\p{L}\p{N}:.]|\s*(?:am|pm|a\.m|p\.m))/giu;
   for (const m of text.matchAll(re)) {
+    // "look at 3 options" counts things: with a hint the model made it a 15:00 reminder.
+    if (/(?<![\p{L}\p{N}])look(?:s|ed|ing)?\s+$/iu.test(text.slice(0, m.index))) continue;
     const hour = Number(m[2]);
     const minute = Number(m[3] ?? 0);
     if (hour < 1 || hour > 12 || minute > 59) continue; // 13 and up is already unambiguous
