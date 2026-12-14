@@ -99,7 +99,27 @@ Jesse said "go" on 30 Nov. The plan, four PRs in this order (all done):
 
 Left out for now: the "seeing Annika" link (a reminder that mentions a topic also shows "3 thoughts for Annika"), renaming or merging topics, per-topic fade times, search.
 
+## Ideas Jesse picked (14 Dec 2026)
+
+From a brainstorm of about 100 ideas, 24 were kept and Jesse picked nine. Picked means "I like these", not "go": nothing is built yet. Small ones (S) can be built when he says which; for the bigger ones (M) give the short plan first and wait for his go. The full write-up with mockups (Ink that fades, Next up) is the Claude doc "Unforget: next-level ideas": https://claude.ai/artifact/CH1Ct1EKqvLDL8H83JnrTG
+
+Proposed order (quick and visible first):
+
+1. **Ink that fades** (S, app only). Undated rows get paler as they near their fade date, down to about half strength; a tap that resets the fading clock brings back full ink. Starred, dated, grocery and Info rows never pale.
+2. **Feel pack** (S, app only, one or two PRs). Enter gives one soft vibration, and a second one when a time was understood. Ticking off draws a stroke through the words and fills the circle in the list colour; clearing the last row of a list gives one slow glow. Follows Android's reduce-animations setting.
+3. **Next up, big** (S, app only). Home opens with the day in one line ("Quiet day: 2 things, first at 13:43") and a large card with the next timed thing and "in 2 h". No card on a day with nothing timed.
+4. **Typed twice means it matters** (S, app only). A capture that nearly matches an open to-do does not make a second row: the existing one is starred and its clock restarts, and the toast says "Already there since Monday · starred it", with Undo. Matching happens on the phone, without the sorter.
+5. **A Later button that picks the moment** (S, server). The snooze button on a reminder shows the time it will pick, taken from Jesse's morning and evening settings and the hour: "Later · 18:00" for a Personal reminder during a workday, "Later · 07:45" late in the evening. The snooze sheet keeps every other choice.
+6. **Buttons that match the verb** (S, app). In the sheet a reminder opens and in the item popup: "bellen" with a phone number (in the item, or in Info under that name) gets a Call button; "appen" with a quoted message opens WhatsApp with the text ready. No number, no button.
+7. **Type into the notification** (M). A text field inside the notification: "Later…" on a reminder takes "na het eten" and snoozes to that time; "Add" on the digest captures without opening the app. Step 1 is a test notification in the More sheet, because it is not confirmed that Chrome on Jesse's phone shows a text field in a web notification (built for Android 7 and up, but possibly behind a flag). Android allows two buttons, so "Later…" would replace "Snooze 1h". If the test fails, drop this and keep idea 5.
+8. **Ask Unforget** (M, server and app). A question typed in search gets an answer above the results, from Claude, with the item it came from. The phone sends the question and its 50 best matches; under €0.01 per question, inside the daily cap. Info typed with the `c` prefix has never left the phone, so it stays out unless Jesse switches it on (ask him). Search stays instant and offline.
+9. **Photo to items** (M). Sharing a photo or screenshot to Unforget (an appointment card, a plan in WhatsApp) makes items with their times. About €0.005 per photo; the photo goes to Anthropic and is not kept. Needs the share target to accept images, which changes the manifest: ask Jesse before that PR and say that a revert does not undo it on the phone straight away.
+
+Not picked (don't bring up again unless he asks): The list learns my route, Back before the day, One press to the box, Recipe to groceries, Horizon, The usual offered, Echo, A tiny picture per item, Bed mode, The toast keeps the promise, NFC stickers, When it's dry, Scan the empty pack, A link for the other person at home, The next reminder on the lock screen.
+
 ## Exact next step
+
+0. Jesse picked nine ideas on 14 Dec (section above). Ask which to start with; without a preference, start at number 1 of the proposed order.
 
 1. The Search and Info plan is done (PRs #30, #31, #32, #34, #35, all live on 7 Dec). Jesse tests search, the house and the back gesture, the Info tab (prefix `c `) and Info without the prefix; fix what he reports. Left out of that plan, to suggest later: a new code replacing the old one automatically, a long-press icon shortcut to Info. Jesse also tests Home, the archive, Thoughts, the short titles (thoughts and to-dos), Copy message, stars, the Glow look, speaking a capture and the new database code on his phone. Fix what he reports. Next candidates (2 Dec, Claude's shortlist; ask first): the "seeing Annika" link (agreed in principle), then recurring reminders. The shortlist also had: Undo after a grocery merge, a new version on the first open, renaming topics, icon shortcuts, screen on while shopping, search, quiet hours for Work, grocery staples, learning from fixes, WhatsApp import, nightly backup.
 2. Still open from M5: Jesse's report on a normal day of use (anything slow or awkward, the "Ready to type in … ms" number, and the M2 and M4 phone checks: a reminder with the phone locked, the overnight reminder, the digest, clean-up). Fix what he reports.

@@ -543,6 +543,14 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - Personal is the first tab and Work the second (Jesse's request): Personal · Work · Groceries · Thoughts · Info. The order lives in one place (`LISTS`), so swiping (Home · Personal · Work · …), the list choice in the edit sheet and the prefix fields in Settings follow it too. Earlier entries that name the old order describe how it was then.
 - The server's list order (`ALL_LISTS`, the sorter's lists) is unchanged: order means nothing there. Nothing is stored by position, so a revert is clean.
 
+## After v1: ideas picked (Jesse, 14 Dec)
+
+- The nine picked ideas live in PROGRESS.md ("Ideas Jesse picked"), not here: they are plans, and decisions get logged when each one is built.
+- Picked is not "go": the brainstorm chat was ideas only. Small ones wait for Jesse to say which first; the M-sized ones get a short plan first, as usual.
+- Type into the notification starts with a test notification on the phone: the text field in a web notification could not be confirmed for Chrome on Android from the docs alone.
+- Ask Unforget leaves out Info filed with the `c` prefix by default: that text has never been sent to Anthropic, and a question must not change that silently.
+- Photo to items needs an ask before its PR: accepting shared images changes the manifest, which a revert does not undo on the phone straight away.
+
 ## Later
 
 Nothing yet.
