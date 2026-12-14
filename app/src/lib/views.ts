@@ -72,6 +72,35 @@ export function homeView(items: Item[], now: Date, timeZone: string): HomeView {
   return { ...pinned, starred, days };
 }
 
+/**
+ * Next up: the open item whose reminder is the first one still to come today (local time).
+ * Null when nothing timed is left today: Home then shows no card.
+ */
+export function nextUp(items: Item[], now: Date, timeZone: string): Item | null {
+  const today = localDate(now, timeZone);
+  const ahead = items.filter((i) => open(i) && i.remindAt !== null && Date.parse(i.remindAt) > now.getTime() && localDate(new Date(i.remindAt), timeZone) === today);
+  return ahead.sort((a, b) => a.remindAt!.localeCompare(b.remindAt!) || a.createdAt.localeCompare(b.createdAt))[0] ?? null;
+}
+
+/** "in 25 min", "in 2 h 10 min", "in 5 h": how long until a moment that is still ahead. */
+export function untilText(at: Date, now: Date): string {
+  const minutes = Math.max(1, Math.ceil((at.getTime() - now.getTime()) / 60_000));
+  if (minutes < 60) return `in ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return hours < 3 && rest ? `in ${hours} h ${rest} min` : `in ${hours} h`;
+}
+
+/**
+ * The day in one line, for the top of Home: "Quiet day: 2 things, next at 13:43".
+ * `count` is what is overdue or due today; `nextAt` the time on the Next up card, if any.
+ */
+export function dayLine(count: number, nextAt: string | null): string {
+  if (!count) return 'Nothing due today';
+  const mood = count <= 2 ? 'Quiet day' : count <= 5 ? 'Steady day' : 'Full day';
+  return `${mood}: ${count} ${count === 1 ? 'thing' : 'things'}${nextAt ? `, next at ${nextAt}` : ''}`;
+}
+
 export interface TopicGroup {
   /** The topic as most recently spelled; null = thoughts without a topic. */
   topic: string | null;

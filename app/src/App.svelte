@@ -9,7 +9,7 @@
   import { app, TAB_ORDER, type Tab } from './lib/app.svelte';
   import { searchView } from './lib/search';
   import { addSample, dragAxis, dragOffset, neighbour, settleMs, settleStep, speed, type Sample } from './lib/swipe';
-  import { groceryLabel, groceryView, homeView, infoView, listItems, shownText, thoughtsView } from './lib/views';
+  import { dayLine, groceryLabel, groceryView, homeView, infoView, itemLabel, listItems, nextUp, shownText, thoughtsView, untilText } from './lib/views';
 
   // A failure to start is shown as a banner (see storageError); nothing more to do here.
   app.start().catch(() => undefined);
@@ -21,6 +21,10 @@
   const home = $derived(homeView(app.items, app.now, app.timeZone));
   const todayCount = $derived(home.overdue.length + home.today.length);
   const todayDate = $derived(localDate(app.now, app.timeZone));
+  // Next up: the first reminder still to come today, big, with the day in one line above it.
+  const next = $derived(nextUp(app.items, app.now, app.timeZone));
+  const nextTime = $derived(next?.remindAt ? formatWhen(next.remindAt, app.timeZone, app.now) : null);
+  const dateLine = $derived(new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: app.timeZone }).format(app.now));
   const groceries = $derived(groceryView(settled, app.settings));
   const found = $derived(app.searching ? searchView(app.query, app.items, app.searchArchive) : null);
 
@@ -178,6 +182,14 @@
   {#if !app.ready}
     <!-- local data loads in a few milliseconds; show nothing rather than flash -->
   {:else if tab === 'home'}
+    <p class="dayline">{dateLine} · <span>{dayLine(todayCount, nextTime)}</span></p>
+    {#if next?.remindAt}
+      <button type="button" class="nextup" data-of={next.list} onclick={() => app.open(next)}>
+        <span class="top"><span class="label">Next up</span><span class="of">{LIST_NAMES[next.list]}</span></span>
+        <span class="what">{itemLabel(next, app.showPrivate)}</span>
+        <span class="when"><span class="time">{nextTime}</span><span class="until">{untilText(new Date(next.remindAt), app.now)}</span></span>
+      </button>
+    {/if}
     {#if home.overdue.length}
       <h2 class="late">Overdue</h2>
       <ul>
@@ -1038,6 +1050,95 @@
     color: inherit;
     font: inherit;
     font-weight: 650;
+  }
+  /* Home: the day in one line, and the next timed thing as a large card */
+  .dayline {
+    margin: 0.1rem 0.5rem 0.8rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .dayline span {
+    color: var(--fg);
+  }
+  .nextup {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    width: 100%;
+    margin: 0 0 0.4rem;
+    padding: 1.05rem 1.2rem 1.15rem;
+    text-align: left;
+    font: inherit;
+    color: var(--fg);
+    border: 1.5px solid transparent;
+    border-radius: 1.6rem;
+    background:
+      linear-gradient(var(--field), var(--field)) padding-box,
+      linear-gradient(120deg, var(--g1), var(--g2), var(--g3)) border-box;
+    box-shadow: 0 0 2rem var(--glow);
+  }
+  .nextup .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .nextup .label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--chip-ink);
+  }
+  .nextup .of {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .nextup .of::before {
+    content: '';
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.4rem;
+    border-radius: 50%;
+    background: var(--own, var(--accent));
+  }
+  .nextup[data-of='work'] {
+    --own: var(--c-work);
+  }
+  .nextup[data-of='personal'] {
+    --own: var(--c-personal);
+  }
+  .nextup[data-of='groceries'] {
+    --own: var(--c-groceries);
+  }
+  .nextup[data-of='thoughts'] {
+    --own: var(--c-thoughts);
+  }
+  .nextup .what {
+    font-size: 1.6rem;
+    line-height: 1.2;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .nextup .when {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+  .nextup .time {
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .nextup .until {
+    font-size: 1.1rem;
+    color: var(--chip-ink);
   }
   /* one slow glow in the list's colour when its last row is ticked off */
   .cleared {

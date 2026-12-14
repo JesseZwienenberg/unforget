@@ -178,6 +178,9 @@ The app stores the token on the device and removes it from the address bar.
 - The keyboard does not open by itself, so you can read Home first: tap the box, or any empty
   space, to type. After a capture the keyboard stays up for the next one, also when you switch
   tabs. Once you close the keyboard, it stays closed until you tap the box again.
+- Home starts with the day in one line ("Quiet day: 2 things, next at 13:43") and, when a
+  reminder is still to come today, a large **Next up** card with its time and how long until
+  then. Tap the card to open the item.
 - The app opens on **Home**: overdue and due-today items pinned on top, then everything you
   captured in the last 7 days (except groceries), newest first, with its list on each row.
   The house at the top left takes you there from anywhere; its badge counts what is overdue or
