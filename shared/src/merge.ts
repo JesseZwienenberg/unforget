@@ -16,7 +16,7 @@ export function incomingWins(local: Versioned | undefined, incoming: Versioned, 
 }
 
 /**
- * Merges a server item into the local one. notifiedAt, headline and cover belong to the
+ * Merges a server item into the local one. notifiedAt, headline, cover and message belong to the
  * server, so even when the local edit wins we keep the server's values (unless the
  * local edit changed what they depend on: the reminder time re-arms the reminder,
  * a new text needs a new headline and a new cover).
@@ -26,5 +26,6 @@ export function mergeItem(local: Item | undefined, incoming: Item, localDirty: b
   const notifiedAt = local.remindAt === incoming.remindAt ? incoming.notifiedAt : null;
   const headline = local.title === incoming.title ? (incoming.headline ?? null) : null;
   const cover = local.title === incoming.title ? (incoming.cover ?? null) : null;
-  return { item: { ...local, notifiedAt, headline, cover }, dirty: localDirty };
+  const message = local.title === incoming.title ? (incoming.message ?? null) : null;
+  return { item: { ...local, notifiedAt, headline, cover, message }, dirty: localDirty };
 }
