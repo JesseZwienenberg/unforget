@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '$shared/capture';
 import { DEFAULT_SETTINGS } from '$shared/settings';
 import type { Item } from '$shared/types';
-import { archiveView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isOverdue, itemLabel, listItems, nextUp, opensInFull, thoughtsView, todayView, twinOf, untilText, wording } from '../src/lib/views';
+import { archiveView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isOverdue, itemLabel, listItems, nextUp, opensInFull, phoneIn, thoughtsView, todayView, twinOf, untilText, verbActions, wording } from '../src/lib/views';
 
 const TZ = 'Europe/Amsterdam';
 const NOW = new Date('2026-11-26T13:00:00.000Z'); // Thu 26 Nov 14:00 local
@@ -89,6 +89,47 @@ describe('typed twice', () => {
   it('with several twins the oldest one is kept', () => {
     const older = item('w tandarts bellen', { createdAt: '2026-11-20T10:00:00.000Z' }, 2);
     expect(twinOf([old, older], item('tandarts bellen', {}, 5))?.id).toBe(older.id);
+  });
+});
+
+describe('buttons that match the verb', () => {
+  it('finds Dutch and international phone numbers, and nothing else', () => {
+    expect(phoneIn('Garage bellen 020 555 01 23')).toEqual({ shown: '020 555 01 23', href: 'tel:0205550123' });
+    expect(phoneIn('bel Sanne 06-12345678 even')).toEqual({ shown: '06-12345678', href: 'tel:0612345678' });
+    expect(phoneIn('call +31 20 555 0123 today')).toEqual({ shown: '+31 20 555 0123', href: 'tel:+31205550123' });
+    expect(phoneIn('Parkeercode 4821#')).toBeNull();
+    expect(phoneIn('Offerte 2026 voor 12.500 euro')).toBeNull();
+    expect(phoneIn('Bestelnummer 4500123456789012')).toBeNull();
+    expect(phoneIn('Om 14:30 op 14-01-2027')).toBeNull();
+  });
+
+  it('Call: "bellen" with a number in the item', () => {
+    expect(verbActions(item('p Garage bellen 020 555 01 23'), []).call?.href).toBe('tel:0205550123');
+    // A number without a calling verb is not a call.
+    expect(verbActions(item('p Klantnummer 0205550123 opzoeken'), []).call).toBeNull();
+    // "bellen" inside another word does not count.
+    expect(verbActions(item('p Deurbel 0205550123 repareren'), []).call).toBeNull();
+  });
+
+  it('Call: the number comes from Info when the item names who to call', () => {
+    const infos = [item('c Tandarts: 020 555 01 23'), item('c Kantoor: wifi: Gast-2026'), item('c Garage Jansen 030-2345678')];
+    expect(verbActions(item('p Tandarts bellen voor afspraak'), infos).call?.href).toBe('tel:0205550123');
+    expect(verbActions(item('w Even de garage bellen'), infos).call?.href).toBe('tel:0302345678');
+    expect(verbActions(item('p Sanne bellen'), infos).call).toBeNull();
+    expect(verbActions(item('p Tandarts bellen'), [{ ...infos[0]!, status: 'archived' }]).call).toBeNull();
+    expect(verbActions(item('p Tandarts bellen'), [{ ...infos[0]!, private: true }]).call).toBeNull();
+  });
+
+  it('WhatsApp: "appen" with a message in quotation marks', () => {
+    const a = verbActions(item('p Sanne appen: "Ben er om 6 uur & neem wijn mee"'), []);
+    expect(a.whatsapp).toBe('whatsapp://send?text=Ben%20er%20om%206%20uur%20%26%20neem%20wijn%20mee');
+    expect(verbActions(item('p Sanne appen over het etentje'), []).whatsapp).toBeNull();
+    expect(verbActions(item('p Sanne mailen: "Ben er om 6 uur"'), []).whatsapp).toBeNull();
+  });
+
+  it('private items, groceries and Info get no buttons', () => {
+    expect(verbActions(item('p Garage bellen 020 555 01 23', { private: true }), [])).toEqual({ call: null, whatsapp: null });
+    expect(verbActions(item('c Garage bellen 020 555 01 23'), [])).toEqual({ call: null, whatsapp: null });
   });
 });
 

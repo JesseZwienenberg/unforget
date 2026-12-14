@@ -4,6 +4,7 @@
   import { app } from '../lib/app.svelte';
   import { infoValue, popupHeading } from '../lib/views';
   import CopyMessage from './CopyMessage.svelte';
+  import VerbButtons from './VerbButtons.svelte';
 
   let { item }: { item: Item } = $props();
 
@@ -62,6 +63,7 @@
     </button>
     {#if item.status === 'open'}<button type="button" class="aside" onclick={putAside}>Not needed anymore</button>{/if}
   {:else}
+    <VerbButtons {item} />
     <CopyMessage text={item.title} />
   {/if}
 </div>

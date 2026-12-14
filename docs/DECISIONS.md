@@ -592,6 +592,15 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - Compatible both ways: an older service worker passes the action through untouched; an older server or app that does not know `snooze:later` falls back to the default buttons (settings validation), so a revert leaves working buttons.
 - The snooze sheet is unchanged: it already offers every choice.
 
+## After v1: buttons that match the verb (Jesse, 14 Dec)
+
+- The buttons sit in the popup and in the sheet a reminder opens, not on the notification: Android allows two notification buttons and those are Done and the snooze.
+- Call needs both a calling verb (bel, bellen, call, ...) as a whole word and a phone number. A number is 9 to 13 digits starting with 0 or +, so codes, amounts, years and order numbers never become a Call button.
+- No number in the item: the number comes from an open Info item that shares a name word with the to-do ("Tandarts bellen" finds "Tandarts: 020 ..."). The button shows the number it will dial, so a wrong match is visible before the tap. Private Info is never used.
+- WhatsApp needs "appen" (or app, appje, whatsapp) and a message in quotation marks; the link is `whatsapp://send?text=...`, which opens WhatsApp with the text ready and lets Jesse pick the chat. No contact matching: the app does not know phone numbers of people. If the phone test shows the link does not open from the installed app, switch to `https://wa.me/?text=`.
+- A short to-do with such a button now opens in the popup first (tap again to edit), like long items do: otherwise the button would only be reachable from a notification.
+- Private items get no buttons: their text stays covered, and a number on a button would give it away.
+
 ## Later
 
 Nothing yet.

@@ -5,6 +5,7 @@
   import { app } from '../lib/app.svelte';
   import { popupHeading, shownText } from '../lib/views';
   import CopyMessage from './CopyMessage.svelte';
+  import VerbButtons from './VerbButtons.svelte';
 
   let { item }: { item: Item } = $props();
 
@@ -39,6 +40,7 @@
     <p class="title">{heading ?? item.title}</p>
     {#if item.remindAt}<p class="muted">⏰ {formatWhen(item.remindAt, app.timeZone, app.now)}</p>{/if}
     {#if heading}<p class="text">{item.title}</p>{/if}
+    <VerbButtons {item} />
     <CopyMessage text={item.title} />
   {/if}
 

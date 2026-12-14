@@ -161,6 +161,10 @@ The app stores the token on the device and removes it from the address bar.
   again to edit. Type your own short title there if you like; Unforget then never replaces it.
   A short item can get a short title too, but only one you type in its edit sheet. Moving an
   item between Thoughts, Personal and Work keeps its short title.
+- A to-do that says "bellen" (or call) with a phone number gets a **Call** button, in its full
+  view and in the sheet a reminder opens. Without a number in the item, the number is taken from
+  Info when an Info item shares a name with it ("Tandarts bellen" + "Tandarts: 020 …"). A to-do
+  that says "appen" with a message in quotation marks gets **Open WhatsApp with the message**.
 - A message in quotation marks ("Annika appen: "…"") gets a **Copy message** button, in that
   full view and in the sheet a reminder opens, so you can paste it straight into WhatsApp.
 - "in 10 min", "over een kwartier", "in an hour", "over 2 uur" set a reminder time at once;
