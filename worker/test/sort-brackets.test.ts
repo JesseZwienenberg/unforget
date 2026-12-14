@@ -82,7 +82,7 @@ describe('settling a capture with brackets', () => {
 
   it('leaves thoughts, Info, groceries and split captures alone', () => {
     // A thought keeps the capture word for word anyway, and Info keeps it as typed.
-    expect(title({ title: 'iets', list: 'thoughts', topic: 'Annika' }, 'Annika vragen (over de film)')).toBe('Annika vragen (over de film)');
+    expect(title({ title: 'iets', list: 'thoughts', topic: 'Anouk' }, 'Anouk vragen (over de film)')).toBe('Anouk vragen (over de film)');
     expect(title({ title: 'pincode printer 0420', list: 'info', topic: 'Kantoor' }, 'pincode printer 0420 (nieuw)')).toBe('Pincode printer 0420 (nieuw)');
     const grocery = { canonicalName: 'milk', displayName: 'melk', quantity: null, section: 'Dairy & eggs' };
     expect(title({ title: 'melk', list: 'groceries', grocery }, 'melk (halfvol)')).toBe('Melk');

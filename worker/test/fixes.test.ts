@@ -71,14 +71,14 @@ describe('recentFixes', () => {
   });
 
   it('finds a new topic for a thought', async () => {
-    const [named] = await captured('vragen hoe het met zijn knie gaat', { list: 'thoughts', topic: 'Annika' });
+    const [named] = await captured('vragen hoe het met zijn knie gaat', { list: 'thoughts', topic: 'Anouk' });
     const [none] = await captured('idee: app die planten water geeft', { list: 'thoughts', topic: null });
     await edit(named!, { topic: 'Bram' });
     await edit(none!, { topic: 'Side projects' });
 
     expect(await recentFixes(db.d1, S.prefixes)).toEqual([
       { text: 'idee: app die planten water geeft', title: 'Idee: app die planten water geeft', sortedList: 'thoughts', sortedTopic: null, list: 'thoughts', topic: 'Side projects' },
-      { text: 'vragen hoe het met zijn knie gaat', title: 'Vragen hoe het met zijn knie gaat', sortedList: 'thoughts', sortedTopic: 'Annika', list: 'thoughts', topic: 'Bram' },
+      { text: 'vragen hoe het met zijn knie gaat', title: 'Vragen hoe het met zijn knie gaat', sortedList: 'thoughts', sortedTopic: 'Anouk', list: 'thoughts', topic: 'Bram' },
     ]);
   });
 
@@ -171,12 +171,12 @@ describe('describeFixes', () => {
     const text = describeFixes([
       fix({ text: 'kaas en schroevendraaier', title: 'Schroevendraaier', sortedList: 'groceries', list: 'personal' }),
       fix({ text: 'idee voor een app', title: 'Idee voor een app', sortedList: 'thoughts', list: 'thoughts', topic: 'Side projects' }),
-      fix({ text: 'knie', title: 'Knie', sortedList: 'thoughts', sortedTopic: 'Annika', list: 'personal' }),
+      fix({ text: 'knie', title: 'Knie', sortedList: 'thoughts', sortedTopic: 'Anouk', list: 'personal' }),
     ]);
     expect(text.split('\n').slice(1)).toEqual([
       '- "kaas en schroevendraaier" (item "Schroevendraaier"): you filed it as groceries; Jesse changed it to personal.',
       '- "idee voor een app": you filed it as thoughts, no topic; Jesse changed it to thoughts, topic "Side projects".',
-      '- "knie": you filed it as thoughts, topic "Annika"; Jesse changed it to personal.',
+      '- "knie": you filed it as thoughts, topic "Anouk"; Jesse changed it to personal.',
     ]);
   });
 

@@ -68,7 +68,7 @@ const model = createServer((req, res) => {
     const item = (title, extra) => ({ title, list: 'personal', remindAt: null, dueAt: null, grocery: null, confidence: 0.95, ...extra });
     const grocery = (name, canonicalName, section) => item(name, { list: 'groceries', grocery: { canonicalName, displayName: name, quantity: null, section } });
     const items = capture.startsWith('sorteer en vraag')
-      ? [item('vraag naar weekend', { list: 'thoughts', topic: 'ANNIKA' })]
+      ? [item('vraag naar weekend', { list: 'thoughts', topic: 'ANOUK' })]
       : // Melk with a section from before 9 Dec: it must still land in Food.
         [grocery('melk', 'milk', 'Dairy & eggs'), grocery('brood', 'bread', 'Food'), item('tandarts bellen', { remindAt: '2030-01-07T07:45:00+01:00' })];
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't1', name: 'file_items', input: { items } }], usage }));
@@ -348,17 +348,17 @@ try {
   await laptop.page.getByText('Saved → Work · Vanaf de laptop').waitFor({ timeout: 5000 });
   await laptop.synced();
 
-  step('thoughts: "t Annika: …" starts a topic, "Annika: …" then files straight into it, without the sorter');
+  step('thoughts: "t Anouk: …" starts a topic, "Anouk: …" then files straight into it, without the sorter');
   const callsBefore = modelCalls.length;
-  await phone.capture('t Annika: vragen hoe haar presentatie ging');
-  await phone.page.getByText('Saved → Thoughts › Annika · Vragen hoe haar presentatie ging').waitFor({ timeout: 5000 });
-  await phone.capture('annika: samen naar de film?');
-  await phone.page.getByText('Saved → Thoughts › Annika · Samen naar de film?').waitFor({ timeout: 5000 });
+  await phone.capture('t Anouk: vragen hoe haar presentatie ging');
+  await phone.page.getByText('Saved → Thoughts › Anouk · Vragen hoe haar presentatie ging').waitFor({ timeout: 5000 });
+  await phone.capture('anouk: samen naar de film?');
+  await phone.page.getByText('Saved → Thoughts › Anouk · Samen naar de film?').waitFor({ timeout: 5000 });
   await phone.capture('Tandarts: bel morgen'); // a new name before a colon is left to the sorter
   await phone.page.getByText('Sorting… · Tap to fix').waitFor({ timeout: 5000 });
   await phone.synced();
   await phone.tab('Thoughts');
-  await phone.page.getByRole('heading', { name: 'Annika', exact: true }).waitFor({ timeout: 5000 });
+  await phone.page.getByRole('heading', { name: 'Anouk', exact: true }).waitFor({ timeout: 5000 });
   const thoughtRows = await phone.page.locator('main li .title').allInnerTexts();
   if (thoughtRows.join('|') !== 'Vragen hoe haar presentatie ging|Samen naar de film?') throw new Error(`thoughts tab shows: ${thoughtRows}`);
   if (modelCalls.slice(callsBefore).some((c) => /presentatie|film/.test(c.capture))) throw new Error('a thought was sent to the sorter');
@@ -367,25 +367,25 @@ try {
   await laptop.page.reload();
   await laptop.synced();
   await laptop.tab('Thoughts');
-  await laptop.page.getByRole('heading', { name: 'Annika', exact: true }).waitFor({ timeout: 5000 });
-  await phone.page.getByRole('button', { name: 'Talked about Annika' }).click();
-  await phone.page.getByText('Talked about Annika · 2 thoughts').waitFor({ timeout: 5000 });
-  await phone.page.getByRole('heading', { name: 'Annika', exact: true }).waitFor({ state: 'detached', timeout: 5000 });
+  await laptop.page.getByRole('heading', { name: 'Anouk', exact: true }).waitFor({ timeout: 5000 });
+  await phone.page.getByRole('button', { name: 'Talked about Anouk' }).click();
+  await phone.page.getByText('Talked about Anouk · 2 thoughts').waitFor({ timeout: 5000 });
+  await phone.page.getByRole('heading', { name: 'Anouk', exact: true }).waitFor({ state: 'detached', timeout: 5000 });
   await phone.page.getByRole('button', { name: 'Undo' }).click();
-  await phone.page.getByRole('heading', { name: 'Annika', exact: true }).waitFor({ timeout: 5000 });
+  await phone.page.getByRole('heading', { name: 'Anouk', exact: true }).waitFor({ timeout: 5000 });
   await phone.synced();
 
   step('thoughts: the sorter files a thought under the known topic, in its spelling and word for word');
-  await phone.capture('sorteer en vraag Annika naar haar weekend');
-  await phone.page.getByText('Saved → Thoughts › Annika · Sorteer en vraag Annika naar haar weekend').waitFor({ timeout: 10000 });
-  await phone.page.locator('main li .title', { hasText: 'Sorteer en vraag Annika naar haar weekend' }).waitFor({ timeout: 5000 });
-  if ((await phone.page.getByRole('heading', { name: /annika/i }).count()) !== 1) throw new Error('the sorted thought started a second Annika topic');
+  await phone.capture('sorteer en vraag Anouk naar haar weekend');
+  await phone.page.getByText('Saved → Thoughts › Anouk · Sorteer en vraag Anouk naar haar weekend').waitFor({ timeout: 10000 });
+  await phone.page.locator('main li .title', { hasText: 'Sorteer en vraag Anouk naar haar weekend' }).waitFor({ timeout: 5000 });
+  if ((await phone.page.getByRole('heading', { name: /anouk/i }).count()) !== 1) throw new Error('the sorted thought started a second Anouk topic');
   const thoughtCall = modelCalls.find((c) => c.capture.startsWith('sorteer en vraag'));
-  if (!thoughtCall?.topics?.split(' | ').includes('Annika')) throw new Error(`the sorter was not told the known topics: ${thoughtCall?.topics}`);
+  if (!thoughtCall?.topics?.split(' | ').includes('Anouk')) throw new Error(`the sorter was not told the known topics: ${thoughtCall?.topics}`);
 
   step('thoughts: a long thought shows a short title; a tap opens it in full, a second tap opens the edit sheet');
   const longText = 'Vragen of ze zin heeft om in het voorjaar een weekend naar Lissabon te gaan, misschien rond haar verjaardag';
-  await phone.capture(`t Annika: ${longText}`);
+  await phone.capture(`t Anouk: ${longText}`);
   const titledRow = phone.page.locator('main li', { hasText: SHORT_TITLE });
   await titledRow.waitFor({ timeout: 10000 });
   if (await phone.page.locator('main li .title', { hasText: 'voorjaar' }).count()) throw new Error('the row shows the full text of a long thought');
@@ -412,7 +412,7 @@ try {
 
   step('to-dos: a long Personal item shows a short title; the popup shows it in full and copies the quoted message');
   const message = 'Hoi! Zin om zaterdag te gaan hardlopen en daarna uit eten?';
-  const todoText = `Annika appen: "${message}"`;
+  const todoText = `Anouk appen: "${message}"`;
   await phone.tab('Personal');
   await phone.capture(`p ${todoText}`);
   const todoRow = phone.page.locator('main li', { hasText: SHORT_TITLE });
@@ -504,11 +504,11 @@ try {
   await laptop.tab('Personal');
   await laptop.page.locator('main li.starred', { hasText: 'Paspoort verlengen' }).waitFor({ timeout: 5000 });
 
-  step('private: "xt Annika: …" shows a cover title with a lock; a tap shows the text');
+  step('private: "xt Anouk: …" shows a cover title with a lock; a tap shows the text');
   // Ten words or fewer, so it gets no short title and the row shows exactly this when revealed.
   const privateText = 'Ik voel me nog rot over zondag';
   await phone.tab('Thoughts');
-  await phone.capture(`xt Annika: ${privateText}`);
+  await phone.capture(`xt Anouk: ${privateText}`);
   const privateRow = phone.page.locator('main li', { hasText: COVER });
   await privateRow.waitFor({ timeout: 10000 });
   if ((await privateRow.getByRole('img', { name: 'Private' }).count()) !== 1) throw new Error('a private row has no lock');
@@ -521,7 +521,7 @@ try {
   await privatePopup.waitFor({ state: 'hidden' });
   await phone.synced();
   const privateStored = (await server({ since: 0 })).items.find((i) => i.title === privateText);
-  if (!privateStored?.private || privateStored.cover !== COVER || privateStored.topic !== 'Annika') throw new Error(`the private thought on the server: ${JSON.stringify(privateStored)}`);
+  if (!privateStored?.private || privateStored.cover !== COVER || privateStored.topic !== 'Anouk') throw new Error(`the private thought on the server: ${JSON.stringify(privateStored)}`);
 
   step('private: the lock in the toast hides what was just saved; the edit sheet makes it public again');
   await phone.tab('Personal');

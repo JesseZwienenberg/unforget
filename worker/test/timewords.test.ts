@@ -5,11 +5,11 @@ import { withoutTimeWords } from '../src/sort/timewords';
 describe('time words left out of a thought', () => {
   it('takes the time out at the start, in the middle or at the end', () => {
     expect(withoutTimeWords('Om 5 uur Demi vragen of het allemaal gelukt is', 'Demi vragen of het allemaal gelukt is')).toBe('Demi vragen of het allemaal gelukt is');
-    expect(withoutTimeWords('Annika vanavond vertellen over het project', 'Annika vertellen over het project')).toBe('Annika vertellen over het project');
+    expect(withoutTimeWords('Anouk vanavond vertellen over het project', 'Anouk vertellen over het project')).toBe('Anouk vertellen over het project');
     expect(withoutTimeWords('Demi vragen of het gelukt is, om 17:00', 'Demi vragen of het gelukt is')).toBe('Demi vragen of het gelukt is');
     expect(withoutTimeWords('tomorrow morning ask Bram how the move went', 'ask Bram how the move went')).toBe('ask Bram how the move went');
     expect(withoutTimeWords("vrijdag 's avonds Bram vragen naar zijn nieuwe baan", 'Bram vragen naar zijn nieuwe baan')).toBe('Bram vragen naar zijn nieuwe baan');
-    expect(withoutTimeWords('morgen om half vijf Annika vragen hoe het ging', 'Annika vragen hoe het ging')).toBe('Annika vragen hoe het ging');
+    expect(withoutTimeWords('morgen om half vijf Anouk vragen hoe het ging', 'Anouk vragen hoe het ging')).toBe('Anouk vragen hoe het ging');
   });
 
   it('keeps everything else exactly: punctuation, capitals, line breaks', () => {

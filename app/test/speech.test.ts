@@ -25,8 +25,8 @@ describe('heardText', () => {
   });
 
   it('joins sentences that follow each other', () => {
-    expect(heardText(results('Ik wil Annika vragen hoe het ging.', 'Daarna over het weekend praten.'))).toBe(
-      'Ik wil Annika vragen hoe het ging. Daarna over het weekend praten.',
+    expect(heardText(results('Ik wil Anouk vragen hoe het ging.', 'Daarna over het weekend praten.'))).toBe(
+      'Ik wil Anouk vragen hoe het ging. Daarna over het weekend praten.',
     );
   });
 });
@@ -58,7 +58,7 @@ describe('outcome', () => {
   });
 
   it('never saves after an error, but keeps the words in the box', () => {
-    expect(outcome('bel Annika', 'network')).toEqual({ keep: 'bel Annika', say: 'Speaking needs a connection', warning: 'What was heard is in the box.' });
+    expect(outcome('bel Anouk', 'network')).toEqual({ keep: 'bel Anouk', say: 'Speaking needs a connection', warning: 'What was heard is in the box.' });
     expect(outcome('', 'network')).toEqual({ say: 'Speaking needs a connection', warning: 'Typing works offline.' });
   });
 
@@ -140,9 +140,9 @@ describe('listen', () => {
 
   it('a pause shorter than the silence does not end it', () => {
     const { done, r } = start();
-    r.hear('ik wil Annika vragen');
+    r.hear('ik wil Anouk vragen');
     vi.advanceTimersByTime(SILENCE_MS - 500);
-    r.hear('ik wil Annika vragen hoe het ging');
+    r.hear('ik wil Anouk vragen hoe het ging');
     vi.advanceTimersByTime(SILENCE_MS - 500);
     expect(r.stopped).toBe(false);
     expect(done).toEqual([]);
@@ -150,19 +150,19 @@ describe('listen', () => {
 
   it('carries on in a new session when Chrome ends one by itself, and adds its words', () => {
     const { heard, done, r } = start();
-    r.hear('Ik wil Annika vragen hoe het ging.');
+    r.hear('Ik wil Anouk vragen hoe het ging.');
     r.onend?.(); // Android ends the session after a pause
     const next = FakeRecognition.last!;
     expect(next).not.toBe(r);
     expect(next).toMatchObject({ lang: 'nl-NL', started: true });
     next.hear('Daarna');
     next.hear('Daarna over het weekend.');
-    expect(heard.at(-1)).toBe('Ik wil Annika vragen hoe het ging. Daarna over het weekend.');
+    expect(heard.at(-1)).toBe('Ik wil Anouk vragen hoe het ging. Daarna over het weekend.');
     expect(done).toEqual([]);
     vi.advanceTimersByTime(SILENCE_MS);
     expect(next.stopped).toBe(true);
     next.onend?.();
-    expect(done).toEqual([{ save: 'Ik wil Annika vragen hoe het ging. Daarna over het weekend.' }]);
+    expect(done).toEqual([{ save: 'Ik wil Anouk vragen hoe het ging. Daarna over het weekend.' }]);
   });
 
   it('stops by itself when nothing is said at all', () => {

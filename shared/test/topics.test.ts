@@ -16,18 +16,18 @@ function thought(topic: string | null, updatedAt: string, patch: Partial<Item> =
 
 describe('topics', () => {
   it('splits "Topic: text", but not times, links or sentences', () => {
-    expect(splitTopic('Annika: vragen hoe het ging')).toEqual({ topic: 'Annika', rest: 'vragen hoe het ging' });
+    expect(splitTopic('Anouk: vragen hoe het ging')).toEqual({ topic: 'Anouk', rest: 'vragen hoe het ging' });
     expect(splitTopic('  padel  :   nieuwe grip kopen ')).toEqual({ topic: 'padel', rest: 'nieuwe grip kopen' });
-    expect(splitTopic('Annika en ik: weekendje weg')).toEqual({ topic: 'Annika en ik', rest: 'weekendje weg' });
+    expect(splitTopic('Anouk en ik: weekendje weg')).toEqual({ topic: 'Anouk en ik', rest: 'weekendje weg' });
     expect(splitTopic('om 14:30 bellen')).toBeNull();
     expect(splitTopic('https://example.com/a')).toBeNull();
     expect(splitTopic('dit is echt een hele zin: met een dubbele punt')).toBeNull();
-    expect(splitTopic('Annika:')).toBeNull();
-    expect(splitTopic('Annika:zonder spatie')).toBeNull();
+    expect(splitTopic('Anouk:')).toBeNull();
+    expect(splitTopic('Anouk:zonder spatie')).toBeNull();
   });
 
   it('tidies topic names, and an empty one is no topic', () => {
-    expect(cleanTopic('  Annika   B. ')).toBe('Annika B.');
+    expect(cleanTopic('  Anouk   B. ')).toBe('Anouk B.');
     expect(cleanTopic('   ')).toBeNull();
     expect(cleanTopic(null)).toBeNull();
     expect(cleanTopic('x'.repeat(80))).toHaveLength(60);
@@ -35,46 +35,46 @@ describe('topics', () => {
 
   it('knows the topics in use, newest first, in their latest spelling, ignoring case', () => {
     const items = [
-      thought('annika', '2026-11-28T10:00:00.000Z'),
+      thought('anouk', '2026-11-28T10:00:00.000Z'),
       thought('Padel', '2026-11-29T10:00:00.000Z'),
-      thought('Annika', '2026-11-30T09:00:00.000Z'),
+      thought('Anouk', '2026-11-30T09:00:00.000Z'),
       thought(null, '2026-11-30T10:00:00.000Z'),
       thought('Old', '2026-11-30T10:00:00.000Z', { deletedAt: '2026-11-30T10:00:00.000Z' }),
       { ...capture('p iets'), topic: 'Not a thought' },
     ];
-    expect(knownTopics(items)).toEqual(['Annika', 'Padel']);
-    expect(matchTopic('ANNIKA ', ['Annika', 'Padel'])).toBe('Annika');
-    expect(matchTopic('Bram', ['Annika'])).toBeNull();
+    expect(knownTopics(items)).toEqual(['Anouk', 'Padel']);
+    expect(matchTopic('ANOUK ', ['Anouk', 'Padel'])).toBe('Anouk');
+    expect(matchTopic('Bram', ['Anouk'])).toBeNull();
   });
 });
 
 describe('thoughts the device files by itself', () => {
   it('the Thoughts prefix makes a thought, with a topic when one is named', () => {
-    expect(deviceThought('t Annika: vragen hoe het ging', P, [])).toEqual({ topic: 'Annika', text: 'vragen hoe het ging' });
-    expect(deviceThought('T annika: nog iets', P, ['Annika'])).toEqual({ topic: 'Annika', text: 'nog iets' });
+    expect(deviceThought('t Anouk: vragen hoe het ging', P, [])).toEqual({ topic: 'Anouk', text: 'vragen hoe het ging' });
+    expect(deviceThought('T anouk: nog iets', P, ['Anouk'])).toEqual({ topic: 'Anouk', text: 'nog iets' });
     expect(deviceThought('t gewoon een gedachte', P, [])).toEqual({ topic: null, text: 'gewoon een gedachte' });
   });
 
   it('"Topic: …" without a prefix only counts for a topic that already exists', () => {
-    expect(deviceThought('annika: samen naar de film?', P, ['Annika'])).toEqual({ topic: 'Annika', text: 'samen naar de film?' });
+    expect(deviceThought('anouk: samen naar de film?', P, ['Anouk'])).toEqual({ topic: 'Anouk', text: 'samen naar de film?' });
     // A new name before a colon goes to the sorter: this one is a to-do with a time.
-    expect(deviceThought('Tandarts: bel morgen om 9', P, ['Annika'])).toBeNull();
-    expect(deviceThought('p Annika: cadeau kopen', P, ['Annika'])).toBeNull(); // another prefix wins
-    expect(deviceThought('gewoon iets', P, ['Annika'])).toBeNull();
+    expect(deviceThought('Tandarts: bel morgen om 9', P, ['Anouk'])).toBeNull();
+    expect(deviceThought('p Anouk: cadeau kopen', P, ['Anouk'])).toBeNull(); // another prefix wins
+    expect(deviceThought('gewoon iets', P, ['Anouk'])).toBeNull();
   });
 
   it('a thought is final at once: not provisional, words kept, no reminder read from them', () => {
-    const item = capture('Annika: we hadden het over 2 uur durende films', ['Annika']);
-    expect(item).toMatchObject({ list: 'thoughts', topic: 'Annika', title: 'We hadden het over 2 uur durende films', remindAt: null, provisional: false });
+    const item = capture('Anouk: we hadden het over 2 uur durende films', ['Anouk']);
+    expect(item).toMatchObject({ list: 'thoughts', topic: 'Anouk', title: 'We hadden het over 2 uur durende films', remindAt: null, provisional: false });
     const plain = capture('t over een kwartier begint de film');
     expect(plain).toMatchObject({ list: 'thoughts', topic: null, title: 'Over een kwartier begint de film', remindAt: null, provisional: false });
   });
 
   it('everything else stays as before: provisional, for the sorter', () => {
-    const item = capture('in 10 min oven uit', ['Annika']);
+    const item = capture('in 10 min oven uit', ['Anouk']);
     expect(item).toMatchObject({ list: 'personal', provisional: true, title: 'Oven uit' });
     expect('topic' in item).toBe(false);
-    expect(capture('Tandarts: bel morgen', ['Annika'])).toMatchObject({ list: 'personal', provisional: true });
+    expect(capture('Tandarts: bel morgen', ['Anouk'])).toMatchObject({ list: 'personal', provisional: true });
   });
 });
 
@@ -105,16 +105,16 @@ describe('Info the device files by itself', () => {
   it('Info topics and thought topics are kept apart', () => {
     const items = [
       { ...info('c Kantoor: code 1'), updatedAt: '2026-11-30T11:00:00.000Z' },
-      { ...capture('t Annika: iets'), updatedAt: '2026-11-30T11:01:00.000Z' },
+      { ...capture('t Anouk: iets'), updatedAt: '2026-11-30T11:01:00.000Z' },
     ];
-    expect(knownTopics(items)).toEqual(['Annika']);
+    expect(knownTopics(items)).toEqual(['Anouk']);
     expect(knownTopics(items, 'info')).toEqual(['Kantoor']);
     // A thought topic does not make "Kantoor: …" Info, and an Info topic does not make it a thought.
-    expect(info('Kantoor: iets', [], ['Annika'])).toMatchObject({ provisional: true });
+    expect(info('Kantoor: iets', [], ['Anouk'])).toMatchObject({ provisional: true });
   });
 
   it('"t …" still makes a thought, and the Info prefix wins only for itself', () => {
-    expect(info('t Annika: iets')).toMatchObject({ list: 'thoughts', topic: 'Annika' });
+    expect(info('t Anouk: iets')).toMatchObject({ list: 'thoughts', topic: 'Anouk' });
     expect(deviceThought('c Kantoor: code', P, ['Kantoor'])).toBeNull();
   });
 });

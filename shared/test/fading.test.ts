@@ -70,7 +70,7 @@ describe('fading rules', () => {
   });
 
   it('undated thoughts fade 30 days after they were last touched', () => {
-    const i = item('p iets voor Annika', 1, { list: 'thoughts', topic: 'Annika' });
+    const i = item('p iets voor Anouk', 1, { list: 'thoughts', topic: 'Anouk' });
     expect(fadesAt(i, S)).toEqual(day(31));
     expect(shouldFade(i, new Date(Date.UTC(2026, 10, 30, 12)), S)).toBe(false);
     expect(shouldFade(i, new Date(Date.UTC(2026, 11, 1, 12)), S)).toBe(true);
@@ -189,11 +189,11 @@ describe('morning digest', () => {
   });
 
   it('names a long item by its short title', () => {
-    const long = item('p Annika appen: "Hoi! Zin om zaterdag samen te koken? Ik neem de wijn mee"', 26, {
+    const long = item('p Anouk appen: "Hoi! Zin om zaterdag samen te koken? Ik neem de wijn mee"', 26, {
       remindAt: '2026-11-27T17:00:00.000Z',
-      headline: 'Annika appen over koken',
+      headline: 'Anouk appen over koken',
     });
-    expect(digestPayload([long], now, S)!.body).toBe('⏰ 18:00 Annika appen over koken');
+    expect(digestPayload([long], now, S)!.body).toBe('⏰ 18:00 Anouk appen over koken');
   });
 
   it('is not sent when there is nothing to say', () => {

@@ -1,4 +1,4 @@
-// Thoughts are grouped by topic: who or what they are about ("Annika", "Padel").
+// Thoughts are grouped by topic: who or what they are about ("Anouk", "Padel").
 // Used on the device to file a thought without the sorter, and by the screens.
 import { splitPrefix } from './parse';
 import type { Settings } from './settings';
@@ -13,7 +13,7 @@ export function cleanTopic(raw: string | null | undefined): string | null {
   return t || null;
 }
 
-/** Topics compare without regard to case: "annika" is "Annika". */
+/** Topics compare without regard to case: "anouk" is "Anouk". */
 export const topicKey = (topic: string | null | undefined): string => (topic ?? '').trim().toLowerCase();
 
 /** The topics on thoughts (or on another list's items) in memory, most recently used first, each in its most recent spelling. */
@@ -34,7 +34,7 @@ export function matchTopic(name: string, topics: readonly string[]): string | nu
 }
 
 /**
- * "Annika: text" → the topic and the text. The colon must be followed by a space,
+ * "Anouk: text" → the topic and the text. The colon must be followed by a space,
  * so times ("14:30") and links ("https://") never count, and the part before it
  * must be a short name.
  */
@@ -47,8 +47,8 @@ export function splitTopic(text: string): { topic: string; rest: string } | null
 
 /**
  * Whether the device files this capture as a thought by itself, and under which topic.
- * - The Thoughts prefix ("t …", or "t Annika: …" to name a topic, new or known).
- * - "Annika: …" without a prefix, when Annika is already a topic. A new name before a
+ * - The Thoughts prefix ("t …", or "t Anouk: …" to name a topic, new or known).
+ * - "Anouk: …" without a prefix, when Anouk is already a topic. A new name before a
  *   colon is left to the sorter: "Tandarts: bel morgen" is a to-do with a time.
  */
 export function deviceThought(text: string, prefixes: Settings['prefixes'], topics: readonly string[]): { topic: string | null; text: string } | null {

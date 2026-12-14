@@ -31,8 +31,8 @@ describe('reading the title from the model', () => {
   });
 
   it('sends the note and its topic, and forces the tool', () => {
-    const input: HeadlineInput = { text: LONG, topic: 'Annika' };
-    expect(buildHeadlineMessage(input)).toContain('Topic: Annika');
+    const input: HeadlineInput = { text: LONG, topic: 'Anouk' };
+    expect(buildHeadlineMessage(input)).toContain('Topic: Anouk');
     expect(buildHeadlineMessage(input)).toContain(`<note>\n${LONG}\n</note>`);
     expect(buildHeadlineMessage({ text: LONG, topic: null })).toContain('Topic: none');
     const request = buildHeadlineRequest(input);
@@ -41,8 +41,8 @@ describe('reading the title from the model', () => {
   });
 
   it('says whether it is a thought (with its topic) or a to-do', () => {
-    expect(buildHeadlineMessage({ text: LONG, topic: 'Annika' })).toContain('Kind: thought');
-    expect(buildHeadlineMessage({ text: LONG, topic: 'Annika', list: 'thoughts' })).toContain('Kind: thought');
+    expect(buildHeadlineMessage({ text: LONG, topic: 'Anouk' })).toContain('Kind: thought');
+    expect(buildHeadlineMessage({ text: LONG, topic: 'Anouk', list: 'thoughts' })).toContain('Kind: thought');
     const todo = buildHeadlineMessage({ text: LONG, topic: null, list: 'work' });
     expect(todo).toContain('Kind: to-do (work)');
     expect(todo).not.toContain('Topic:');
@@ -55,8 +55,8 @@ describe('reading the title from the model', () => {
     expect(noteLanguage('ask her what she thought of the book I lent her, especially the ending')).toBe('English');
     expect(noteLanguage('tegen Sanne zeggen dat the client was happy met de demo')).toBe('Dutch');
     expect(noteLanguage('Lissabon Lisbon 2027')).toBeNull();
-    expect(buildHeadlineMessage({ text: 'ask her what she thought of the book I lent her', topic: 'Annika' })).toContain('Write the title in English.');
-    expect(buildHeadlineMessage({ text: LONG, topic: 'Annika' })).toContain('Write the title in Dutch.');
+    expect(buildHeadlineMessage({ text: 'ask her what she thought of the book I lent her', topic: 'Anouk' })).toContain('Write the title in English.');
+    expect(buildHeadlineMessage({ text: LONG, topic: 'Anouk' })).toContain('Write the title in Dutch.');
   });
 });
 
@@ -92,10 +92,10 @@ beforeEach(() => {
 
 describe('titling long items', () => {
   it('titles a long thought, and only long thoughts', async () => {
-    const long = await put(`t Annika: ${LONG}`);
-    await put('t Annika: samen naar de film?');
+    const long = await put(`t Anouk: ${LONG}`);
+    await put('t Anouk: samen naar de film?');
     expect(await titlePending(deps(), 5, 1000)).toMatchObject({ titled: 1, failed: 0 });
-    expect(calls).toEqual([{ text: 'Vragen hoe de presentatie bij de klant is gegaan, ze was er vorige week heel zenuwachtig voor', topic: 'Annika', list: 'thoughts' }]);
+    expect(calls).toEqual([{ text: 'Vragen hoe de presentatie bij de klant is gegaan, ze was er vorige week heel zenuwachtig voor', topic: 'Anouk', list: 'thoughts' }]);
     expect(await find(long.id)).toMatchObject({ headline: 'Presentatie bij de klant', title: long.title });
     // Nothing left to do: no second call.
     await titlePending(deps(6), 5, 1000);
@@ -105,20 +105,20 @@ describe('titling long items', () => {
   it('titles long Personal and Work items too, without a topic; never groceries or short ones', async () => {
     const personal = await put(`p ${LONG}`, 1);
     const work = await put(`w ${LONG}`, 2);
-    await put('p Annika appen', 3);
+    await put('p Anouk appen', 3);
     await put(`g ${LONG}`, 4);
-    answer = (input) => ({ title: input.list === 'work' ? 'Presentatie klant nabespreken' : 'Annika vragen over presentatie' });
+    answer = (input) => ({ title: input.list === 'work' ? 'Presentatie klant nabespreken' : 'Anouk vragen over presentatie' });
     expect(await titlePending(deps(), 5, 1000)).toMatchObject({ titled: 2, failed: 0 });
     expect(calls.map((c) => [c.list, c.topic])).toEqual([
       ['work', null],
       ['personal', null],
     ]);
-    expect(await find(personal.id)).toMatchObject({ list: 'personal', headline: 'Annika vragen over presentatie' });
+    expect(await find(personal.id)).toMatchObject({ list: 'personal', headline: 'Anouk vragen over presentatie' });
     expect(await find(work.id)).toMatchObject({ list: 'work', headline: 'Presentatie klant nabespreken' });
   });
 
   it('reaches devices without changing updatedAt, so a device edit keeps winning', async () => {
-    const long = await put(`t Annika: ${LONG}`);
+    const long = await put(`t Anouk: ${LONG}`);
     const { cursor } = await pull();
     await titlePending(deps(), 5, 1000);
     const changes = await pull(cursor);
@@ -127,12 +127,12 @@ describe('titling long items', () => {
   });
 
   it('items without a headline keep the shape older app versions know', async () => {
-    const short = await put('t Annika: samen naar de film?');
+    const short = await put('t Anouk: samen naar de film?');
     expect(await find(short.id)).not.toHaveProperty('headline');
   });
 
   it('a new text clears the headline and gets a new one; other edits keep it', async () => {
-    const long = await put(`t Annika: ${LONG}`);
+    const long = await put(`t Anouk: ${LONG}`);
     await titlePending(deps(), 5, 1000);
     const titled = await find(long.id);
     // Ticking it off keeps the title.
@@ -149,13 +149,13 @@ describe('titling long items', () => {
   });
 
   it('ignores a headline sent by a device', async () => {
-    const short = await put('t Annika: samen naar de film?');
+    const short = await put('t Anouk: samen naar de film?');
     await sync(db.d1, { since: 0, captures: [], items: [{ ...short, headline: 'Verzonnen', updatedAt: at(5).toISOString() } as Item], settings: null }, at(5));
     expect(row(short.id).headline).toBeNull();
   });
 
   it('does not store a title for a text that changed while the model was answering', async () => {
-    const long = await put(`t Annika: ${LONG}`);
+    const long = await put(`t Anouk: ${LONG}`);
     answer = () => {
       db.raw.prepare("UPDATE items SET title = 'Iets heel anders' WHERE id = ?").run(long.id);
       return { title: 'Presentatie bij de klant' };
@@ -165,7 +165,7 @@ describe('titling long items', () => {
   });
 
   it('a failed attempt waits longer each time, and gives up after the last one', async () => {
-    const long = await put(`t Annika: ${LONG}`);
+    const long = await put(`t Anouk: ${LONG}`);
     answer = () => ({ title: '' }); // unusable
     expect(await titlePending(deps(5), 5, 1000)).toMatchObject({ failed: 1 });
     expect(row(long.id)).toMatchObject({ headline: null, headline_tries: 1, headline_next_at: at(6).toISOString() });
@@ -183,7 +183,7 @@ describe('titling long items', () => {
   });
 
   it('a new text starts the attempts over', async () => {
-    const long = await put(`t Annika: ${LONG}`);
+    const long = await put(`t Anouk: ${LONG}`);
     answer = () => {
       throw new Error('Anthropic API 529: overloaded');
     };
@@ -195,7 +195,7 @@ describe('titling long items', () => {
   });
 
   it('stops at the daily cap without using up an attempt', async () => {
-    const long = await put(`t Annika: ${LONG}`);
+    const long = await put(`t Anouk: ${LONG}`);
     const capped = { ...S, llm: { ...S.llm, dailyCap: 0 } };
     expect(await titlePending(deps(5, capped), 5, 1000)).toMatchObject({ capped: 1 });
     expect(calls).toHaveLength(0);
@@ -203,14 +203,14 @@ describe('titling long items', () => {
   });
 
   it('two runs at once title a thought only once', async () => {
-    await put(`t Annika: ${LONG}`);
+    await put(`t Anouk: ${LONG}`);
     const both = await Promise.all([titlePending(deps(), 5, 1000), titlePending(deps(), 5, 1000)]);
     expect(both.map((t) => t.titled).sort()).toEqual([0, 1]);
     expect(calls).toHaveLength(1);
   });
 
   it('newest first, a few per run', async () => {
-    for (let i = 0; i < 4; i++) await put(`t Annika: ${LONG} (${i})`, i);
+    for (let i = 0; i < 4; i++) await put(`t Anouk: ${LONG} (${i})`, i);
     await titlePending(deps(10), 2, 1000);
     expect(calls.map((c) => c.text.slice(-3))).toEqual(['(3)', '(2)']);
   });
@@ -233,9 +233,9 @@ describe('titles inside the sync request', () => {
       seen.push(JSON.parse(init.body as string));
       return reply(HEADLINE_TOOL_NAME, { title: 'Presentatie bij de klant' });
     });
-    const made = createCapture(`t Annika: ${LONG}`, 'typed', at(3), S, newId, []);
+    const made = createCapture(`t Anouk: ${LONG}`, 'typed', at(3), S, newId, []);
     const body = (await (await post({ since: 0, captures: [made.capture], items: [made.item] })).json()) as SyncResponse;
-    expect(body.items[0]).toMatchObject({ id: made.item.id, list: 'thoughts', topic: 'Annika', headline: 'Presentatie bij de klant' });
+    expect(body.items[0]).toMatchObject({ id: made.item.id, list: 'thoughts', topic: 'Anouk', headline: 'Presentatie bij de klant' });
     // A thought filed on the device is not sorted: the only call is the title.
     expect(seen).toHaveLength(1);
     expect(seen[0]).toMatchObject({ tool_choice: { name: HEADLINE_TOOL_NAME } });
@@ -244,7 +244,7 @@ describe('titles inside the sync request', () => {
   it('nothing is sent when sorting is switched off', async () => {
     const spy = vi.fn();
     vi.stubGlobal('fetch', spy);
-    const made = createCapture(`t Annika: ${LONG}`, 'typed', at(3), S, newId, []);
+    const made = createCapture(`t Anouk: ${LONG}`, 'typed', at(3), S, newId, []);
     await post({ since: 0, captures: [made.capture], items: [made.item], settings: { value: { ...S, llm: { enabled: false, dailyCap: 300 } }, updatedAt: at(3).toISOString() } });
     await runCron(env(), at(10));
     expect(spy).not.toHaveBeenCalled();
@@ -253,7 +253,7 @@ describe('titles inside the sync request', () => {
 
   it('the cron picks up what the sync request could not finish', async () => {
     vi.stubGlobal('fetch', async () => new Response('overloaded', { status: 529 }));
-    const made = createCapture(`t Annika: ${LONG}`, 'typed', at(3), S, newId, []);
+    const made = createCapture(`t Anouk: ${LONG}`, 'typed', at(3), S, newId, []);
     await post({ since: 0, captures: [made.capture], items: [made.item] });
     expect(row(made.item.id).headline).toBeNull();
     vi.stubGlobal('fetch', async () => reply(HEADLINE_TOOL_NAME, { title: 'Presentatie bij de klant' }));

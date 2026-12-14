@@ -1,4 +1,4 @@
-// A message to send ("Annika appen: '…'") is a to-do, and the words in quotation marks
+// A message to send ("Anouk appen: '…'") is a to-do, and the words in quotation marks
 // reach the item exactly as typed. CI never calls the real model: a stand-in answers.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createCapture } from '../../shared/src/capture';
@@ -17,33 +17,33 @@ const base: SortedItem = { title: 'x', list: 'personal', remindAt: null, dueAt: 
 
 const MESSAGE =
   'Hey are you free this weekend because I was wondering if you would want to do something together. Maybe we could go for a run and go to a restaurant in the evening? Or maybe something else if you have better ideas.';
-const CAPTURE = `Tomorrow 18:00 send Annika message: "${MESSAGE}"`;
+const CAPTURE = `Tomorrow 18:00 send Anouk message: "${MESSAGE}"`;
 
 describe('quoted passages', () => {
   it('finds straight, curly and Dutch quotation marks', () => {
-    expect(quotedPassages('send Annika: "Hoi, zin in eten?"')).toEqual(['Hoi, zin in eten?']);
+    expect(quotedPassages('send Anouk: "Hoi, zin in eten?"')).toEqual(['Hoi, zin in eten?']);
     expect(quotedPassages('appen: “kom je ook?” en daarna “tot zo”')).toEqual(['kom je ook?', 'tot zo']);
     expect(quotedPassages('zeggen: „ik ben er om 8”')).toEqual(['ik ben er om 8']);
     expect(quotedPassages('mail: "regel één\nregel twee"')).toEqual(['regel één\nregel twee']);
   });
 
   it('ignores apostrophes and text without quotation marks', () => {
-    expect(quotedPassages("2 avocado's en Annika's cadeau")).toEqual([]);
-    expect(quotedPassages('Annika bellen')).toEqual([]);
+    expect(quotedPassages("2 avocado's en Anouk's cadeau")).toEqual([]);
+    expect(quotedPassages('Anouk bellen')).toEqual([]);
     expect(quotedPassages('half: "" leeg')).toEqual([]);
   });
 });
 
 describe('settling a message to send', () => {
   it('keeps the model title when the quoted words are in it, whatever quotation marks it used', () => {
-    const title = `send Annika message: “${MESSAGE}”`;
-    expect(settle([{ ...base, title }], null, null, S, { text: CAPTURE })[0]!.title).toBe(`Send Annika message: “${MESSAGE}”`);
+    const title = `send Anouk message: “${MESSAGE}”`;
+    expect(settle([{ ...base, title }], null, null, S, { text: CAPTURE })[0]!.title).toBe(`Send Anouk message: “${MESSAGE}”`);
   });
 
   it('uses the capture as typed when the model changed or dropped the quoted words', () => {
-    const changed = `send Annika message: "${MESSAGE.replace('Hey are', 'Hey, are')}"`;
+    const changed = `send Anouk message: "${MESSAGE.replace('Hey are', 'Hey, are')}"`;
     expect(settle([{ ...base, title: changed }], null, null, S, { text: CAPTURE })[0]!.title).toBe(CAPTURE);
-    expect(settle([{ ...base, title: 'Annika appen over het weekend' }], null, null, S, { text: CAPTURE })[0]!.title).toBe(CAPTURE);
+    expect(settle([{ ...base, title: 'Anouk appen over het weekend' }], null, null, S, { text: CAPTURE })[0]!.title).toBe(CAPTURE);
     // Also for Work, and also when a prefix chose the list.
     expect(settle([{ ...base, title: 'mail Pieter', list: 'work' }], null, null, S, { text: 'mail Pieter: "kan het donderdag?"' })[0]!.title).toBe(
       'Mail Pieter: "kan het donderdag?"',
@@ -54,8 +54,8 @@ describe('settling a message to send', () => {
   });
 
   it('only differences in spacing do not count as a change', () => {
-    const text = 'Annika appen: "Zin in   eten?\nIk kook"';
-    expect(settle([{ ...base, title: 'Annika appen: "Zin in eten? Ik kook"' }], null, null, S, { text })[0]!.title).toBe('Annika appen: "Zin in eten? Ik kook"');
+    const text = 'Anouk appen: "Zin in   eten?\nIk kook"';
+    expect(settle([{ ...base, title: 'Anouk appen: "Zin in eten? Ik kook"' }], null, null, S, { text })[0]!.title).toBe('Anouk appen: "Zin in eten? Ik kook"');
   });
 
   it('leaves groceries, thoughts and split captures alone', () => {
@@ -66,8 +66,8 @@ describe('settling a message to send', () => {
       grocery: { canonicalName: 'chips', displayName: 'chips', quantity: null, section: 'Snacks' },
     };
     expect(settle([grocery], null, null, S, { text: 'chips "naturel"' })[0]!.title).toBe('Chips');
-    const two = settle([{ ...base, title: 'eerst iets' }, { ...base, title: 'Annika appen' }], null, null, S, { text: 'eerst iets en Annika appen: "hoi"' });
-    expect(two.map((i) => i.title)).toEqual(['Eerst iets', 'Annika appen']);
+    const two = settle([{ ...base, title: 'eerst iets' }, { ...base, title: 'Anouk appen' }], null, null, S, { text: 'eerst iets en Anouk appen: "hoi"' });
+    expect(two.map((i) => i.title)).toEqual(['Eerst iets', 'Anouk appen']);
   });
 
   it('keeps the reminder the model read from the capture', () => {
@@ -104,14 +104,14 @@ beforeEach(() => {
 
 describe('sorting a message to send', () => {
   it('becomes a Personal item with its reminder and the message word for word', async () => {
-    const made = createCapture(CAPTURE, 'typed', at(3), S, newId, ['Annika']);
+    const made = createCapture(CAPTURE, 'typed', at(3), S, newId, ['Anouk']);
     expect(made.item.provisional).toBe(true); // not filed as a thought on the phone
     await sync(db.d1, { since: 0, captures: [made.capture], items: [made.item], settings: null }, at(3));
-    answer = () => ({ items: [{ ...base, title: `send Annika message: "${MESSAGE}"`, topic: null, remindAt: '2026-11-27T18:00:00+01:00' }] });
+    answer = () => ({ items: [{ ...base, title: `send Anouk message: "${MESSAGE}"`, topic: null, remindAt: '2026-11-27T18:00:00+01:00' }] });
     expect(await sortCapture(deps(), made.capture.id, 1000)).toBe('sorted');
 
     const stored = (await live())[0]!;
-    expect(stored).toMatchObject({ list: 'personal', title: `Send Annika message: "${MESSAGE}"`, remindAt: '2026-11-27T17:00:00.000Z', provisional: false });
+    expect(stored).toMatchObject({ list: 'personal', title: `Send Anouk message: "${MESSAGE}"`, remindAt: '2026-11-27T17:00:00.000Z', provisional: false });
     expect(stored).not.toHaveProperty('topic');
   });
 });

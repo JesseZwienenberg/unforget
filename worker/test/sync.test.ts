@@ -37,15 +37,15 @@ describe('sync', () => {
   });
 
   it('stores a thought\'s topic; an item sent without one (an older app) keeps it; null clears it', async () => {
-    const a = make('p iets voor Annika');
-    const thought: Item = { ...a.item, list: 'thoughts', topic: 'Annika', provisional: false };
+    const a = make('p iets voor Anouk');
+    const thought: Item = { ...a.item, list: 'thoughts', topic: 'Anouk', provisional: false };
     await push({ captures: [a.capture], items: [thought] });
     expect((await push({})).items).toEqual([thought]);
 
     // An app version from before Thoughts knows nothing about topics and leaves the field out.
     const { topic: _gone, ...older } = { ...thought, status: 'done' as const, updatedAt: at(5) };
     await push({ items: [older] });
-    expect((await push({})).items).toEqual([{ ...older, topic: 'Annika' }]);
+    expect((await push({})).items).toEqual([{ ...older, topic: 'Anouk' }]);
 
     await push({ items: [{ ...older, topic: null, updatedAt: at(6) }] });
     const cleared = (await push({})).items[0]!;

@@ -37,7 +37,7 @@ beforeEach(() => {
 
 describe('a short title typed by hand', () => {
   it('is stored and sent to every device; an older app that leaves it out keeps it; null clears it', async () => {
-    const t = await put(`t Annika: ${LONG}`);
+    const t = await put(`t Anouk: ${LONG}`);
     await send({ ...t, shortTitle: 'Lissabon-plan' }, 2);
     expect(await find(t.id)).toMatchObject({ shortTitle: 'Lissabon-plan' });
 
@@ -50,7 +50,7 @@ describe('a short title typed by hand', () => {
   });
 
   it('while it is set, the model is not asked for a title; cleared, it is', async () => {
-    const t = await put(`t Annika: ${LONG}`);
+    const t = await put(`t Anouk: ${LONG}`);
     await send({ ...t, shortTitle: 'Lissabon-plan' }, 2);
     await titles(5);
     expect(calls).toHaveLength(0);
@@ -62,7 +62,7 @@ describe('a short title typed by hand', () => {
   });
 
   it('survives a new text, which only replaces the model\'s title', async () => {
-    const t = await put(`t Annika: ${LONG}`);
+    const t = await put(`t Anouk: ${LONG}`);
     await titles(2);
     await send({ ...t, shortTitle: 'Lissabon-plan' }, 3);
     await send({ ...t, title: `${LONG}, of anders in de zomer`, shortTitle: 'Lissabon-plan' }, 4);

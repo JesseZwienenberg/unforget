@@ -396,9 +396,9 @@ describe('thoughtsView', () => {
   const t = (topic: string | null, minute: number, title: string, patch: Partial<Item> = {}) =>
     item(`t ${title}`, { topic, createdAt: new Date(Date.UTC(2026, 10, 26, 12, minute)).toISOString(), ...patch });
   const items = [
-    t('Annika', 1, 'eerste voor annika'),
+    t('Anouk', 1, 'eerste voor anouk'),
     t('Padel', 2, 'grip kopen'),
-    t('annika', 5, 'tweede voor annika'), // newest Annika thought, written in lower case
+    t('anouk', 5, 'tweede voor anouk'), // newest Anouk thought, written in lower case
     t(null, 9, 'zonder onderwerp'),
     t('Padel', 3, 'al besproken', { status: 'done' }),
     item('p geen gedachte'),
@@ -406,7 +406,7 @@ describe('thoughtsView', () => {
 
   it('groups open thoughts by topic, ignoring case: the topic with the newest thought first, no topic last', () => {
     expect(thoughtsView(items).map((g) => [g.topic, titles(g.items)])).toEqual([
-      ['annika', ['Eerste voor annika', 'Tweede voor annika']],
+      ['anouk', ['Eerste voor anouk', 'Tweede voor anouk']],
       ['Padel', ['Grip kopen']],
       [null, ['Zonder onderwerp']],
     ]);
@@ -416,7 +416,7 @@ describe('thoughtsView', () => {
     expect(thoughtsView(starred).map((g) => [g.topic, titles(g.items)])).toEqual([
       ['Padel', ['Nieuwe racket', 'Grip kopen']],
       [null, ['Los idee', 'Zonder onderwerp']],
-      ['annika', ['Eerste voor annika', 'Tweede voor annika']],
+      ['anouk', ['Eerste voor anouk', 'Tweede voor anouk']],
     ]);
   });
   it('is empty without open thoughts', () => {
@@ -428,8 +428,8 @@ describe('itemLabel', () => {
   const LONG = 'vragen hoe de presentatie bij de klant is gegaan, ze was er vorige week heel zenuwachtig voor';
 
   it('a long thought shows its short title, or its first words until the title arrives', () => {
-    expect(itemLabel(item(`t Annika: ${LONG}`, { headline: 'Presentatie bij de klant' }))).toBe('Presentatie bij de klant');
-    expect(itemLabel(item(`t Annika: ${LONG}`))).toBe('Vragen hoe de presentatie bij de klant is…');
+    expect(itemLabel(item(`t Anouk: ${LONG}`, { headline: 'Presentatie bij de klant' }))).toBe('Presentatie bij de klant');
+    expect(itemLabel(item(`t Anouk: ${LONG}`))).toBe('Vragen hoe de presentatie bij de klant is…');
   });
 
   it('a long Personal or Work item does the same', () => {
@@ -438,7 +438,7 @@ describe('itemLabel', () => {
   });
 
   it('a short item shows its text, and a grocery its name and quantity', () => {
-    expect(itemLabel(item('t Annika: samen naar de film?', { headline: 'Film' }))).toBe('Samen naar de film?');
+    expect(itemLabel(item('t Anouk: samen naar de film?', { headline: 'Film' }))).toBe('Samen naar de film?');
     expect(itemLabel(item('p garage bellen', { headline: 'Garage' }))).toBe('Garage bellen');
     expect(itemLabel(item('g melk', { grocery: { canonicalName: 'milk', displayName: 'Melk', quantity: 2, section: 'Dairy & eggs' } }))).toBe('Melk × 2');
   });
