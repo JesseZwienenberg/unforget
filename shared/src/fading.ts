@@ -54,6 +54,29 @@ export function shouldFade(item: Item, now: Date, settings: Settings): boolean {
   return !time || time.getTime() <= now.getTime();
 }
 
+/** The palest a row gets: still easy to read in both the dark and the light look. */
+export const PALEST_INK = 0.55;
+
+/**
+ * How strongly a row's text is drawn, from 1 (full) down to PALEST_INK just before it fades.
+ * Only undated Personal, Work and Thoughts items pale, evenly over their fading period:
+ * a dated item is waiting for its moment (and an overdue one is already marked late), and
+ * groceries, starred items and Info do not fade at all.
+ */
+export function ink(item: Item, now: Date, settings: Settings): number {
+  if (item.list === 'groceries' || item.remindAt || item.dueAt) return 1;
+  const at = fadesAt(item, settings);
+  if (!at) return 1;
+  const touched = Date.parse(item.touchedAt);
+  const life = at.getTime() - touched;
+  if (!(life > 0)) return 1;
+  const used = Math.min(1, Math.max(0, (now.getTime() - touched) / life));
+  return 1 - used * (1 - PALEST_INK);
+}
+
+/** From this strength down a row has visibly paled, and opening it counts as touching it. */
+export const PALED_INK = 0.9;
+
 /** Items that will fade within the next `days` days (but have not yet). */
 export function fadingSoon(items: Item[], now: Date, settings: Settings, days = 2): Item[] {
   const until = now.getTime() + days * DAY_MS;

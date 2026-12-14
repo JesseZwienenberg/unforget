@@ -111,7 +111,9 @@ pull request, in a comment on it).
 Nothing lives forever untouched. Every night at 03:00 local time the Worker archives items
 whose time is up: undated Personal items after 14 days, undated Work items and thoughts after
 30, and overdue items 7 days after their time. Groceries and starred items stay until ticked off,
-and Info never fades. Archived is never
+and Info never fades. You can see it coming: an undated Personal, Work or Thoughts
+row is drawn paler the longer it goes untouched, down to about half strength on its last day.
+Open a paled row and it is back at full strength with a fresh clock. Archived is never
 deleted: the archive (tap the dot in the top right → **Open archive**) lists faded and
 ticked-off items, and a tap restores one with a fresh clock. Snoozing, editing or re-adding
 an item also restarts its clock.
