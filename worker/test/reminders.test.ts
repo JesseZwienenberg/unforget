@@ -201,6 +201,19 @@ describe('notification buttons', () => {
     expect(sent[1]!.payload.body).toBe('⏰ 15:12 · Personal');
   });
 
+  it('Later goes to the moment shown on the button, and picks again by list when that has passed', async () => {
+    const personal = await add('p later me', iso(10));
+    const shown = '2026-11-27T19:00:00.000Z';
+    const inTime = await applyAction(db.d1, personal.id, `snooze:later@${shown}`, new Date('2026-11-27T12:00:00.000Z'), DEFAULT_SETTINGS);
+    expect(inTime).toMatchObject({ ok: true, item: { remindAt: shown, notifiedAt: null, status: 'open' } });
+
+    // Pressed on Friday evening after the moment on the button: Personal → Saturday morning, Work → Monday morning.
+    const late = new Date('2026-11-27T21:00:00.000Z');
+    expect(await applyAction(db.d1, personal.id, `snooze:later@${shown}`, late, DEFAULT_SETTINGS)).toMatchObject({ ok: true, item: { remindAt: '2026-11-28T06:45:00.000Z' } });
+    const work = await add('w later me', iso(10));
+    expect(await applyAction(db.d1, work.id, `snooze:later@${shown}`, late, DEFAULT_SETTINGS)).toMatchObject({ ok: true, item: { remindAt: '2026-11-30T06:45:00.000Z' } });
+  });
+
   it('snooze presets use the settings', async () => {
     const item = await add('p later', iso(10));
     const result = await applyAction(db.d1, item.id, 'snooze:tomorrow-morning', at(12), DEFAULT_SETTINGS);

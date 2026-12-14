@@ -2,7 +2,7 @@
 import { shortTitleOf } from './headline';
 import { coverOf } from './private';
 import type { Settings } from './settings';
-import { actionLabel } from './snooze';
+import { actionLabel, LATER, laterAction } from './snooze';
 import { formatWhen } from './time';
 import { LIST_NAMES, type Item } from './types';
 
@@ -46,7 +46,12 @@ export function reminderPayload(
     body: short ? `${item.title}\n${time}` : time,
     tag: `item-${item.id}`,
     itemId: item.id,
-    actions: settings.notificationButtons.map((action) => ({ action, title: actionLabel(action) })),
+    actions: settings.notificationButtons.map((action) => {
+      if (action !== `snooze:${LATER}`) return { action, title: actionLabel(action) };
+      // The Later button says where it will go: "Later · 20:00", "Later · tomorrow 07:45".
+      const later = laterAction(now, settings, item.list);
+      return { action: later.action, title: `Later · ${formatWhen(later.at.toISOString(), settings.timeZone, now)}` };
+    }),
   };
 }
 

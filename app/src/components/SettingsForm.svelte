@@ -19,7 +19,7 @@
     { n: 0, name: 'Sun' },
   ];
   const presets = $derived([...new Set([...KNOWN_PRESETS, ...app.settings.snoozePresets])]);
-  const actions = $derived(['done', ...presets.map((p) => `snooze:${p}`)]);
+  const actions = $derived(['done', 'snooze:later', ...presets.map((p) => `snooze:${p}`)]);
   const FADING: { key: keyof Settings['fading']; label: string; help: string }[] = [
     { key: 'personalDays', label: 'Personal, no date', help: 'days untouched' },
     { key: 'workDays', label: 'Work, no date', help: 'days untouched' },
