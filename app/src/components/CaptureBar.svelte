@@ -71,7 +71,10 @@
     const value = app.boxText;
     if (!value.trim()) return;
     app.boxText = '';
-    input.focus();
+    // On a touch screen the keyboard closes after a capture, so the toast and the list are in
+    // view (Jesse, 14 Dec). With a real keyboard the box keeps focus for the next one.
+    if (navigator.maxTouchPoints > 0) input.blur();
+    else input.focus();
     void app.capture(value, 'typed');
   }
 

@@ -622,6 +622,12 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - One extra small model call per such to-do, inside the daily cap. The database finds candidates by the letters "app"; code decides, and an item that gets no message is not looked at again until its text changes.
 - Revert: the three columns stay (nullable or with a default), the previous Worker ignores them, and an older app ignores the field.
 
+## After v1: the keyboard closes after a capture (Jesse, 14 Dec)
+
+- After Enter or the send arrow the box lets go, so the keyboard closes and the toast and the list are in view (Jesse's request). This replaces "the keyboard stays up between captures" from M1. The next capture costs one tap on the box, or on any empty space.
+- Only on a touch screen (`navigator.maxTouchPoints > 0`): with a real keyboard there is nothing to close, and the cursor staying in the box lets the laptop take one capture after another.
+- While typing, tabs and the send arrow still keep the box (unchanged), so switching tabs mid-sentence does not close the keyboard. A spoken capture never opened it.
+
 ## Later
 
 Nothing yet.
