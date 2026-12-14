@@ -120,6 +120,9 @@ describe('prompt', () => {
     expect(dutchClockHints('half uur wandelen, half 20 liter, de helft')).toEqual([]);
     expect(buildUserMessage({ ...input, text: 'half 4 ophalen' })).toContain('Clock hints: "half 4" means 3:30');
     expect(buildUserMessage(input)).toContain('Clock hints: none');
+    // "12 uur" without "om" is noon; with "om" the bare-hour hint already says so.
+    expect(dutchClockHints('Anouk vragen of het goed gaat morgen 12 uur')).toEqual(['"12 uur" is a clock time: 12:00 (noon)']);
+    expect(dutchClockHints('om 12 uur lunch, 112 uur, 12 uren, 9.12 uur')).toEqual([]);
   });
 
   it('resolves a bare hour to the nearest upcoming one in waking hours', () => {
@@ -136,7 +139,10 @@ describe('prompt', () => {
     expect(hint('at 7pm dinner')).toEqual([]);
     expect(hint('at 7 am gym')).toEqual([]);
     expect(hint('om 14:00 call')).toEqual([]);
-    expect(hint('look at 3 options, om de 2 weken')).toEqual(['if "at 3" is a clock time with no day or part of day mentioned, it means 15:00 today']);
+    expect(hint('look at 3 options, om de 2 weken')).toEqual([]);
+    expect(hint('Looking at 2 flats on Saturday')).toEqual([]);
+    expect(hint('have a look at 4')).toEqual([]);
+    expect(hint('book at 3 the dentist')).toEqual(['if "at 3" is a clock time with no day or part of day mentioned, it means 15:00 today']);
   });
 
   it('forces the tool, names the model, and sends no sampling parameters', () => {
