@@ -189,8 +189,8 @@ The app stores the token on the device and removes it from the address bar.
   also offline. Enter closes the keyboard; nothing is saved. ✕, the back gesture or a tab closes it.
 - The dot in the top right shows sync status; tap it for Sync now, notifications and Export.
 - The keyboard does not open by itself, so you can read Home first: tap the box, or any empty
-  space, to type. After a capture the keyboard stays up for the next one, also when you switch
-  tabs. Once you close the keyboard, it stays closed until you tap the box again.
+  space, to type. After a capture the keyboard closes, so you see the toast and your list; tap
+  the box for the next one. (On a laptop the box keeps the cursor.)
 - Home starts with the day in one line ("Quiet day: 2 things, next at 13:43") and, when a
   reminder is still to come today, a large **Next up** card with its time and how long until
   then. Tap the card to open the item.

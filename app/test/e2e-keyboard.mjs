@@ -45,6 +45,9 @@ try {
   // The edit sheet: Save is in its header, in reach with the keyboard up, also after scrolling.
   await box.fill('p fiets maken');
   await box.press('Enter');
+  // On a touch screen a capture lets go of the box, so the keyboard closes.
+  if (await focused()) throw new Error('after a capture the box kept focus: the keyboard would stay up');
+  if ((await box.inputValue()) !== '') throw new Error('the box was not cleared after a capture');
   await keyboard(false);
   await tapTab('Personal');
   await page.locator('main li', { hasText: 'Fiets maken' }).getByRole('button', { name: /^Fiets maken/ }).tap();

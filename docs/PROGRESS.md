@@ -120,6 +120,7 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 - No real names in the app's own texts (Jesse's request, 14 Dec): the empty Thoughts tab and the topic hint say "Sam". PR #54. Open question for Jesse: also replace the name in the repo's docs, tests, eval cases and sorter examples (public repo)?
 - Stars by double tap (Jesse's request, 14 Dec): no star button on rows; two quick taps on a row star or unstar it; one tap opens it after 250 ms. PR #55. Waiting for Jesse's phone test.
 - A WhatsApp message written from the to-do (Jesse's request, 14 Dec): "Sanne appen of ze samen naar Hyrox wil rijden" gets the message "Wil je samen naar Hyrox rijden?" from Haiku (new nullable D1 columns `message`, `message_tries`, `message_next_at`; server-owned and synced like cover titles); the popup and the reminder sheet show it and "Open WhatsApp with this message" opens WhatsApp with it. Quoted words still win. Message eval set: `evals/messages.ts`. PR #56. Waiting for Jesse's phone test.
+- The keyboard closes after a capture (Jesse's request, 14 Dec): Enter or the send arrow saves and lets go of the box on the phone; the laptop keeps the cursor. Waiting for Jesse's phone test.
 
 ## Exact next step
 
