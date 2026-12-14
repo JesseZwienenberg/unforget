@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '$shared/capture';
 import { DEFAULT_SETTINGS } from '$shared/settings';
 import type { Item } from '$shared/types';
-import { archiveView, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isOverdue, itemLabel, listItems, opensInFull, thoughtsView, todayView } from '../src/lib/views';
+import { archiveView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isOverdue, itemLabel, listItems, nextUp, opensInFull, thoughtsView, todayView, untilText } from '../src/lib/views';
 
 const TZ = 'Europe/Amsterdam';
 const NOW = new Date('2026-11-26T13:00:00.000Z'); // Thu 26 Nov 14:00 local
@@ -14,6 +14,48 @@ function item(text: string, patch: Partial<Item> = {}, minute = 0): Item {
   return { ...createCapture(text, 'typed', at, DEFAULT_SETTINGS, newId).item, ...patch };
 }
 const titles = (items: Item[]) => items.map((i) => i.title);
+
+describe('next up (the card on Home)', () => {
+  it('is the first reminder still to come today, from any list', () => {
+    const items = [
+      item('p later today', { remindAt: '2026-11-26T19:00:00.000Z' }),
+      item('w soon', { remindAt: '2026-11-26T14:30:00.000Z' }),
+      item('p already rang', { remindAt: '2026-11-26T08:00:00.000Z' }),
+      item('p tomorrow', { remindAt: '2026-11-27T08:00:00.000Z' }),
+      item('w only a deadline', { dueAt: '2026-11-26' }),
+    ];
+    expect(nextUp(items, NOW, TZ)?.title).toBe('Soon');
+  });
+
+  it('skips ticked-off and deleted items, and is null when nothing timed is left today', () => {
+    const done = item('p done', { remindAt: '2026-11-26T15:00:00.000Z', status: 'done' });
+    const gone = item('p gone', { remindAt: '2026-11-26T15:00:00.000Z', deletedAt: '2026-11-26T12:30:00.000Z' });
+    const tomorrow = item('p tomorrow', { remindAt: '2026-11-27T08:00:00.000Z' });
+    expect(nextUp([done, gone, tomorrow], NOW, TZ)).toBeNull();
+  });
+
+  it('today ends at local midnight, not UTC midnight', () => {
+    // 23:30 UTC on the 26th is 00:30 on the 27th in Amsterdam.
+    expect(nextUp([item('p after midnight', { remindAt: '2026-11-26T23:30:00.000Z' })], NOW, TZ)).toBeNull();
+    expect(nextUp([item('p late evening', { remindAt: '2026-11-26T22:30:00.000Z' })], NOW, TZ)?.title).toBe('Late evening');
+  });
+
+  it('says how long until then', () => {
+    const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+    expect(untilText(at(0.2), NOW)).toBe('in 1 min');
+    expect(untilText(at(25), NOW)).toBe('in 25 min');
+    expect(untilText(at(60), NOW)).toBe('in 1 h');
+    expect(untilText(at(130), NOW)).toBe('in 2 h 10 min');
+    expect(untilText(at(200), NOW)).toBe('in 3 h');
+  });
+
+  it('puts the day in one line', () => {
+    expect(dayLine(0, null)).toBe('Nothing due today');
+    expect(dayLine(1, '13:43')).toBe('Quiet day: 1 thing, next at 13:43');
+    expect(dayLine(4, null)).toBe('Steady day: 4 things');
+    expect(dayLine(7, '09:00')).toBe('Full day: 7 things, next at 09:00');
+  });
+});
 
 describe('todayView', () => {
   const items = [

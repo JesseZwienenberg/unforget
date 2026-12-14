@@ -567,6 +567,14 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - The glow for an empty list is for the item's own list, also when it is ticked off on Home. Info has no circle, so it never glows.
 - No sound: the phone is often on silent and a sound in a meeting is worse than none.
 
+## After v1: next up, big (Jesse, 14 Dec)
+
+- The card is the first reminder still to come today. Deadlines without a time are not "next" (there is no moment to count down to); tomorrow's reminders are not shown, so on a day with nothing timed left there is no card and Home starts as before.
+- The item also stays in its row under "Due today": the card has no circle, so ticking off keeps one place. A tap on the card opens the item like a tap on its row.
+- The day line counts what is overdue or due today, the same number as the badge on the house. The words follow the count: up to 2 "Quiet day", up to 5 "Steady day", more "Full day". The line is always there (with "Nothing due today"), so Home's first line never jumps.
+- "next at", not "first at": later in the day the first thing is already behind you.
+- A private item shows its cover on the card, like its row.
+
 ## Later
 
 Nothing yet.
