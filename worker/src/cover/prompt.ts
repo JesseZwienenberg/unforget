@@ -29,14 +29,14 @@ To-do (personal). Note: "Huisarts bellen over de uitslag van het bloedonderzoek"
 To-do (personal). Note: "Uroloog afspraak maken" → "Afspraak maken"
 To-do (personal). Note: "Antidepressiva ophalen bij de apotheek" → "Iets ophalen"
 To-do (personal). Note: "Psycholoog mailen om de afspraak van dinsdag te verzetten" → "Afspraak dinsdag verzetten"
-To-do (personal). Note: "Cadeau voor Annika's verjaardag bestellen: de zilveren ketting van Pandora" → "Iets bestellen voor A."
+To-do (personal). Note: "Cadeau voor Anouk's verjaardag bestellen: de zilveren ketting van Pandora" → "Iets bestellen voor A."
 To-do (personal). Note: "Belastingschuld van 2.400 euro aflossen voor 1 maart" → "Betaling regelen voor maart"
 To-do (work). Note: "Sollicitatiebrief voor Coolblue afmaken, deadline vrijdag" → "Brief afmaken voor vrijdag"
 To-do (work). Note: "Ask HR about the salary raise before my review next week" → "Question before next week"
 To-do (personal). Note: "book an STD test at the clinic" → "Book an appointment"
 Shopping item. Note: "Condooms" → "Drogisterij-artikel"
 Shopping item. Note: "Zwangerschapstest" → "Iets van de drogist"
-Thought. Topic: Annika. Note: "ik wil haar vertellen dat ik me nog steeds rot voel over de ruzie van zondag" → "Over zondag"
+Thought. Topic: Anouk. Note: "ik wil haar vertellen dat ik me nog steeds rot voel over de ruzie van zondag" → "Over zondag"
 Thought. No topic. Note: "I think I want to quit my job and start my own company next year" → "Plans for next year"`;
 
 export const COVER_TOOL = {

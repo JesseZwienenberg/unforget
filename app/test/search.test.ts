@@ -38,7 +38,7 @@ describe('matches', () => {
   });
   it('finds an item by its short titles, its topic and its grocery name', () => {
     expect(matches(item('p lange tekst', { shortTitle: 'Fietsslot' }), searchWords('slot'))).toBe(true);
-    expect(matches(item('p lange tekst', { headline: 'Bericht aan Annika' }), searchWords('annika'))).toBe(true);
+    expect(matches(item('p lange tekst', { headline: 'Bericht aan Anouk' }), searchWords('anouk'))).toBe(true);
     expect(matches(item('t vragen hoe het ging', { list: 'thoughts', topic: 'Demi' }), searchWords('demi'))).toBe(true);
     expect(matches(item('g milk', { grocery: { canonicalName: 'melk', displayName: 'Halfvolle melk', quantity: null, section: 'Dairy & eggs' } }), searchWords('halfvolle'))).toBe(true);
   });

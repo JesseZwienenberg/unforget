@@ -11,7 +11,7 @@ export const ALL_LISTS: readonly ListId[] = ['work', 'personal', 'groceries', 't
 export type VisibleList = ListId;
 export const LISTS: readonly VisibleList[] = ['personal', 'work', 'groceries', 'thoughts', 'info'];
 export const LIST_NAMES: Record<ListId, string> = { work: 'Work', personal: 'Personal', groceries: 'Groceries', thoughts: 'Thoughts', info: 'Info' };
-/** Longest topic name a thought can have ("Annika", "Padel"). */
+/** Longest topic name a thought can have ("Anouk", "Padel"). */
 export const MAX_TOPIC_LENGTH = 60;
 
 export type ItemStatus = 'open' | 'done' | 'archived';
@@ -58,7 +58,7 @@ export interface Item {
   /** The sorter was not confident; it was filed under Personal. */
   unsorted: boolean;
   /**
-   * Thoughts and Info: who or what it is about ("Annika", "Padel", "Office"); null = no topic.
+   * Thoughts and Info: who or what it is about ("Anouk", "Padel", "Office"); null = no topic.
    * Absent on items written by app versions from before Thoughts: the server then keeps
    * whatever topic it already has.
    */

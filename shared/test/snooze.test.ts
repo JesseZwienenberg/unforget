@@ -157,14 +157,14 @@ describe('reminder notification', () => {
   });
 
   it('a long item with a short title shows that on top and its full text below', () => {
-    const long = { ...item, title: 'Send Annika message: "Hey are you free this weekend? Maybe a run and dinner after?"', headline: 'Message Annika about the weekend' };
+    const long = { ...item, title: 'Send Anouk message: "Hey are you free this weekend? Maybe a run and dinner after?"', headline: 'Message Anouk about the weekend' };
     const payload = reminderPayload(long, at('2026-11-27T13:13:05.000Z'), S);
-    expect(payload.title).toBe('Message Annika about the weekend');
+    expect(payload.title).toBe('Message Anouk about the weekend');
     expect(payload.body).toBe(`${long.title}\n⏰ 14:13 · Personal`);
     // Until the short title is there, the full text is the title, as before.
     expect(reminderPayload({ ...long, headline: null }, at('2026-11-27T13:13:05.000Z'), S)).toMatchObject({ title: long.title, body: '⏰ 14:13 · Personal' });
-    expect(reminderPayload({ ...long, shortTitle: 'Annika!' }, at('2026-11-27T15:00:00.000Z'), S)).toMatchObject({
-      title: 'Annika!',
+    expect(reminderPayload({ ...long, shortTitle: 'Anouk!' }, at('2026-11-27T15:00:00.000Z'), S)).toMatchObject({
+      title: 'Anouk!',
       body: `${long.title}\nLate · was due 14:13 · Personal`,
     });
   });

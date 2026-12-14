@@ -36,7 +36,7 @@ describe('withMisheardFixed', () => {
 
   it('never swaps a capitalised word: it may be a name, also at the start', () => {
     expect(withMisheardFixed('vragen hoe het met Demi gaat', 'vragen hoe het met Demy gaat')).toBeNull();
-    expect(withMisheardFixed('Annika vragen hoe het gaat', 'Anika vragen hoe het gaat')).toBeNull();
+    expect(withMisheardFixed('Anouk vragen hoe het gaat', 'Anika vragen hoe het gaat')).toBeNull();
   });
 });
 
@@ -59,10 +59,10 @@ describe('the sorter message', () => {
 });
 
 describe('heardAsMeant', () => {
-  const text = 'Annika vragen hoe haar presentatie bij de klant kink';
+  const text = 'Anouk vragen hoe haar presentatie bij de klant kink';
 
   it('puts the misheard words right where they stand', () => {
-    expect(heardAsMeant(text, { misheard: [{ heard: 'kink', meant: 'ging' }], items: [] })).toBe('Annika vragen hoe haar presentatie bij de klant ging');
+    expect(heardAsMeant(text, { misheard: [{ heard: 'kink', meant: 'ging' }], items: [] })).toBe('Anouk vragen hoe haar presentatie bij de klant ging');
     expect(heardAsMeant('Fiets brengen, want de bank is lek.', { misheard: [{ heard: 'bank', meant: 'band' }] })).toBe('Fiets brengen, want de band is lek.');
   });
 
@@ -75,7 +75,7 @@ describe('heardAsMeant', () => {
     expect(heardAsMeant(text, { misheard: [{ heard: 'kank', meant: 'ging' }] })).toBe(text); // not in the capture
     expect(heardAsMeant(text, { misheard: [{ heard: 'kink', meant: 'is gegaan' }] })).toBe(text); // not one word
     expect(heardAsMeant(text, { misheard: [{ heard: 'kink', meant: 'verliep' }] })).toBe(text); // not alike
-    expect(heardAsMeant(text, { misheard: [{ heard: 'Annika', meant: 'Anika' }] })).toBe(text); // a name
+    expect(heardAsMeant(text, { misheard: [{ heard: 'Anouk', meant: 'Anika' }] })).toBe(text); // a name
     expect(heardAsMeant(text, { misheard: [{ heard: 'kink', meant: 'ging' }, { heard: 'klant', meant: 'kant' }] })).toBe(text); // 2 swaps in 9 words
   });
 
@@ -144,7 +144,7 @@ describe('the spoken label on its way', () => {
 
   it('files a spoken thought from what was said, and a typed one word for word', async () => {
     const db = createTestD1();
-    const words = 'Annika vragen hoe haar presentatie bij de klant kink';
+    const words = 'Anouk vragen hoe haar presentatie bij de klant kink';
     const made = [createCapture(words, 'typed', at, S, newId), createCapture(words, 'typed', at, S, newId)];
     const body = { since: 0, captures: [{ ...made[0]!.capture, spoken: true }, made[1]!.capture], items: made.map((m) => m.item), settings: null };
     const parsed = parseSyncRequest(JSON.parse(JSON.stringify(body)), at);
@@ -153,14 +153,14 @@ describe('the spoken label on its way', () => {
     const sorter: Sorter = async () => ({
       output: {
         misheard: [{ heard: 'kink', meant: 'ging' }],
-        items: [{ title: 'Annika vragen hoe haar presentatie bij de klant ging', list: 'thoughts', topic: 'Annika', remindAt: null, dueAt: null, grocery: null, confidence: 0.9 }],
+        items: [{ title: 'Anouk vragen hoe haar presentatie bij de klant ging', list: 'thoughts', topic: 'Anouk', remindAt: null, dueAt: null, grocery: null, confidence: 0.9 }],
       },
       tokens: { inputTokens: 1, outputTokens: 1, cacheWriteTokens: 0, cacheReadTokens: 0 },
     });
     for (const m of made) await sortCapture({ db: db.d1, sorter, settings: S, now: at }, m.capture.id, 1000);
     const titles = (await sync(db.d1, { since: 0, captures: [], items: [], settings: null }, at)).items.filter((i) => !i.deletedAt);
     const byCapture = Object.fromEntries(titles.map((i) => [i.captureId, i.title]));
-    expect(byCapture[made[0]!.capture.id]).toBe('Annika vragen hoe haar presentatie bij de klant ging');
-    expect(byCapture[made[1]!.capture.id]).toBe('Annika vragen hoe haar presentatie bij de klant kink');
+    expect(byCapture[made[0]!.capture.id]).toBe('Anouk vragen hoe haar presentatie bij de klant ging');
+    expect(byCapture[made[1]!.capture.id]).toBe('Anouk vragen hoe haar presentatie bij de klant kink');
   });
 });

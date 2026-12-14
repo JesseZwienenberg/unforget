@@ -31,13 +31,13 @@ describe('the private prefix on the phone', () => {
   });
 
   it('a private thought or Info item is filed on the phone, as without the prefix', () => {
-    expect(make('xt Annika: over zondag praten').item).toMatchObject({ list: 'thoughts', topic: 'Annika', title: 'Over zondag praten', private: true, provisional: false });
+    expect(make('xt Anouk: over zondag praten').item).toMatchObject({ list: 'thoughts', topic: 'Anouk', title: 'Over zondag praten', private: true, provisional: false });
     expect(make('cx Bank: pincode 1234').item).toMatchObject({ list: 'info', topic: 'Bank', title: 'Pincode 1234', private: true, provisional: false });
-    expect(make('x Annika: over zondag', ['Annika']).item).toMatchObject({ list: 'thoughts', topic: 'Annika', private: true });
+    expect(make('x Anouk: over zondag', ['Anouk']).item).toMatchObject({ list: 'thoughts', topic: 'Anouk', private: true });
   });
 
   it('without the prefix nothing is private', () => {
-    for (const text of ['w brief afmaken', 'xylofoon kopen', 'Annika: hoi']) expect(make(text, ['Annika']).item).not.toHaveProperty('private');
+    for (const text of ['w brief afmaken', 'xylofoon kopen', 'Anouk: hoi']) expect(make(text, ['Anouk']).item).not.toHaveProperty('private');
   });
 });
 

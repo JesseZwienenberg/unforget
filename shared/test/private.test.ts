@@ -19,7 +19,7 @@ describe('the private prefix', () => {
     expect(splitPrivate('Xw brief afmaken', 'x', P)).toEqual({ isPrivate: true, text: 'w brief afmaken' });
     expect(splitPrivate('wx brief afmaken', 'x', P)).toEqual({ isPrivate: true, text: 'w brief afmaken' });
     expect(splitPrivate('XG condooms', 'x', P)).toEqual({ isPrivate: true, text: 'g condooms' });
-    expect(splitPrivate('xt Annika: over zondag', 'x', P)).toEqual({ isPrivate: true, text: 't Annika: over zondag' });
+    expect(splitPrivate('xt Anouk: over zondag', 'x', P)).toEqual({ isPrivate: true, text: 't Anouk: over zondag' });
     expect(splitPrivate('cx Bank: 1234', 'x', P)).toEqual({ isPrivate: true, text: 'c Bank: 1234' });
     expect(splitPrivate('xp tandarts', 'x', P)).toEqual({ isPrivate: true, text: 'p tandarts' });
   });

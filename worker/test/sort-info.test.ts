@@ -50,7 +50,7 @@ describe('settling Info', () => {
 
   it('uses the spelling of an Info group that already exists, and keeps thought topics apart', () => {
     expect(settle([{ ...base, topic: 'KANTOOR' }], null, null, S, { infoTopics: ['Kantoor'], topics: ['KANTOOR?'] })[0]!.topic).toBe('Kantoor');
-    expect(settle([{ ...base, topic: 'annika' }], null, null, S, { topics: ['Annika'] })[0]!.topic).toBe('annika');
+    expect(settle([{ ...base, topic: 'anouk' }], null, null, S, { topics: ['Anouk'] })[0]!.topic).toBe('anouk');
   });
 
   it('never has a reminder or a deadline, not even the phone one', () => {

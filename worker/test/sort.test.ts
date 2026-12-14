@@ -275,11 +275,11 @@ describe('what the sorter chose', () => {
   const chosen = (id: string) => db.raw.prepare('SELECT list, topic, sorted_list, sorted_topic FROM items WHERE id = ?').get(id) as Record<string, unknown>;
 
   it('is kept with each item it writes, a topic only for a thought', async () => {
-    const { capture, item } = await captureText('schroevendraaier en Annika vragen naar haar knie');
-    answer = () => out({ title: 'schroevendraaier', list: 'personal', topic: 'Garage' }, { title: 'vragen naar haar knie', list: 'thoughts', topic: 'Annika' });
+    const { capture, item } = await captureText('schroevendraaier en Anouk vragen naar haar knie');
+    answer = () => out({ title: 'schroevendraaier', list: 'personal', topic: 'Garage' }, { title: 'vragen naar haar knie', list: 'thoughts', topic: 'Anouk' });
     await sortCapture(deps(), capture.id, 1000);
     expect(chosen(item.id)).toMatchObject({ list: 'personal', sorted_list: 'personal', sorted_topic: null });
-    expect(chosen(await derivedId(capture.id, 1))).toMatchObject({ list: 'thoughts', sorted_list: 'thoughts', topic: 'Annika', sorted_topic: 'Annika' });
+    expect(chosen(await derivedId(capture.id, 1))).toMatchObject({ list: 'thoughts', sorted_list: 'thoughts', topic: 'Anouk', sorted_topic: 'Anouk' });
   });
 
   it('stays as it was when Jesse moves the item later', async () => {

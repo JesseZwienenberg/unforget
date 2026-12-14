@@ -47,11 +47,11 @@ export interface EvalCase {
 }
 
 /** A real capture (1 Dec) that was filed as a thought instead of a to-do with a reminder. */
-const ANNIKA_MESSAGE =
+const ANOUK_MESSAGE =
   'Hey are you free this weekend because I was wondering if you would want to do something together. Maybe we could go for a run and go to a restaurant in the evening? Or maybe something else if you have better ideas.';
 
 /** The topics every case starts with, like Jesse's real list. */
-export const KNOWN_TOPICS = ['Annika', 'Padel'];
+export const KNOWN_TOPICS = ['Anouk', 'Padel'];
 /** The Info groups every case starts with: the office, where Info began. */
 export const KNOWN_INFO_GROUPS = ['Kantoor'];
 
@@ -182,87 +182,87 @@ export const CASES: EvalCase[] = [
   { text: 'batterijen', expect: [g('batterij', ['battery', 'batteries'], ['Household', 'Other'])] },
 
   // --- thoughts: written as a thought (wondering, feeling, noticing, an idea), under a topic
-  { text: 'ik vraag me af hoe het met Annika gaat', expect: [{ list: 'thoughts', topic: 'Annika', remindAt: null }] },
-  { text: 'ik vind het echt leuk hoe spontaan annika is, wil ik haar een keer zeggen', expect: [{ list: 'thoughts', topic: 'Annika', title: 'spontaan' }] },
+  { text: 'ik vraag me af hoe het met Anouk gaat', expect: [{ list: 'thoughts', topic: 'Anouk', remindAt: null }] },
+  { text: 'ik vind het echt leuk hoe spontaan anouk is, wil ik haar een keer zeggen', expect: [{ list: 'thoughts', topic: 'Anouk', title: 'spontaan' }] },
   { text: 'Bram leek vandaag echt gestrest', expect: [{ list: 'thoughts', topic: 'Bram', title: 'gestrest', remindAt: null }] },
-  { text: 'I wonder if Annika liked the concert', expect: [{ list: 'thoughts', topic: 'Annika', title: 'concert', remindAt: null }] },
-  { text: 'Annika: vrijdag samen naar de film?', expect: [{ list: 'thoughts', topic: 'Annika', title: 'samen naar de film', remindAt: null }] },
+  { text: 'I wonder if Anouk liked the concert', expect: [{ list: 'thoughts', topic: 'Anouk', title: 'concert', remindAt: null }] },
+  { text: 'Anouk: vrijdag samen naar de film?', expect: [{ list: 'thoughts', topic: 'Anouk', title: 'samen naar de film', remindAt: null }] },
   { text: 'padel tip: bij de bandeja de bal meer zijwaarts raken', expect: [{ list: 'thoughts', topic: 'Padel', title: 'bandeja' }] },
   { text: 'padel: vaker aan het net na een goede lob', topics: [], expect: [{ list: 'thoughts', topic: 'Padel', title: 'aan het net' }] },
 
   // --- asking or telling someone something is a to-do, never a thought (Jesse, 11 Dec)
-  { text: 'vragen aan Annika hoe haar presentatie ging', expect: [{ list: 'personal', topic: null, title: 'presentatie', remindAt: null }] },
+  { text: 'vragen aan Anouk hoe haar presentatie ging', expect: [{ list: 'personal', topic: null, title: 'presentatie', remindAt: null }] },
   { text: 'aan Bram vragen of hij nog hulp nodig heeft met verhuizen', expect: [{ list: 'personal', topic: null, title: 'verhuizen' }] },
-  { text: 'tell Annika about the concert tickets idea', expect: [{ list: 'personal', topic: null, title: 'concert' }] },
+  { text: 'tell Anouk about the concert tickets idea', expect: [{ list: 'personal', topic: null, title: 'concert' }] },
   // A time before or after the question says when to ask: the reminder, out of the title (Jesse's capture, 11 Dec)...
   {
-    text: 'Annika vragen of haar plantenproject goed gaat morgen 12 uur',
-    expect: [{ list: 'personal', topic: null, titleStart: 'annika vragen of haar plantenproject goed gaat', titleLacks: ['morgen', '12'], remindAt: '2026-11-27 12:00' }],
+    text: 'Anouk vragen of haar plantenproject goed gaat morgen 12 uur',
+    expect: [{ list: 'personal', topic: null, titleStart: 'anouk vragen of haar plantenproject goed gaat', titleLacks: ['morgen', '12'], remindAt: '2026-11-27 12:00' }],
   },
   { text: 'Om 5 uur Demi vragen of het allemaal gelukt is', expect: [{ list: 'personal', topic: null, titleStart: 'demi vragen of het allemaal gelukt is', titleLacks: ['5 uur'], remindAt: '2026-11-26 17:00' }] },
-  { text: 'Annika vanavond vertellen over het nieuwe project', expect: [{ list: 'personal', topic: null, title: 'annika vertellen over het nieuwe project', remindAt: '2026-11-26 20:00' }] },
+  { text: 'Anouk vanavond vertellen over het nieuwe project', expect: [{ list: 'personal', topic: null, title: 'anouk vertellen over het nieuwe project', remindAt: '2026-11-26 20:00' }] },
   { text: 'tomorrow morning ask Bram how the move went', expect: [{ list: 'personal', topic: null, titleStart: 'ask bram how the move went', remindAt: '2026-11-27 07:45' }] },
   { text: 'Pieter vragen hoe het met zijn vader is vanavond', expect: [{ list: 'personal', topic: null, titleStart: 'pieter vragen hoe het met zijn vader is', titleLacks: ['vanavond'], remindAt: '2026-11-26 20:00' }] },
   // ...and a time inside the question is part of it.
-  { text: 'vragen aan Annika of ze vrijdag kan', expect: [{ list: 'personal', topic: null, title: 'vrijdag', remindAt: null }] },
+  { text: 'vragen aan Anouk of ze vrijdag kan', expect: [{ list: 'personal', topic: null, title: 'vrijdag', remindAt: null }] },
   {
-    text: 'melk halen en Annika vragen hoe haar presentatie ging',
+    text: 'melk halen en Anouk vragen hoe haar presentatie ging',
     expect: [g('melk', ['milk'], ['Food']), { list: 'personal', topic: null, title: 'presentatie' }],
   },
 
   // --- to-dos about a person stay to-dos
-  { text: 'zaterdag cadeau voor Annika regelen', expect: [{ list: 'personal', title: 'cadeau', onDate: '2026-11-28', topic: null }] },
-  { text: 'Annika bellen over kerst', expect: [{ list: 'personal', title: 'annika bellen', topic: null }] },
+  { text: 'zaterdag cadeau voor Anouk regelen', expect: [{ list: 'personal', title: 'cadeau', onDate: '2026-11-28', topic: null }] },
+  { text: 'Anouk bellen over kerst', expect: [{ list: 'personal', title: 'anouk bellen', topic: null }] },
   { text: 'Tandarts: morgen om 9 uur bellen', expect: [{ list: 'personal', title: 'tandarts', remindAt: '2026-11-27 09:00', topic: null }] },
   { text: 'boodschappen: melk en eieren', expect: [g('melk', ['milk'], ['Food']), g('eier', ['egg'], ['Food'])] },
 
   // --- a message to send is a to-do; the words in quotation marks stay exactly as typed
   {
-    text: `Tomorrow 18:00 send Annika message: "${ANNIKA_MESSAGE}"`,
-    expect: [{ list: 'personal', titleStart: 'send annika', title: ANNIKA_MESSAGE.toLowerCase(), remindAt: '2026-11-27 18:00', topic: null }],
+    text: `Tomorrow 18:00 send Anouk message: "${ANOUK_MESSAGE}"`,
+    expect: [{ list: 'personal', titleStart: 'send anouk', title: ANOUK_MESSAGE.toLowerCase(), remindAt: '2026-11-27 18:00', topic: null }],
   },
   {
-    text: 'vanavond om 9 uur Annika appen: "Hoe ging je presentatie? Ik ben benieuwd!"',
-    expect: [{ list: 'personal', titleStart: 'annika appen', title: 'hoe ging je presentatie? ik ben benieuwd!', remindAt: '2026-11-26 21:00', topic: null }],
+    text: 'vanavond om 9 uur Anouk appen: "Hoe ging je presentatie? Ik ben benieuwd!"',
+    expect: [{ list: 'personal', titleStart: 'anouk appen', title: 'hoe ging je presentatie? ik ben benieuwd!', remindAt: '2026-11-26 21:00', topic: null }],
   },
   {
     text: 'mail Pieter van finance: "Kunnen we de budgetmeeting naar donderdag verzetten?"',
     expect: [{ list: 'work', titleStart: 'mail pieter', title: 'kunnen we de budgetmeeting naar donderdag verzetten?', remindAt: null, dueAt: null }],
   },
-  { text: 'Annika een berichtje sturen dat ik later ben', expect: [{ list: 'personal', title: 'later', topic: null }] },
+  { text: 'Anouk een berichtje sturen dat ik later ben', expect: [{ list: 'personal', title: 'later', topic: null }] },
 
   // --- letting someone know something practical to arrange is a to-do, even with "zeggen" (Jesse, 10 Dec)
-  { text: 'Annika zeggen dat ze een stekkerdoos meeneemt', expect: [{ list: 'personal', title: 'stekkerdoos', topic: null, remindAt: null }] },
-  { text: 'ik moet tegen Annika zeggen dat ik volgend weekend niet kan', expect: [{ list: 'personal', title: 'volgend weekend', topic: null, remindAt: null }] },
+  { text: 'Anouk zeggen dat ze een stekkerdoos meeneemt', expect: [{ list: 'personal', title: 'stekkerdoos', topic: null, remindAt: null }] },
+  { text: 'ik moet tegen Anouk zeggen dat ik volgend weekend niet kan', expect: [{ list: 'personal', title: 'volgend weekend', topic: null, remindAt: null }] },
   { text: 'Bram laten weten dat hij de sleutels bij de buren kan ophalen', expect: [{ list: 'personal', title: 'sleutels', topic: null }] },
-  { text: 'tell Annika to bring the charger', expect: [{ list: 'personal', title: 'charger', topic: null }] },
+  { text: 'tell Anouk to bring the charger', expect: [{ list: 'personal', title: 'charger', topic: null }] },
   { text: 'vanavond tegen Demi zeggen dat we om 10 uur bij het station afspreken', expect: [{ list: 'personal', title: 'station', topic: null, remindAt: '2026-11-26 20:00' }] },
   { text: 'tegen mijn collega Sanne zeggen dat ze de beamer voor de klantmeeting meeneemt', expect: [{ list: 'work', title: 'beamer', topic: null }] },
-  { text: 'Annika vertellen dat ik later ben vanavond', expect: [{ list: 'personal', title: 'later', topic: null }] },
+  { text: 'Anouk vertellen dat ik later ben vanavond', expect: [{ list: 'personal', title: 'later', topic: null }] },
   // ...and so is telling news or a compliment (Jesse, 11 Dec: a clear task is not a thought).
-  { text: 'Annika vertellen dat ik de baan heb gekregen', expect: [{ list: 'personal', topic: null, title: 'baan' }] },
+  { text: 'Anouk vertellen dat ik de baan heb gekregen', expect: [{ list: 'personal', topic: null, title: 'baan' }] },
   { text: 'tegen Bram zeggen dat ik zijn speech echt mooi vond', expect: [{ list: 'personal', topic: null, title: 'speech' }] },
-  { text: 'tell Annika about the funny thing at the gym', expect: [{ list: 'personal', topic: null, title: 'gym' }] },
+  { text: 'tell Anouk about the funny thing at the gym', expect: [{ list: 'personal', topic: null, title: 'gym' }] },
   // Learning from fixes (2 Dec): the same or a similar capture is filed the way Jesse fixed it...
   { text: 'Jeroen appen', expect: [{ list: 'work', title: 'jeroen' }], ...WITH_FIXES },
   { text: 'schroevendraaier', expect: [{ list: 'groceries', canonical: ['screwdriver'] }], ...WITH_FIXES },
   { text: 'idee: een website die recepten bewaart', expect: [{ list: 'thoughts', topic: 'Side projects' }], ...WITH_FIXES },
   // ...and everything unlike them as usual.
-  { text: 'Annika bellen', expect: [{ list: 'personal', title: 'annika' }], ...WITH_FIXES },
+  { text: 'Anouk bellen', expect: [{ list: 'personal', title: 'anouk' }], ...WITH_FIXES },
   { text: 'melk', expect: [{ list: 'groceries', canonical: ['milk'] }], ...WITH_FIXES },
   { text: 'morgen om 9 uur garage bellen', expect: [{ list: 'personal', remindAt: '2026-11-27 09:00' }], ...WITH_FIXES },
-  { text: 'vragen hoe het met de knie van Annika gaat', expect: [{ list: 'personal', topic: null }], ...WITH_FIXES },
+  { text: 'vragen hoe het met de knie van Anouk gaat', expect: [{ list: 'personal', topic: null }], ...WITH_FIXES },
   // Spoken (4 Dec): a word speech recognition misheard is put right...
   { text: 'morgen de vuilnisbak aan de straat zitten', expect: [{ list: 'personal', title: 'zetten' }], spoken: true },
   { text: 'huur overmaken voor de eerste van de mand', expect: [{ list: 'personal', title: 'maand' }], spoken: true },
   { text: 'fiets naar de fietsenmaker brengen want de bank is lek', expect: [{ list: 'personal', title: 'band' }], spoken: true },
   { text: 'email the landlord about the broken heather', expect: [{ list: 'personal', title: 'heater' }], spoken: true },
-  { text: 'Annika vragen hoe haar presentatie bij de klant kink', expect: [{ list: 'personal', title: 'presentatie bij de klant ging' }], spoken: true },
+  { text: 'Anouk vragen hoe haar presentatie bij de klant kink', expect: [{ list: 'personal', title: 'presentatie bij de klant ging' }], spoken: true },
   // ...and words that make sense stay, also unusual ones and names.
   { text: 'kaarsje aansteken in de kapel voor oma', expect: [{ list: 'personal', title: 'kapel' }], spoken: true },
   { text: 'het Kafka boek terugbrengen naar Bram', expect: [{ list: 'personal', title: 'kafka' }], spoken: true },
   { text: 'zaterdag de dakgoot schoonmaken', expect: [{ list: 'personal', title: 'dakgoot' }], spoken: true },
-  { text: 'Annika vragen of ze zin heeft om zondag te padellen', expect: [{ list: 'personal', title: 'padellen', remindAt: null }], spoken: true },
+  { text: 'Anouk vragen of ze zin heeft om zondag te padellen', expect: [{ list: 'personal', title: 'padellen', remindAt: null }], spoken: true },
 
   // --- info (7 Dec): a fact to look up later, kept character for character, never a reminder
   { text: 'deurcode schuur 1975', expect: [{ list: 'info', titleExact: 'Deurcode schuur 1975', remindAt: null, dueAt: null }] },
@@ -278,5 +278,5 @@ export const CASES: EvalCase[] = [
   { text: 'parkeervergunning verlengen voor vrijdag', expect: [{ list: 'personal', title: 'parkeervergunning', dueAt: '2026-11-27' }] },
   { text: 'garage bellen 020 123 4567', expect: [{ list: 'personal', titleStart: 'garage bellen' }] },
   { text: 'nieuwe pincode aanvragen bij de bank', expect: [{ list: 'personal', title: 'pincode' }] },
-  { text: 'Annika vragen wat het wifi wachtwoord van de padelclub is', expect: [{ list: 'personal', topic: null }] },
+  { text: 'Anouk vragen wat het wifi wachtwoord van de padelclub is', expect: [{ list: 'personal', topic: null }] },
 ];

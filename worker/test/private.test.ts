@@ -240,7 +240,7 @@ describe('reading the cover from the model', () => {
   it('accepts a short cover and tidies small slips', () => {
     expect(parseCoverOutput({ title: '"telefoontje plegen."' }, 'Huisarts bellen over de uitslag')).toBe('Telefoontje plegen');
     // A name's initial keeps its full stop.
-    expect(parseCoverOutput({ title: 'Iets bestellen voor A.' }, 'Cadeau voor Annika bestellen')).toBe('Iets bestellen voor A.');
+    expect(parseCoverOutput({ title: 'Iets bestellen voor A.' }, 'Cadeau voor Anouk bestellen')).toBe('Iets bestellen voor A.');
     expect(parseCoverOutput({ title: '"Vragen naar B."' }, 'Bram vragen hoe het gaat')).toBe('Vragen naar B.');
   });
 
@@ -269,8 +269,8 @@ describe('reading the cover from the model', () => {
   it('sends the note, its kind and its language, and forces the tool', () => {
     expect(buildCoverMessage({ text: 'Condooms', list: 'groceries', topic: null })).toContain('Kind: shopping item');
     expect(buildCoverMessage({ text: 'huisarts bellen', list: 'work', topic: null })).toContain('Kind: to-do (work)');
-    const thought = buildCoverMessage({ text: 'ik wil haar vertellen dat ik me rot voel over de ruzie', list: 'thoughts', topic: 'Annika' });
-    expect(thought).toContain('Kind: thought\n\nTopic: Annika');
+    const thought = buildCoverMessage({ text: 'ik wil haar vertellen dat ik me rot voel over de ruzie', list: 'thoughts', topic: 'Anouk' });
+    expect(thought).toContain('Kind: thought\n\nTopic: Anouk');
     expect(thought).toContain('Write the cover title in Dutch.');
     expect(thought).toContain('<note>\nik wil haar vertellen dat ik me rot voel over de ruzie\n</note>');
     expect(buildCoverMessage({ text: 'ask HR about the raise before my review', list: 'work', topic: null })).toContain('Write the cover title in English.');
@@ -284,12 +284,12 @@ describe('making cover titles', () => {
   it('covers private items of every list but Info, and nothing else', async () => {
     const todo = await put('w sollicitatiebrief afmaken', 1, { private: true, provisional: false });
     const grocery = await put('g condooms', 2, { private: true, provisional: false });
-    const thought = await put('t Annika: ik voel me rot over zondag', 3, { private: true });
+    const thought = await put('t Anouk: ik voel me rot over zondag', 3, { private: true });
     await put('c Bank: pincode 1234', 4, { private: true });
     await put('w kwartaalcijfers nakijken', 4, { provisional: false });
     expect(await coverPending(coverDeps(), 10, 1000)).toMatchObject({ covered: 3, failed: 0 });
     expect(coverCalls.map((c) => [c.list, c.topic])).toEqual([
-      ['thoughts', 'Annika'],
+      ['thoughts', 'Anouk'],
       ['groceries', null],
       ['work', null],
     ]);
@@ -414,7 +414,7 @@ describe('covers inside the sync request and on the cron', () => {
       const tool = toolOf(init);
       return reply(tool, { title: tool === HEADLINE_TOOL_NAME ? 'Ruzie van zondag uitpraten' : 'Over zondag' });
     });
-    const made = createCapture('t Annika: ik wil haar vertellen dat ik me nog steeds rot voel over de ruzie van zondag', 'typed', at(3), S, newId, []);
+    const made = createCapture('t Anouk: ik wil haar vertellen dat ik me nog steeds rot voel over de ruzie van zondag', 'typed', at(3), S, newId, []);
     const body = (await (await post({ since: 0, captures: [made.capture], items: [{ ...made.item, private: true }] })).json()) as SyncResponse;
     expect(body.items[0]).toMatchObject({ private: true, cover: 'Over zondag', headline: 'Ruzie van zondag uitpraten' });
   });

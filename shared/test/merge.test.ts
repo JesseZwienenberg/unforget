@@ -115,10 +115,10 @@ describe('parseSyncRequest', () => {
   });
 
   it('accepts thoughts with a topic, tidies the topic, and keeps "no topic sent" apart from "no topic"', () => {
-    const thought = { ...good().items[0]!, list: 'thoughts', topic: '  Annika \n ' };
+    const thought = { ...good().items[0]!, list: 'thoughts', topic: '  Anouk \n ' };
     const parsed = parseSyncRequest({ items: [thought, { ...thought, topic: '   ' }, { ...thought, topic: null }] }, now);
     expect(parsed.ok && parsed.value.items.map((i) => [i.list, i.topic])).toEqual([
-      ['thoughts', 'Annika'],
+      ['thoughts', 'Anouk'],
       ['thoughts', null],
       ['thoughts', null],
     ]);

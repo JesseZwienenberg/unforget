@@ -63,7 +63,7 @@ try {
   await end();
   await page.waitForFunction((n) => window.__made.length === n + 1 && window.__made.at(-1).started, sessions);
   if ((await stop.count()) !== 1) throw new Error('a pause ended listening');
-  const second = 'en daarna wil ik Annika vragen hoe haar presentatie op het werk ging';
+  const second = 'en daarna wil ik Anouk vragen hoe haar presentatie op het werk ging';
   await hear([second]);
   if ((await box.inputValue()) !== `bel de tandarts ${second}`) throw new Error('the second session was not added to the first');
   await page.waitForFunction(() => document.querySelector('input[aria-label="Capture"]').scrollLeft > 0);

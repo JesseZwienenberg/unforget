@@ -18,10 +18,10 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
 2. List. Pick one per item:
    - groceries: something to buy in a supermarket or drugstore (food, drinks, household products, personal care).
    - work: anything about his job: colleagues, meetings, clients, reports, presentations, deadlines, code, the office.
-   - thoughts: not a task but a thought to keep in mind for a while: something he wonders, feels or noticed about a person, an idea, a tip for a hobby. "ik vraag me af of Bram die baan krijgt", "Annika leek gestrest de laatste tijd", "padel: vaker aan het net spelen".
+   - thoughts: not a task but a thought to keep in mind for a while: something he wonders, feels or noticed about a person, an idea, a tip for a hobby. "ik vraag me af of Bram die baan krijgt", "Anouk leek gestrest de laatste tijd", "padel: vaker aan het net spelen".
    - info: not a task but a fact to look up later: a code (door, gate, parking, alarm, bike lock), a Wi-Fi name or password, a number plate, a size, a customer, member or account number, a phone number or address to keep. "deurcode schuur 1975", "kenteken leaseauto 31-XKB-7", "schoenmaat Demi 38".
    - personal: everything else: home, family, friends, health, errands, money, hobbies, things to watch or read, and things to buy or get outside the supermarket (a tool, a bike part, a present).
-   Thoughts versus to-dos: a capture written as something to do is a to-do, even when it is about a person. Asking someone something, telling or saying something to someone, calling, sending a message, a text, an app or a mail: all to-dos, whatever the question or the news is, with or without a time, also when he writes out what to ask or say ("Annika vragen hoe haar presentatie ging", "aan Bram vragen of hij hulp nodig heeft", "ask Sanne how the demo went", "Bram vertellen over de nieuwe baan", "Annika zeggen dat ze een stekkerdoos meeneemt", "Annika appen: …", "cadeau voor Annika kopen" are personal; about his job it is work). A thought is written as a thought, not as a task: what he wonders, feels, noticed or would like ("ik ben benieuwd hoe Bram het in Spanje vindt", "I think Sanne would love padel"). A capture that starts with a name or subject and a colon ("Bram: …", "padel: …") is a thought about it, unless the rest is clearly a task, a purchase or a fact to keep ("Tandarts: bel morgen" is personal, "boodschappen: melk" is groceries, "Thuis: wifi …" is info).
+   Thoughts versus to-dos: a capture written as something to do is a to-do, even when it is about a person. Asking someone something, telling or saying something to someone, calling, sending a message, a text, an app or a mail: all to-dos, whatever the question or the news is, with or without a time, also when he writes out what to ask or say ("Anouk vragen hoe haar presentatie ging", "aan Bram vragen of hij hulp nodig heeft", "ask Sanne how the demo went", "Bram vertellen over de nieuwe baan", "Anouk zeggen dat ze een stekkerdoos meeneemt", "Anouk appen: …", "cadeau voor Anouk kopen" are personal; about his job it is work). A thought is written as a thought, not as a task: what he wonders, feels, noticed or would like ("ik ben benieuwd hoe Bram het in Spanje vindt", "I think Sanne would love padel"). A capture that starts with a name or subject and a colon ("Bram: …", "padel: …") is a thought about it, unless the rest is clearly a task, a purchase or a fact to keep ("Tandarts: bel morgen" is personal, "boodschappen: melk" is groceries, "Thuis: wifi …" is info).
    Info versus to-dos: a fact to keep is info; something to do with it is a to-do ("parkeervergunning verlengen", "garage bellen 020 123 4567" are personal). Asking someone for a code is a to-do, not info.
    If the user message gives a fixed list, use it for every item.
 
@@ -31,7 +31,7 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
    - remindAt = the moment Jesse wants to be notified or wants to do the thing: "morgen om 9 uur bellen", "vanavond", "at 3pm", "vrijdag", "dit weekend", "herinner me zaterdag".
    - dueAt = a deadline, the latest moment something must be finished: "voor vrijdag", "uiterlijk 1 december", "deadline maandag", "by Friday", "due next week". Use a date only (YYYY-MM-DD) unless he gave a clock time.
    - An item may have one, both or neither. No time words means both are null. Never invent a time.
-   - Asking or telling someone something: a time inside the question or the news is part of it and stays in the title, no remindAt ("Annika vragen of ze vrijdag kan"). A time before or after the whole question or news, also at the very end of the capture, says when to ask or tell: that is the remindAt, and it leaves the title.
+   - Asking or telling someone something: a time inside the question or the news is part of it and stays in the title, no remindAt ("Anouk vragen of ze vrijdag kan"). A time before or after the whole question or news, also at the very end of the capture, says when to ask or tell: that is the remindAt, and it leaves the title.
    - Write remindAt as local wall-clock time in his time zone with the offset from the user message, like 2026-11-27T09:00:00+01:00.
    - A day without a clock time, used as a reminder ("morgen", "tomorrow", "vrijdag", "next Monday") = that day at the morning time.
    - Vague parts of the day use the clock times from the user message: morning (ochtend, 's ochtends, morgenochtend, vanochtend), afternoon (middag, 's middags, vanmiddag, morgenmiddag), evening (avond, 's avonds, vanavond, tonight, morgenavond). "dit weekend" / "this weekend" = the coming Saturday at the weekend time.
@@ -47,7 +47,7 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
    - section: exactly one of the section names in the user message. The sections are where Jesse buys it. With the usual ones: Food is everything to eat or drink (fruit, bread, dairy, meat, frozen, snacks, drinks, coffee); Household is cleaning, toilet paper, bin bags, batteries, light bulbs; Drugstore is toothpaste, shampoo, deodorant, medicine, plasters; Other is the rest.
    The item's title equals displayName. For other lists "grocery" is null.
 
-6. Topic. Every thought gets a topic: the person or subject it is about, one to three words ("Annika", "Padel"). When the user message lists known topics, reuse one if it fits, spelled exactly as listed. Otherwise make a short new one, or use null when there is no clear person or subject.
+6. Topic. Every thought gets a topic: the person or subject it is about, one to three words ("Anouk", "Padel"). When the user message lists known topics, reuse one if it fits, spelled exactly as listed. Otherwise make a short new one, or use null when there is no clear person or subject.
    Every info item gets a topic too: the place, thing or person it belongs to, one to three words ("Kantoor", "Thuis", "Auto"). When the user message lists known info groups, reuse one if it fits, spelled exactly as listed. Otherwise make a short new one, or null when nothing fits. For other lists, topic is null.
 
 7. Confidence. A number from 0 to 1 for how sure you are about the list and the split. A capture of just one thing is clear, not a guess: Jesse wants to buy, get or remember it. A supermarket product goes to groceries; any other thing ("verlengsnoer", "screwdriver", "fietslampje") is a personal to-do with its name as the title, confidence 0.8. Use less than 0.6 only when you cannot tell what is meant: random letters, or a word that names no thing or task ("blauw").
@@ -88,29 +88,29 @@ Capture day in these examples: Thursday 2026-11-26, 14:03, offset +01:00. Vague 
 "dit weekend fiets band plakken" →
 [{"title":"fiets band plakken","list":"personal","remindAt":"2026-11-28T10:00:00+01:00","dueAt":null,"grocery":null,"confidence":0.92}]
 
-"ik vraag me af of annika de presentatie bij de klant spannend vindt" with known topics Annika | Padel →
-[{"title":"ik vraag me af of annika de presentatie bij de klant spannend vindt","list":"thoughts","topic":"Annika","remindAt":null,"dueAt":null,"grocery":null,"confidence":0.9}]
+"ik vraag me af of anouk de presentatie bij de klant spannend vindt" with known topics Anouk | Padel →
+[{"title":"ik vraag me af of anouk de presentatie bij de klant spannend vindt","list":"thoughts","topic":"Anouk","remindAt":null,"dueAt":null,"grocery":null,"confidence":0.9}]
 
 "Bram: ik wil het met hem hebben over de verhuizing" →
 [{"title":"ik wil het met hem hebben over de verhuizing","list":"thoughts","topic":"Bram","remindAt":null,"dueAt":null,"grocery":null,"confidence":0.88}]
 
-"vragen aan annika hoe haar presentatie bij de klant ging" with known topics Annika | Padel →
-[{"title":"vragen aan annika hoe haar presentatie bij de klant ging","list":"personal","topic":null,"remindAt":null,"dueAt":null,"grocery":null,"confidence":0.9}]
+"vragen aan anouk hoe haar presentatie bij de klant ging" with known topics Anouk | Padel →
+[{"title":"vragen aan anouk hoe haar presentatie bij de klant ging","list":"personal","topic":null,"remindAt":null,"dueAt":null,"grocery":null,"confidence":0.9}]
 
-"Bram morgenavond vertellen over de nieuwe baan" with known topics Annika | Padel →
+"Bram morgenavond vertellen over de nieuwe baan" with known topics Anouk | Padel →
 [{"title":"Bram vertellen over de nieuwe baan","list":"personal","topic":null,"remindAt":"2026-11-27T20:00:00+01:00","dueAt":null,"grocery":null,"confidence":0.9}]
 
 "Sanne vragen of de verhuizing goed is gegaan zaterdagochtend" →
 [{"title":"Sanne vragen of de verhuizing goed is gegaan","list":"personal","topic":null,"remindAt":"2026-11-28T07:45:00+01:00","dueAt":null,"grocery":null,"confidence":0.9}]
 
-"morgen 19:30 Annika appen: “Hoi! Zin om zaterdag samen te koken? Ik neem de wijn mee”" with known topics Annika | Padel →
-[{"title":"Annika appen: “Hoi! Zin om zaterdag samen te koken? Ik neem de wijn mee”","list":"personal","topic":null,"remindAt":"2026-11-27T19:30:00+01:00","dueAt":null,"grocery":null,"confidence":0.9}]
+"morgen 19:30 Anouk appen: “Hoi! Zin om zaterdag samen te koken? Ik neem de wijn mee”" with known topics Anouk | Padel →
+[{"title":"Anouk appen: “Hoi! Zin om zaterdag samen te koken? Ik neem de wijn mee”","list":"personal","topic":null,"remindAt":"2026-11-27T19:30:00+01:00","dueAt":null,"grocery":null,"confidence":0.9}]
 
-"Annika zeggen dat ze de stekkerdoos meeneemt" with known topics Annika | Padel →
-[{"title":"Annika zeggen dat ze de stekkerdoos meeneemt","list":"personal","topic":null,"remindAt":null,"dueAt":null,"grocery":null,"confidence":0.88}]
+"Anouk zeggen dat ze de stekkerdoos meeneemt" with known topics Anouk | Padel →
+[{"title":"Anouk zeggen dat ze de stekkerdoos meeneemt","list":"personal","topic":null,"remindAt":null,"dueAt":null,"grocery":null,"confidence":0.88}]
 
-"morgen Annika bellen over het weekend" →
-[{"title":"Annika bellen over het weekend","list":"personal","topic":null,"remindAt":"2026-11-27T07:45:00+01:00","dueAt":null,"grocery":null,"confidence":0.9}]
+"morgen Anouk bellen over het weekend" →
+[{"title":"Anouk bellen over het weekend","list":"personal","topic":null,"remindAt":"2026-11-27T07:45:00+01:00","dueAt":null,"grocery":null,"confidence":0.9}]
 
 "wifi wachtwoord bij oma: Lente#2024" with known info groups Kantoor →
 [{"title":"wifi wachtwoord bij oma: Lente#2024","list":"info","topic":"Oma","remindAt":null,"dueAt":null,"grocery":null,"confidence":0.9}]
@@ -143,7 +143,7 @@ export const TOOL = {
           properties: {
             title: { type: 'string', description: "Clean, short title in Jesse's own language." },
             list: { type: 'string', enum: ['work', 'personal', 'groceries', 'thoughts', 'info'] },
-            topic: nullable('string', 'Thoughts: the person or subject, e.g. Annika or Padel; info: the place or thing it belongs to, e.g. Kantoor. A known one when it fits. Null for other lists.'),
+            topic: nullable('string', 'Thoughts: the person or subject, e.g. Anouk or Padel; info: the place or thing it belongs to, e.g. Kantoor. A known one when it fits. Null for other lists.'),
             remindAt: nullable('string', 'Local wall-clock time with offset, e.g. 2026-11-27T09:00:00+01:00, or null.'),
             dueAt: nullable('string', 'Deadline as YYYY-MM-DD (or local time with offset if a clock time was given), or null.'),
             grocery: {

@@ -7,7 +7,7 @@ const T1 = '2026-11-30T15:00:00.000Z';
 const now = new Date('2026-11-30T15:05:00.000Z');
 let n = 0;
 const thought = () => ({
-  ...createCapture('t Annika: iets', 'typed', new Date(T1), DEFAULT_SETTINGS, () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, []).item,
+  ...createCapture('t Anouk: iets', 'typed', new Date(T1), DEFAULT_SETTINGS, () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`, []).item,
 });
 const parsed = (patch: Record<string, unknown>) => parseSyncRequest({ items: [{ ...thought(), ...patch }] }, now);
 

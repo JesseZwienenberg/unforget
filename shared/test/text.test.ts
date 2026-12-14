@@ -56,7 +56,7 @@ describe('cost', () => {
 
 describe('quotedPassages: the message to copy', () => {
   it('takes the words inside double quotation marks, several in order', () => {
-    expect(quotedPassages('Send Annika message: "Hey, free this weekend?"')).toEqual(['Hey, free this weekend?']);
+    expect(quotedPassages('Send Anouk message: "Hey, free this weekend?"')).toEqual(['Hey, free this weekend?']);
     expect(quotedPassages('appen: “kom je?” en „tot zo”')).toEqual(['kom je?', 'tot zo']);
   });
 });

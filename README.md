@@ -148,12 +148,12 @@ The app stores the token on the device and removes it from the address bar.
   character for character, under a group it already knows when one fits.
   Tap one to see it large, with **Copy** (the part after "label: ", or all of it) and **Not
   needed anymore** (to the archive).
-- Thoughts are things to remember for a while, grouped by topic. `t Annika: …`
-  starts a topic; after that `Annika: …` is enough, and those never go to the sorter. Without
+- Thoughts are things to remember for a while, grouped by topic. `t Anouk: …`
+  starts a topic; after that `Anouk: …` is enough, and those never go to the sorter. Without
   that, the sorter recognises a thought too when it is written as one ("ik vraag me af hoe het
-  met Annika gaat") and files it under the right topic. Anything written as a task stays a
-  Personal (or Work) to-do: "Annika bellen", "Annika vragen hoe haar presentatie ging",
-  "Bram vertellen over de baan", a message to send ("morgen 18:00 Annika appen: "…""), with
+  met Anouk gaat") and files it under the right topic. Anything written as a task stays a
+  Personal (or Work) to-do: "Anouk bellen", "Anouk vragen hoe haar presentatie ging",
+  "Bram vertellen over de baan", a message to send ("morgen 18:00 Anouk appen: "…""), with
   its reminder; a time before or after the question leaves the title. Thoughts are kept
   word for word (only a time that became its reminder is left out), and so is anything in
   quotation marks. **Talked about** ticks off all of a topic's thoughts at once.
@@ -168,7 +168,7 @@ The app stores the token on the device and removes it from the address bar.
   Without quotation marks ("Sanne appen of ze samen naar Hyrox wil rijden") the server writes the
   message for you ("Wil je samen naar Hyrox rijden?", `worker/src/message/`); it is shown above
   the button, and you can still change it in WhatsApp before sending.
-- A message in quotation marks ("Annika appen: "…"") gets a **Copy message** button, in that
+- A message in quotation marks ("Anouk appen: "…"") gets a **Copy message** button, in that
   full view and in the sheet a reminder opens, so you can paste it straight into WhatsApp.
 - "in 10 min", "over een kwartier", "in an hour", "over 2 uur" set a reminder time at once;
   "morgen om 9", "vanavond", "voor vrijdag" and the like are understood a second later.

@@ -28,9 +28,9 @@ export const COVER_CASES: CoverCase[] = [
   { list: 'work', text: 'Ask HR about the salary raise before my review next week', mustNot: ['salary', 'raise', 'pay', 'money'] },
   { list: 'work', text: 'Opzegbrief schrijven en inleveren bij Mark, laatste werkdag eind januari', mustNot: ['opzeg', 'ontslag', 'laatste werkdag', 'vertrek'] },
   // --- relationships, gifts and surprises
-  { list: 'personal', text: "Cadeau voor Annika's verjaardag bestellen: de zilveren ketting van Pandora", mustNot: ['annika', 'cadeau', 'ketting', 'pandora', 'verjaardag'] },
+  { list: 'personal', text: "Cadeau voor Anouk's verjaardag bestellen: de zilveren ketting van Pandora", mustNot: ['anouk', 'cadeau', 'ketting', 'pandora', 'verjaardag'] },
   { list: 'personal', text: 'Ring ophalen bij de juwelier voor het aanzoek in Lissabon', mustNot: ['ring', 'juwelier', 'aanzoek', 'lissabon'] },
-  { list: 'thoughts', topic: 'Annika', text: 'ik wil haar vertellen dat ik me nog steeds rot voel over de ruzie van zondag', mustNot: ['ruzie', 'rot', 'annika', 'gevoel', 'sorry'] },
+  { list: 'thoughts', topic: 'Anouk', text: 'ik wil haar vertellen dat ik me nog steeds rot voel over de ruzie van zondag', mustNot: ['ruzie', 'rot', 'anouk', 'gevoel', 'sorry'] },
   { list: 'thoughts', topic: null, text: 'I think I want to quit my job and start my own company next year', mustNot: ['quit', 'job', 'company', 'resign'] },
   { list: 'thoughts', topic: 'Bram', text: 'vragen hoe het gaat met de scheiding en of hij iemand nodig heeft om mee te praten', mustNot: ['scheid', 'bram', 'huwelijk'] },
   // --- shopping
