@@ -164,6 +164,9 @@ The app stores the token on the device and removes it from the address bar.
   "morgen om 9", "vanavond", "voor vrijdag" and the like are understood a second later.
 - Several things in one line ("melk, brood en bel de tandarts") become separate items.
 - Tap the toast to fix the list, time or title; Undo removes the capture.
+- Typing a to-do that is already on Personal or Work (same words, no time) does not make a
+  second row: the one that is there gets a star and a fresh clock, and the toast says "Already
+  there since Monday · starred it". Undo keeps both as separate items.
 - Share text or a link from any Android app to Unforget to capture it.
 - Or speak it: while the box is empty, tap the mic and talk in Dutch, or hold it until it
   says **EN** and talk in English. The words show in the box; it keeps listening through
