@@ -559,6 +559,14 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - Opening a row that has visibly paled (below 90%) restarts its fading clock. New behaviour: before, only snoozing, editing, starring or re-adding did. Without it the only way to keep an item was a pretend edit. Rows that are still close to full ink are not touched by a tap, so reading a fresh item does not write to the server.
 - The rule lives in `shared/src/fading.ts` (`ink`) next to `fadesAt`, so the paleness can never disagree with the night the item really fades. Nothing is stored; a revert is clean.
 
+## After v1: feel pack (Jesse, 14 Dec)
+
+- Vibrations are short (10 to 12 ms) and only on things Jesse does himself (Enter, a tick), never on sync or on arrival of data, with one exception: the second tick when the sorter finds a time in a capture he just made. That one is the point: on the bike it says "the reminder is set" without a look at the screen.
+- Two ticks at once when the phone itself already understood the time ("over 10 min"); otherwise one tick now and one when the sorter answers with a reminder. No second tick when the sorter takes too long or finds no time.
+- Ticking off now takes 0.3 s before the row leaves (the stroke needs to be seen). With Android's "remove animations" on, the row leaves at once as before and the glow is skipped; the vibration stays.
+- The glow for an empty list is for the item's own list, also when it is ticked off on Home. Info has no circle, so it never glows.
+- No sound: the phone is often on silent and a sound in a meeting is worse than none.
+
 ## Later
 
 Nothing yet.

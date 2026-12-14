@@ -3,6 +3,7 @@
   import { dueDate, formatDay, formatWhen, localDate } from '$shared/time';
   import { LIST_NAMES, type Item } from '$shared/types';
   import { app } from '../lib/app.svelte';
+  import { DONE, feel, stillMotion } from '../lib/feel';
   import { itemLabel } from '../lib/views';
 
   let { item, showList = false }: { item: Item; showList?: boolean } = $props();
@@ -17,19 +18,31 @@
   const covered = $derived(Boolean(item.private));
   // Ink that fades: an untouched, undated row is drawn paler the closer it is to fading.
   const strength = $derived(ink(item, app.now, app.settings));
+
+  // Ticking off: a tick in the hand, the circle fills in the list's colour and a stroke runs
+  // through the words; then the row leaves as before.
+  const STROKE_MS = 320;
+  let ticking = $state(false);
+  function tickOff() {
+    if (ticking) return;
+    feel(DONE);
+    if (stillMotion()) return void app.setDone(item.id, true);
+    ticking = true;
+    setTimeout(() => void app.setDone(item.id, true), STROKE_MS);
+  }
 </script>
 
-<li class:starred={item.starred} class:late={remindLate || dueLate}>
+<li class:starred={item.starred} class:late={remindLate || dueLate} class:ticking data-of={item.list}>
   {#if item.list === 'info'}
     <!-- Info is kept to be looked up, not ticked off: a mark instead of the circle. -->
     <span class="keep" aria-hidden="true"></span>
   {:else}
-    <button type="button" class="check" aria-label="Mark done: {label}" onclick={() => app.setDone(item.id, true)}>
+    <button type="button" class="check" aria-label="Mark done: {label}" onclick={tickOff}>
       <span aria-hidden="true"></span>
     </button>
   {/if}
   <button type="button" class="body" onclick={() => app.open(item)}>
-    <span class="title" style:opacity={strength < 1 ? strength.toFixed(2) : undefined}>{#if covered}<span class="lock" role="img" aria-label="Private"></span>{/if}{label}</span>
+    <span class="title" style:opacity={strength < 1 ? strength.toFixed(2) : undefined}>{#if covered}<span class="lock" role="img" aria-label="Private"></span>{/if}<span class="words">{label}</span></span>
     {#if warning}<span class="warning">⚠ {warning}</span>{/if}
     {#if item.remindAt || due || showList || item.unsorted}
       <span class="meta">
@@ -124,6 +137,41 @@
   .check:active span {
     background: linear-gradient(135deg, var(--g1), var(--g2));
     border-color: transparent;
+  }
+  /* ticking off: the circle fills in the list's colour, a stroke runs through the words */
+  li[data-of='work'] {
+    --own: var(--c-work);
+  }
+  li[data-of='personal'] {
+    --own: var(--c-personal);
+  }
+  li[data-of='groceries'] {
+    --own: var(--c-groceries);
+  }
+  li[data-of='thoughts'] {
+    --own: var(--c-thoughts);
+  }
+  .check span {
+    transition:
+      background 0.18s ease,
+      border-color 0.18s ease,
+      box-shadow 0.18s ease;
+  }
+  li.ticking .check span {
+    background: var(--own, var(--accent));
+    border-color: transparent;
+    box-shadow: 0 0 0.7rem color-mix(in srgb, var(--own, var(--accent)) 70%, transparent);
+  }
+  .words {
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 56% / 0% 1.5px;
+    transition: background-size 0.3s ease-out;
+  }
+  li.ticking .words {
+    background-size: 100% 1.5px;
+  }
+  li.ticking .body {
+    opacity: 0.6;
+    transition: opacity 0.3s ease;
   }
   .body {
     flex: 1;
