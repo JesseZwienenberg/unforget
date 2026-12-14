@@ -7,7 +7,7 @@ import { splitPrivate } from '$shared/private';
 import { capitalizeFirst } from '$shared/text';
 import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from '$shared/settings';
 import { resolveSnooze } from '$shared/snooze';
-import { formatWhen } from '$shared/time';
+import { formatDay, formatWhen, localDate } from '$shared/time';
 import { knownTopics, topicKey } from '$shared/topics';
 import { LIST_NAMES, LISTS, type CaptureSource, type Item, type VisibleList } from '$shared/types';
 import { BackStack } from './back';
@@ -18,7 +18,7 @@ import { currentPushState, sendTest, subscribe, type PushState } from './push';
 import { registerServiceWorker, requestPersistentStorage, type ShellStatus } from './pwa';
 import type { Config, Storage } from './storage/types';
 import { OfflineError, runSync, UnauthorizedError } from './sync';
-import { groceryAfterEdit, opensInFull, shownText } from './views';
+import { groceryAfterEdit, opensInFull, shownText, twinOf } from './views';
 
 export type Tab = 'home' | VisibleList;
 /** Home first, then the lists: the order of swiping, and of the tabs above the box (Home is the house at the top left). */
@@ -360,7 +360,7 @@ class App {
 
   /** The single entry point for every capture input (text box, share sheet, later a widget).
    *  spoken: said with the app's mic, so the sorter also puts right misheard words. */
-  async capture(text: string, source: CaptureSource, { spoken = false }: { spoken?: boolean } = {}): Promise<void> {
+  async capture(text: string, source: CaptureSource, { spoken = false, apart = false }: { spoken?: boolean; apart?: boolean } = {}): Promise<void> {
     const typedAt = new Date(); // before any waiting: relative times count from here
     if (!text.trim()) return;
     try {
@@ -371,6 +371,9 @@ class App {
     }
     const { capture, item } = createCapture(text, source, typedAt, this.settings, newId, knownTopics(this.items), knownTopics(this.items, 'info'));
     if (spoken) capture.spoken = true;
+    // Typed twice means it matters: the same to-do again stars the one that is there.
+    const twin = apart ? null : twinOf(this.items, item);
+    if (twin) return this.alreadyThere(twin, typedAt, () => void this.capture(text, source, { spoken, apart: true }));
     // Without a prefix the sorter decides the list. If it can answer right away, wait
     // for it instead of showing the item under Personal first. A thought the device
     // filed itself (prefix or known topic) is final and never waits.
@@ -407,6 +410,29 @@ class App {
       return;
     }
     this.afterWrite();
+  }
+
+  /**
+   * A capture that says the same as an open to-do: no second row. The one that is there gets
+   * a star and a fresh fading clock. Undo puts it back as it was and saves the capture as its
+   * own item after all (for when they really are two things).
+   */
+  private async alreadyThere(twin: Item, typedAt: Date, saveApart: () => void): Promise<void> {
+    const before = { starred: Boolean(twin.starred), touchedAt: twin.touchedAt };
+    await this.change(twin.id, { starred: true });
+    this.now = typedAt;
+    feel(SAVED);
+    const today = localDate(typedAt, this.timeZone);
+    const day = localDate(new Date(twin.createdAt), this.timeZone);
+    const since = day === today ? '' : ` since ${formatDay(day, today)}`;
+    this.showToast({
+      text: `Already there${since} · ${before.starred ? 'still starred' : 'starred it'}`,
+      hint: 'Tap to open · Undo keeps both',
+      itemId: twin.id,
+      undo: () => {
+        void this.change(twin.id, { ...before }, false).then(saveApart);
+      },
+    });
   }
 
   /** The sorter answered, or took too long: the item may now show under its list. */
@@ -490,7 +516,7 @@ class App {
     const old = this.items.find((i) => i.id === id);
     if (!old) return null;
     const stamp = new Date().toISOString();
-    const next: Item = { ...old, ...patch, updatedAt: this.bump(old, stamp), touchedAt: touch ? stamp : old.touchedAt };
+    const next: Item = { ...old, ...patch, updatedAt: this.bump(old, stamp), touchedAt: touch ? stamp : (patch.touchedAt ?? old.touchedAt) };
     this.items = next.deletedAt ? this.items.filter((i) => i.id !== id) : this.items.map((i) => (i.id === id ? next : i));
     await this.storage.saveItems([next]);
     this.afterWrite();

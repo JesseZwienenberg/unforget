@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '$shared/capture';
 import { DEFAULT_SETTINGS } from '$shared/settings';
 import type { Item } from '$shared/types';
-import { archiveView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isOverdue, itemLabel, listItems, nextUp, opensInFull, thoughtsView, todayView, untilText } from '../src/lib/views';
+import { archiveView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isOverdue, itemLabel, listItems, nextUp, opensInFull, thoughtsView, todayView, twinOf, untilText, wording } from '../src/lib/views';
 
 const TZ = 'Europe/Amsterdam';
 const NOW = new Date('2026-11-26T13:00:00.000Z'); // Thu 26 Nov 14:00 local
@@ -54,6 +54,41 @@ describe('next up (the card on Home)', () => {
     expect(dayLine(1, '13:43')).toBe('Quiet day: 1 thing, next at 13:43');
     expect(dayLine(4, null)).toBe('Steady day: 4 things');
     expect(dayLine(7, '09:00')).toBe('Full day: 7 things, next at 09:00');
+  });
+});
+
+describe('typed twice', () => {
+  const old = item('p Tandarts bellen', {}, 1);
+  it('ignores capitals, accents, punctuation and spacing', () => {
+    expect(wording('  Café  De Hoek: proberen!! ')).toBe('cafe de hoek proberen');
+    expect(twinOf([old], item('tandarts   bellen.', {}, 5))?.id).toBe(old.id);
+    expect(twinOf([old], item('w TANDARTS bellen', {}, 5))?.id).toBe(old.id);
+  });
+
+  it('other words are another item', () => {
+    expect(twinOf([old], item('tandarts bellen voor Sanne', {}, 5))).toBeNull();
+    expect(twinOf([old], item('tandarts mailen', {}, 5))).toBeNull();
+  });
+
+  it('a capture with a time is never swallowed', () => {
+    expect(twinOf([old], item('p tandarts bellen', { remindAt: '2026-11-26T15:00:00.000Z' }, 5))).toBeNull();
+    expect(twinOf([old], item('p tandarts bellen', { dueAt: '2026-11-28' }, 5))).toBeNull();
+  });
+
+  it('only open, non-private Personal and Work to-dos match', () => {
+    const fresh = () => item('tandarts bellen', {}, 5);
+    expect(twinOf([{ ...old, status: 'done' }], fresh())).toBeNull();
+    expect(twinOf([{ ...old, status: 'archived' }], fresh())).toBeNull();
+    expect(twinOf([{ ...old, deletedAt: '2026-11-26T12:30:00.000Z' }], fresh())).toBeNull();
+    expect(twinOf([{ ...old, private: true }], fresh())).toBeNull();
+    expect(twinOf([item('t Sanne: tandarts bellen', {}, 1)], fresh())).toBeNull();
+    expect(twinOf([item('g melk', {}, 1)], item('g melk', {}, 5))).toBeNull();
+    expect(twinOf([old], item('x tandarts bellen', {}, 5))).toBeNull();
+  });
+
+  it('with several twins the oldest one is kept', () => {
+    const older = item('w tandarts bellen', { createdAt: '2026-11-20T10:00:00.000Z' }, 2);
+    expect(twinOf([old, older], item('tandarts bellen', {}, 5))?.id).toBe(older.id);
   });
 });
 

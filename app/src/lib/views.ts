@@ -72,6 +72,30 @@ export function homeView(items: Item[], now: Date, timeZone: string): HomeView {
   return { ...pinned, starred, days };
 }
 
+/** Wording without capitals, accents, punctuation and extra spaces: "Tandarts bellen!" = "tandarts  bellen". */
+export function wording(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLocaleLowerCase('nl')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/**
+ * Typed twice: the open Personal or Work to-do that says the same as a fresh capture, if any
+ * (the oldest one). Only for a capture without a time: a new time is new information. Private
+ * items, groceries (they merge by themselves), thoughts and Info never match.
+ */
+export function twinOf(items: Item[], fresh: Item): Item | null {
+  const todo = (i: Item) => (i.list === 'personal' || i.list === 'work') && !i.private;
+  if (!todo(fresh) || fresh.remindAt || fresh.dueAt) return null;
+  const words = wording(fresh.title);
+  if (!words) return null;
+  const twins = items.filter((i) => open(i) && todo(i) && i.id !== fresh.id && wording(i.title) === words);
+  return twins.sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] ?? null;
+}
+
 /**
  * Next up: the open item whose reminder is the first one still to come today (local time).
  * Null when nothing timed is left today: Home then shows no card.

@@ -575,6 +575,14 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - "next at", not "first at": later in the day the first thing is already behind you.
 - A private item shows its cover on the card, like its row.
 
+## After v1: typed twice means it matters (Jesse, 14 Dec)
+
+- "The same" means the same words after dropping capitals, accents, punctuation and extra spaces. No AI and no "almost the same": a wrong merge hides a capture, which is worse than a double row.
+- A capture with a time ("tandarts bellen morgen 9 uur") is never matched: the time is new information and must become a reminder.
+- Only open Personal and Work to-dos match, across both lists. Groceries already merge by themselves, thoughts may be repeated on purpose, Info is kept as typed, and private items stay out so a cover never gives away that the same thing was typed again.
+- The existing item gets a star and a fresh fading clock, and stays in its list. The second capture is not stored (its text is the same as the first, which is kept forever).
+- Undo means "these are two things": the old item goes back to how it was (star and clock) and the capture is saved as its own item. So a wrong match costs one tap and nothing is lost.
+
 ## Later
 
 Nothing yet.
