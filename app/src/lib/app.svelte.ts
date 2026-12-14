@@ -12,6 +12,7 @@ import { knownTopics, topicKey } from '$shared/topics';
 import { LIST_NAMES, LISTS, type CaptureSource, type Item, type VisibleList } from '$shared/types';
 import { BackStack } from './back';
 import { downloadJson } from './export';
+import { feel, SAVED, SAVED_WITH_TIME } from './feel';
 import { cleanUrl, parseOpenItem, parseSetupLink, parseShare } from './launch';
 import { currentPushState, sendTest, subscribe, type PushState } from './push';
 import { registerServiceWorker, requestPersistentStorage, type ShellStatus } from './pwa';
@@ -80,6 +81,10 @@ class App {
    * a few seconds, so an item appears once, in the right place, instead of jumping.
    */
   sorting = $state.raw<ReadonlySet<string>>(new Set());
+  /** Captures saved without a time that are still with the sorter: a time it finds gets a second tick. */
+  private untimed = new Set<string>();
+  /** The list whose last open row was just ticked off; shows one slow glow, then clears itself. */
+  cleared = $state<Item['list'] | null>(null);
   usage = $state.raw<UsageReport | null>(null);
   usageNote = $state<string | null>(null);
 
@@ -378,6 +383,10 @@ class App {
     }
     this.items = [...this.items, item];
     this.now = typedAt;
+    // Feel: one tick for saved, two when the phone already understood a time. A time the
+    // sorter finds a moment later gives its tick then (stopWaiting).
+    feel(item.remindAt ? SAVED_WITH_TIME : SAVED);
+    if (awaitSort && !item.remindAt) this.untimed.add(item.id);
     this.showToast({
       text: this.savedText(item),
       hint: awaitSort ? 'Sorting… · Tap to fix' : undefined,
@@ -405,6 +414,9 @@ class App {
     const left = [...this.sorting].filter((id) => !ids.includes(id));
     if (left.length === this.sorting.size) return;
     this.sorting = new Set(left);
+    for (const id of ids) {
+      if (this.untimed.delete(id) && this.items.find((i) => i.id === id)?.remindAt) feel(SAVED);
+    }
     this.refreshToast();
   }
 
@@ -488,6 +500,10 @@ class App {
   async setDone(id: string, done: boolean): Promise<void> {
     if (this.snoozingId === id) this.snoozingId = null;
     const item = await this.change(id, { status: done ? 'done' : 'open' });
+    if (item && done && !this.items.some((i) => i.list === item.list && i.status === 'open' && !i.deletedAt)) {
+      this.cleared = item.list;
+      setTimeout(() => (this.cleared = null), 1800);
+    }
     if (item && done) this.showToast({ text: `Done · ${shownText(item, this.showPrivate)}`, itemId: null, undo: () => void this.setDone(id, false) });
     else if (item) this.dismissToast();
   }

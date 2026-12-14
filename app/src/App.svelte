@@ -266,6 +266,7 @@
 {/snippet}
 
 <div class="shell" data-tab={app.tab}>
+  {#if app.cleared}<div class="cleared" data-of={app.cleared} aria-hidden="true"></div>{/if}
   <header>
     <!-- Home is the house at the top left; its badge counts what is overdue or due today. -->
     <!-- Its long-press shows private items; the house is tinted while it does. -->
@@ -1038,7 +1039,37 @@
     font: inherit;
     font-weight: 650;
   }
+  /* one slow glow in the list's colour when its last row is ticked off */
+  .cleared {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: radial-gradient(120% 70% at 50% 100%, color-mix(in srgb, var(--own, var(--accent)) 55%, transparent), transparent 70%);
+    opacity: 0;
+    animation: cleared 1.7s ease-in-out;
+  }
+  .cleared[data-of='work'] {
+    --own: var(--c-work);
+  }
+  .cleared[data-of='personal'] {
+    --own: var(--c-personal);
+  }
+  .cleared[data-of='groceries'] {
+    --own: var(--c-groceries);
+  }
+  .cleared[data-of='thoughts'] {
+    --own: var(--c-thoughts);
+  }
+  @keyframes cleared {
+    35% {
+      opacity: 0.8;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .cleared {
+      display: none;
+    }
     .view.enter,
     .toast,
     .status.busy i {
