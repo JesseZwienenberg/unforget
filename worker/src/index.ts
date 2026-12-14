@@ -4,6 +4,7 @@ import type { Env } from './env';
 import { corsHeaders, json, withHeaders } from './http';
 import { digestIfDue, nightlyIfDue, runFading } from './maintenance';
 import { coverPending, createCoverer } from './cover/apply';
+import { createMessenger, messagePending } from './message/apply';
 import { createTitler, titlePending } from './headline/apply';
 import { createSender, deleteSubscription, listSubscriptions, pushConfigured, saveSubscription, sendToAll } from './push';
 import { deliverDueReminders } from './reminders';
@@ -70,6 +71,10 @@ const INLINE_COVER_MS = 2500;
 const INLINE_COVER_MAX = 3;
 const CRON_COVER_MS = 15_000;
 const CRON_COVER_MAX = 5;
+const INLINE_MESSAGE_MS = 2500;
+const INLINE_MESSAGE_MAX = 3;
+const CRON_MESSAGE_MS = 15_000;
+const CRON_MESSAGE_MAX = 5;
 
 /** The settings, when the model may be used at all ("Sort captures automatically" on, key set). */
 async function modelSettings(env: Env): Promise<Settings | null> {
@@ -107,7 +112,7 @@ async function handleSync(request: Request, env: Env, ctx: ExecutionContext | un
   // Then give a new long thought its short title and a new private item its cover title, at
   // the same time, so they arrive in the same answer.
   if (settings) {
-    const [titles, covers] = await Promise.all([
+    const [titles, covers, messages] = await Promise.all([
       titlePending({ db: env.DB, titler: createTitler(env), settings, now }, INLINE_TITLE_MAX, INLINE_TITLE_MS).catch((err) => {
         console.error('inline titles', err);
         return null;
@@ -116,8 +121,12 @@ async function handleSync(request: Request, env: Env, ctx: ExecutionContext | un
         console.error('inline covers', err);
         return null;
       }),
+      messagePending({ db: env.DB, messenger: createMessenger(env), settings, now }, INLINE_MESSAGE_MAX, INLINE_MESSAGE_MS).catch((err) => {
+        console.error('inline messages', err);
+        return null;
+      }),
     ]);
-    changed ||= Boolean(titles?.titled) || Boolean(covers?.covered);
+    changed ||= Boolean(titles?.titled) || Boolean(covers?.covered) || Boolean(messages?.written);
   }
   if (changed) response = await sync(env.DB, { since: parsed.value.since, captures: [], items: [], settings: null }, now);
   // A reminder that was already due when it arrived (the phone was offline) goes
@@ -226,6 +235,8 @@ export async function runCron(env: Env, now: Date): Promise<void> {
     if (titles.titled || titles.failed || titles.capped) console.log('titles', JSON.stringify(titles));
     const covers = await coverPending({ db: env.DB, coverer: createCoverer(env), settings: ai, now }, CRON_COVER_MAX, CRON_COVER_MS);
     if (covers.covered || covers.failed || covers.capped) console.log('covers', JSON.stringify(covers));
+    const messages = await messagePending({ db: env.DB, messenger: createMessenger(env), settings: ai, now }, CRON_MESSAGE_MAX, CRON_MESSAGE_MS);
+    if (messages.written || messages.failed || messages.capped) console.log('messages', JSON.stringify(messages));
   }
   // The two once-a-day jobs. Each is one cheap lookup on every other minute.
   const settings = await loadSettings(env.DB);

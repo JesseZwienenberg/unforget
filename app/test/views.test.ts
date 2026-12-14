@@ -127,9 +127,21 @@ describe('buttons that match the verb', () => {
     expect(verbActions(item('p Sanne mailen: "Ben er om 6 uur"'), []).whatsapp).toBeNull();
   });
 
+  it('WhatsApp: without quotation marks the message the server wrote is used, and shown', () => {
+    const todo = item('p Sanne appen of ze samen naar Hyrox wil rijden');
+    expect(verbActions(todo, []).whatsapp).toBeNull(); // not written yet
+    const a = verbActions({ ...todo, message: 'Wil je samen naar Hyrox rijden?' }, []);
+    expect(a.whatsapp).toBe('whatsapp://send?text=Wil%20je%20samen%20naar%20Hyrox%20rijden%3F');
+    expect(a.draft).toBe('Wil je samen naar Hyrox rijden?');
+    // Jesse's own quoted words always win over a written message.
+    const own = verbActions({ ...item('p Sanne appen: "Rij je mee?"'), message: 'Wil je meerijden?' }, []);
+    expect(own.whatsapp).toBe('whatsapp://send?text=Rij%20je%20mee%3F');
+    expect(own.draft).toBeNull();
+  });
+
   it('private items, groceries and Info get no buttons', () => {
-    expect(verbActions(item('p Garage bellen 020 555 01 23', { private: true }), [])).toEqual({ call: null, whatsapp: null });
-    expect(verbActions(item('c Garage bellen 020 555 01 23'), [])).toEqual({ call: null, whatsapp: null });
+    expect(verbActions(item('p Garage bellen 020 555 01 23', { private: true }), [])).toEqual({ call: null, whatsapp: null, draft: null });
+    expect(verbActions(item('c Garage bellen 020 555 01 23'), [])).toEqual({ call: null, whatsapp: null, draft: null });
   });
 });
 

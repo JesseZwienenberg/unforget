@@ -92,6 +92,12 @@ export interface Item {
    */
   cover?: string | null;
   /**
+   * Server-owned: the WhatsApp message the model wrote for a to-do that says "appen" without a
+   * message in quotation marks ("Wil je samen naar Hyrox rijden?"). Devices only read it; the
+   * server clears it when the text changes. Absent when there is none.
+   */
+  message?: string | null;
+  /**
    * A cover title Jesse typed himself. It wins over `cover`, and while it is set the model
    * makes none. Absent on items from app versions before it existed: the server keeps its own.
    */

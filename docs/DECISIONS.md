@@ -613,6 +613,15 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - The row's text now runs to the edge where the star was. Double-tap zoom is switched off on rows.
 - Typed twice still stars by itself. There is no other way to star in the app (no star in the edit sheet); on the laptop a double click does the same.
 
+## After v1: a WhatsApp message written from the to-do (Jesse, 14 Dec)
+
+- The message is written ahead of time on the server and stored with the item (`items.message`), like short titles and cover titles, not at the moment of the tap: the button then works at once and offline, and opening WhatsApp stays a plain link (a link opened after waiting for the network can be blocked by Chrome).
+- Only for open, non-private Personal and Work to-dos that say "appen" (app, appje, whatsapp) as a whole word and have no words in quotation marks. Jesse's own quoted words always win. Private items are left out: the message would show their content on a button.
+- The model speaks to the person ("je"), adds nothing the to-do does not say, and answers with an empty message when there is nothing to write ("Sanne appen", "nieuwe app installeren"). Code rejects a message that adds a day or time that is not in the to-do: Jesse might send it without reading.
+- The message is shown above the button, so he reads what will be sent before WhatsApp opens. It cannot be edited in Unforget; WhatsApp's own text field is the place for that.
+- One extra small model call per such to-do, inside the daily cap. The database finds candidates by the letters "app"; code decides, and an item that gets no message is not looked at again until its text changes.
+- Revert: the three columns stay (nullable or with a default), the previous Worker ignores them, and an older app ignores the field.
+
 ## Later
 
 Nothing yet.

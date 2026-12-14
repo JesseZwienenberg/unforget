@@ -4,6 +4,7 @@ import { coverOf } from '$shared/private';
 import { sectionFor, type Settings } from '$shared/settings';
 import { addDays, dueDate, localDate } from '$shared/time';
 import { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
+import { APP_VERB } from '$shared/message';
 import { quotedPassages } from '$shared/text';
 import { topicKey } from '$shared/topics';
 import type { Item, ListId } from '$shared/types';
@@ -281,7 +282,6 @@ export const popupHeading = (item: Item): string | null => shortTitleOf(item);
 // ---- buttons that match the verb -----------------------------------------
 
 const CALL_VERB = /(?<![\p{L}\p{N}])(bel|bellen|belt|opbellen|terugbellen|telefoneren|call|phone|ring)(?![\p{L}\p{N}])/iu;
-const APP_VERB = /(?<![\p{L}\p{N}])(app|appen|appje|whatsapp|whatsappen)(?![\p{L}\p{N}])/iu;
 /** Words that say nothing about who to call. */
 const FILLER = new Set(['bel', 'bellen', 'belt', 'opbellen', 'terugbellen', 'telefoneren', 'call', 'phone', 'ring', 'even', 'nog', 'voor', 'met', 'over', 'naar', 'van', 'the', 'and', 'een', 'het', 'about', 'with', 'morgen', 'vandaag', 'straks', 'today', 'tomorrow']);
 
@@ -302,13 +302,15 @@ export function phoneIn(text: string): { shown: string; href: string } | null {
 export interface VerbActions {
   /** "bellen" plus a number: in the item itself, or in Info under a name the item mentions. */
   call: { shown: string; href: string } | null;
-  /** "appen" plus a message in quotation marks: opens WhatsApp with the message ready. */
+  /** "appen": opens WhatsApp with the message ready (the words in quotation marks, else the message the server wrote). */
   whatsapp: string | null;
+  /** The message the server wrote, when that is the one WhatsApp opens with: shown, so Jesse sees what he is about to send. */
+  draft: string | null;
 }
 
 /** Buttons that match what a to-do says: Call for "bellen", WhatsApp for "appen". Private items get none. */
 export function verbActions(item: Item, items: Item[]): VerbActions {
-  const none: VerbActions = { call: null, whatsapp: null };
+  const none: VerbActions = { call: null, whatsapp: null, draft: null };
   if (item.private || item.list === 'info' || item.list === 'groceries') return none;
   let call: VerbActions['call'] = null;
   if (CALL_VERB.test(item.title)) {
@@ -326,9 +328,11 @@ export function verbActions(item: Item, items: Item[]): VerbActions {
       }
     }
   }
-  const message = quotedPassages(item.title).join('\n\n');
+  const quoted = quotedPassages(item.title).join('\n\n');
+  const draft = !quoted && item.message ? item.message : null;
+  const message = quoted || draft;
   const whatsapp = message && APP_VERB.test(item.title) ? `whatsapp://send?text=${encodeURIComponent(message)}` : null;
-  return { call, whatsapp };
+  return { call, whatsapp, draft: whatsapp ? draft : null };
 }
 
 /**

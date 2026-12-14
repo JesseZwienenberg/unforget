@@ -95,6 +95,10 @@ ON CONFLICT (id) DO UPDATE SET
   cover = CASE WHEN ${SAME_TITLE} THEN items.cover ELSE NULL END,
   cover_tries = CASE WHEN ${SAME_TITLE} THEN items.cover_tries ELSE 0 END,
   cover_next_at = CASE WHEN ${SAME_TITLE} THEN items.cover_next_at ELSE NULL END,
+  -- And for the WhatsApp message written for a to-do.
+  message = CASE WHEN ${SAME_TITLE} THEN items.message ELSE NULL END,
+  message_tries = CASE WHEN ${SAME_TITLE} THEN items.message_tries ELSE 0 END,
+  message_next_at = CASE WHEN ${SAME_TITLE} THEN items.message_next_at ELSE NULL END,
   title = ${keep('title')},
   -- notified_at is the server's. It survives edits, and is cleared only when the
   -- reminder time itself changes (snooze), which re-arms the reminder.
@@ -160,6 +164,7 @@ interface ItemRow {
   private?: number;
   cover?: string | null;
   own_cover?: string | null;
+  message?: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -217,6 +222,8 @@ export function itemFromRow(r: ItemRow): Item {
     ...(r.private === 1 ? { private: true } : {}),
     ...(r.cover === null || r.cover === undefined ? {} : { cover: r.cover }),
     ...(r.own_cover === null || r.own_cover === undefined ? {} : { ownCover: r.own_cover }),
+    // Sent only when there is one, so other items keep the shape older app versions know.
+    ...(r.message === null || r.message === undefined ? {} : { message: r.message }),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     deletedAt: r.deleted_at,

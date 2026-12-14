@@ -104,9 +104,9 @@ item's text (the house turns rose while it does); it switches off by itself when
 to the background, and it is always off when the app starts.
 
 To tune the prompts (`worker/src/sort/prompt.ts`, `worker/src/headline/prompt.ts`,
-`worker/src/cover/prompt.ts`): run the **Eval sorting** workflow from the Actions tab, or put
+`worker/src/cover/prompt.ts`, `worker/src/message/prompt.ts`): run the **Eval sorting** workflow from the Actions tab, or put
 the label `eval` on a pull request. It runs `evals/cases.ts`, `evals/titles.ts` and
-`evals/covers.ts` against the real API and lists the results in the run summary (and, for a
+`evals/covers.ts` and `evals/messages.ts` against the real API and lists the results in the run summary (and, for a
 pull request, in a comment on it).
 
 ## Self-cleaning and the morning digest
@@ -165,6 +165,9 @@ The app stores the token on the device and removes it from the address bar.
   view and in the sheet a reminder opens. Without a number in the item, the number is taken from
   Info when an Info item shares a name with it ("Tandarts bellen" + "Tandarts: 020 …"). A to-do
   that says "appen" with a message in quotation marks gets **Open WhatsApp with the message**.
+  Without quotation marks ("Sanne appen of ze samen naar Hyrox wil rijden") the server writes the
+  message for you ("Wil je samen naar Hyrox rijden?", `worker/src/message/`); it is shown above
+  the button, and you can still change it in WhatsApp before sending.
 - A message in quotation marks ("Annika appen: "…"") gets a **Copy message** button, in that
   full view and in the sheet a reminder opens, so you can paste it straight into WhatsApp.
 - "in 10 min", "over een kwartier", "in an hour", "over 2 uur" set a reminder time at once;
