@@ -101,6 +101,7 @@ export const CASES: EvalCase[] = [
     expect: [g('kip', ['chicken'], ['Food']), g('rijst', ['rice'], ['Food']), g('chips', ['chips', 'potato chips', 'crisps', 'chip', 'potato chip', 'crisp'], ['Food'])],
   },
   { text: 'diepvriespizza, cola en een zak chips', expect: [g('pizza', ['frozen pizza', 'pizza'], ['Food']), g('cola', ['cola', 'coke'], ['Food']), g('chips', ['chips', 'potato chips', 'crisps', 'chip', 'potato chip', 'crisp'], ['Food'])] },
+  { text: 'een komkommer en een paprika', expect: [g('komkommer', ['cucumber'], ['Food']), g('paprika', ['bell pepper', 'pepper', 'paprika', 'sweet pepper', 'capsicum'], ['Food'])] },
   { text: 'vuilniszakken en zonnebrand', expect: [g('vuilniszak', ['bin bag', 'trash bag', 'garbage bag', 'bin bags', 'trash bags', 'garbage bags'], ['Household']), g('zonnebrand', ['sunscreen', 'sun cream', 'sunblock'], ['Drugstore'])] },
   { text: 'paracetamol en pleisters', expect: [g('paracetamol', ['paracetamol', 'acetaminophen'], ['Drugstore']), g('pleister', ['bandage', 'plaster', 'band-aid', 'adhesive bandage'], ['Drugstore'])] },
 
@@ -117,6 +118,9 @@ export const CASES: EvalCase[] = [
   { text: 'at 7 pick up the pizza', expect: [{ list: 'personal', title: 'pizza', remindAt: '2026-11-26 19:00' }] },
   { text: 'om 3 uur de loodgieter bellen', expect: [{ list: 'personal', title: 'loodgieter bellen', remindAt: '2026-11-26 15:00' }] },
   { text: 'look at 3 options for a new laptop', expect: [{ list: 'personal', title: 'options', remindAt: null, dueAt: null }] },
+  // A number that counts things, and noon without "om" (eval misses, 14 Dec)
+  { text: 'look at 2 quotes for the new roof', expect: [{ list: 'personal', title: 'quotes', remindAt: null, dueAt: null }] },
+  { text: 'zaterdag 12 uur Bram ophalen van het station', expect: [{ list: 'personal', title: 'bram ophalen', remindAt: '2026-11-28 12:00' }] },
   { text: 'zaterdag om 11 uur kapper', expect: [{ list: 'personal', title: 'kapper', remindAt: '2026-11-28 11:00' }] },
   { text: 'call the plumber tomorrow afternoon about de lekkage', expect: [{ list: 'personal', title: 'plumber', remindAt: '2026-11-27 13:00' }] },
   { text: 'vanmiddag om 4 uur tandarts', expect: [{ list: 'personal', title: 'tandarts', remindAt: '2026-11-26 16:00' }] },
@@ -130,6 +134,7 @@ export const CASES: EvalCase[] = [
 
   // --- deadlines
   { text: 'voor vrijdag declaraties indienen', expect: [{ list: 'work', title: 'declaraties indienen', remindAt: null, dueAt: '2026-11-27' }] },
+  { text: 'reiskosten van oktober declareren', expect: [{ list: 'work', title: 'reiskosten', remindAt: null, dueAt: null }] },
   { text: 'book flights to Lisbon by next Friday', expect: [{ list: 'personal', title: 'book flights to lisbon', remindAt: null, dueAt: '2026-12-04' }] },
   { text: 'huur overmaken uiterlijk de 30e', expect: [{ list: 'personal', title: 'huur overmaken', dueAt: '2026-11-30' }] },
   {

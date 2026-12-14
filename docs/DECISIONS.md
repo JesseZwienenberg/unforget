@@ -647,6 +647,15 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - The wording lives in `app/src/lib/texttest.ts` and `texttest-result.ts` with unit tests; the browser test makes up a tap in the service worker (tried up to three times: Chrome sometimes drops the first made-up one).
 - Remove the button and this code once steps 2 and 3 are live, or when the idea is dropped.
 
+## After v1: four small sorter fixes (14 Dec)
+
+Found by the eval, not caused by one change; Jesse agreed to fix them. Three of the four are code, because prompt wording has nudged unrelated cases before.
+- "look at 3 options for a new laptop" got a 15:00 reminder: the code's own clock hint read "at 3" as a possible time. No hint after "look at" (looks, looked, looking). Any other "at N" keeps its hint.
+- "een zak chips" got quantity 1. A quantity of 1 is kept only when the capture says the number ("1", "1x", "één", "eentje", "one"); "een" and "a" are articles. Checked for the capture as a whole, in `settle`. Nothing is lost: a missing quantity already counts as 1 when grocery lines are merged.
+- "… morgen 12 uur" got the afternoon time (13:00) once the example name in the prompt changed. "12 uur" without "om" now gets a clock hint ("12:00 (noon)"); with "om" the bare-hour hint already covered it.
+- "voor vrijdag declaraties indienen" went to Personal about half the time. The Work definition now names expense claims (declaraties): the one prompt change, three words.
+- Eval: 4 new cases (a counting number after "look at", noon without "om", "declareren", two groceries with "een"). Result on the pull request: see PROGRESS.md.
+
 ## Later
 
 Nothing yet.
