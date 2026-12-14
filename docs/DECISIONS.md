@@ -551,6 +551,14 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - Ask Unforget leaves out Info filed with the `c` prefix by default: that text has never been sent to Anthropic, and a question must not change that silently.
 - Photo to items needs an ask before its PR: accepting shared images changes the manifest, which a revert does not undo on the phone straight away.
 
+## After v1: ink that fades (Jesse, 14 Dec)
+
+- Only undated Personal, Work and Thoughts rows pale. A dated item is waiting for its moment and an overdue one already shows red, so paling them would say two things at once; groceries, starred items and Info never fade.
+- The palest is 55%, not lower: at half strength the text in the light look gets hard to read. Only the title pales; the circle, the star and the pills keep their strength so the row stays easy to hit.
+- Even paling over the whole period (no "last two days" jump): the age of a row is readable at a glance from day one.
+- Opening a row that has visibly paled (below 90%) restarts its fading clock. New behaviour: before, only snoozing, editing, starring or re-adding did. Without it the only way to keep an item was a pretend edit. Rows that are still close to full ink are not touched by a tap, so reading a fresh item does not write to the server.
+- The rule lives in `shared/src/fading.ts` (`ink`) next to `fadesAt`, so the paleness can never disagree with the night the item really fades. Nothing is stored; a revert is clean.
+
 ## Later
 
 Nothing yet.

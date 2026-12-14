@@ -1,6 +1,7 @@
 // The app's state and every action the screens can take. Screens stay dumb.
 import { createCapture } from '$shared/capture';
 import type { UsageReport } from '$shared/cost';
+import { ink, PALED_INK } from '$shared/fading';
 import { splitPrefix } from '$shared/parse';
 import { splitPrivate } from '$shared/private';
 import { capitalizeFirst } from '$shared/text';
@@ -563,6 +564,8 @@ class App {
 
   /** Tapping a row: a thought or a long to-do first opens in full, anything else goes straight to the edit sheet. */
   open(item: Item): void {
+    // Opening a row that has visibly paled counts as touching it: full ink, fresh fading clock.
+    if (ink(item, this.now, this.settings) < PALED_INK) void this.change(item.id, {});
     if (!opensInFull(item)) return this.edit(item.id);
     this.dismissToast();
     this.viewingId = item.id;

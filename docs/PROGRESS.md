@@ -105,7 +105,7 @@ From a brainstorm of about 100 ideas, 24 were kept and Jesse picked nine. Picked
 
 Proposed order (quick and visible first):
 
-1. **Ink that fades** (S, app only). Undated rows get paler as they near their fade date, down to about half strength; a tap that resets the fading clock brings back full ink. Starred, dated, grocery and Info rows never pale.
+1. **Ink that fades** (S, app only). **Done in PR #48 (14 Dec); waiting for Jesse's phone test.** As built: undated Personal, Work and Thoughts rows pale evenly from full ink to 55% over their fading period; opening a row that has visibly paled (below 90%) counts as touching it. Original idea: undated rows get paler as they near their fade date, down to about half strength; a tap that resets the fading clock brings back full ink. Starred, dated, grocery and Info rows never pale.
 2. **Feel pack** (S, app only, one or two PRs). Enter gives one soft vibration, and a second one when a time was understood. Ticking off draws a stroke through the words and fills the circle in the list colour; clearing the last row of a list gives one slow glow. Follows Android's reduce-animations setting.
 3. **Next up, big** (S, app only). Home opens with the day in one line ("Quiet day: 2 things, first at 13:43") and a large card with the next timed thing and "in 2 h". No card on a day with nothing timed.
 4. **Typed twice means it matters** (S, app only). A capture that nearly matches an open to-do does not make a second row: the existing one is starred and its clock restarts, and the toast says "Already there since Monday · starred it", with Undo. Matching happens on the phone, without the sorter.
@@ -119,7 +119,7 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 ## Exact next step
 
-0. Jesse picked nine ideas on 14 Dec (section above). Ask which to start with; without a preference, start at number 1 of the proposed order.
+0. Jesse picked nine ideas on 14 Dec (section above) and said "go" for the proposed order. Number 1 (Ink that fades) is live in PR #48. Next: number 2, Feel pack, then 3 to 6 (each small, just build them). For 7, 8 and 9 give the short plan first and wait for his go.
 
 1. The Search and Info plan is done (PRs #30, #31, #32, #34, #35, all live on 7 Dec). Jesse tests search, the house and the back gesture, the Info tab (prefix `c `) and Info without the prefix; fix what he reports. Left out of that plan, to suggest later: a new code replacing the old one automatically, a long-press icon shortcut to Info. Jesse also tests Home, the archive, Thoughts, the short titles (thoughts and to-dos), Copy message, stars, the Glow look, speaking a capture and the new database code on his phone. Fix what he reports. Next candidates (2 Dec, Claude's shortlist; ask first): the "seeing Annika" link (agreed in principle), then recurring reminders. The shortlist also had: Undo after a grocery merge, a new version on the first open, renaming topics, icon shortcuts, screen on while shopping, search, quiet hours for Work, grocery staples, learning from fixes, WhatsApp import, nightly backup.
 2. Still open from M5: Jesse's report on a normal day of use (anything slow or awkward, the "Ready to type in … ms" number, and the M2 and M4 phone checks: a reminder with the phone locked, the overnight reminder, the digest, clean-up). Fix what he reports.

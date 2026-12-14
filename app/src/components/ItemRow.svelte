@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ink } from '$shared/fading';
   import { dueDate, formatDay, formatWhen, localDate } from '$shared/time';
   import { LIST_NAMES, type Item } from '$shared/types';
   import { app } from '../lib/app.svelte';
@@ -14,6 +15,8 @@
   const label = $derived(itemLabel(item, app.showPrivate));
   // Private: a small lock, also while "show all" shows its text, so you see what is private.
   const covered = $derived(Boolean(item.private));
+  // Ink that fades: an untouched, undated row is drawn paler the closer it is to fading.
+  const strength = $derived(ink(item, app.now, app.settings));
 </script>
 
 <li class:starred={item.starred} class:late={remindLate || dueLate}>
@@ -26,7 +29,7 @@
     </button>
   {/if}
   <button type="button" class="body" onclick={() => app.open(item)}>
-    <span class="title">{#if covered}<span class="lock" role="img" aria-label="Private"></span>{/if}{label}</span>
+    <span class="title" style:opacity={strength < 1 ? strength.toFixed(2) : undefined}>{#if covered}<span class="lock" role="img" aria-label="Private"></span>{/if}{label}</span>
     {#if warning}<span class="warning">⚠ {warning}</span>{/if}
     {#if item.remindAt || due || showList || item.unsorted}
       <span class="meta">
@@ -148,6 +151,13 @@
   }
   .title {
     overflow-wrap: anywhere;
+    /* full ink comes back smoothly when a paled row is touched */
+    transition: opacity 0.4s ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .title {
+      transition: none;
+    }
   }
   .meta {
     display: flex;

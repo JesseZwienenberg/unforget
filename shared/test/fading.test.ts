@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCapture } from '../src/capture';
 import { digestContent, digestDue, digestPayload, nightlyDue } from '../src/digest';
-import { fadesAt, fadingSoon, shouldFade } from '../src/fading';
+import { fadesAt, fadingSoon, ink, PALEST_INK, shouldFade } from '../src/fading';
 import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from '../src/settings';
 import type { Item } from '../src/types';
 
@@ -14,6 +14,46 @@ function item(text: string, touchedDay: number, patch: Partial<Item> = {}): Item
   return { ...createCapture(text, 'typed', day(touchedDay), S, newId).item, ...patch };
 }
 const fades = (i: Item, d: number, settings: Settings = S) => shouldFade(i, day(d), settings);
+
+describe('ink (how pale a row is drawn)', () => {
+  it('an undated Personal item pales evenly from full ink to the palest over its 14 days', () => {
+    const i = item('p ooit', 1);
+    expect(ink(i, day(1), S)).toBe(1);
+    expect(ink(i, day(8), S)).toBeCloseTo(1 - (1 - PALEST_INK) / 2, 5);
+    expect(ink(i, day(15), S)).toBeCloseTo(PALEST_INK, 5);
+    // Never paler than the palest, also when the nightly clean-up has not run yet.
+    expect(ink(i, day(25), S)).toBeCloseTo(PALEST_INK, 5);
+  });
+
+  it('Work and Thoughts pale over their own, longer period', () => {
+    expect(ink(item('w ooit', 1), day(16), S)).toBeCloseTo(1 - (1 - PALEST_INK) / 2, 5);
+    expect(ink(item('t Sanne: ooit', 1), day(16), S)).toBeCloseTo(1 - (1 - PALEST_INK) / 2, 5);
+  });
+
+  it('touching an item brings back full ink', () => {
+    const i = item('p ooit', 1);
+    expect(ink(i, day(12), S)).toBeLessThan(0.7);
+    expect(ink({ ...i, touchedAt: day(12).toISOString() }, day(12), S)).toBe(1);
+  });
+
+  it('dated, starred, grocery, Info and finished items never pale', () => {
+    expect(ink(item('p ooit', 1, { remindAt: day(3).toISOString() }), day(9), S)).toBe(1);
+    expect(ink(item('p ooit', 1, { dueAt: '2026-11-20' }), day(9), S)).toBe(1);
+    expect(ink(item('p ooit', 1, { starred: true }), day(12), S)).toBe(1);
+    expect(ink(item('g melk', 1), day(12), S)).toBe(1);
+    expect(ink(item('c code 1234', 1), day(12), S)).toBe(1);
+    expect(ink(item('p ooit', 1, { status: 'done' }), day(12), S)).toBe(1);
+  });
+
+  it('nothing pales when fading is switched off for that list', () => {
+    const off = withDefaults({ fading: { personalDays: null } });
+    expect(ink(item('p ooit', 1), day(12), off)).toBe(1);
+  });
+
+  it('a clock that is behind the last touch gives full ink', () => {
+    expect(ink(item('p ooit', 5), day(1), S)).toBe(1);
+  });
+});
 
 describe('fading rules', () => {
   it('undated Personal items fade 14 days after they were last touched', () => {
