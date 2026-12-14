@@ -22,7 +22,9 @@ export async function applyAction(db: D1Database, id: string, action: string, no
       .bind(id, stamp);
   } else {
     const preset = snoozePreset(action);
-    const until = preset ? resolveSnooze(preset, now, settings) : null;
+    // "Later" picks its moment by list (a Work reminder never comes back at the weekend).
+    const later = preset?.startsWith('later') ? await db.prepare('SELECT list FROM items WHERE id = ?1').bind(id).first<{ list: Item['list'] }>() : null;
+    const until = preset ? resolveSnooze(preset, now, settings, later?.list ?? 'personal') : null;
     if (!until) return { ok: false, status: 400, error: 'unknown action' };
     // A new time re-arms the reminder: notified_at is cleared.
     update = db

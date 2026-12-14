@@ -3,6 +3,7 @@
 import type { Settings } from './settings';
 import { roundToMinute } from './parse';
 import { addDays, fromWallTime, localDate } from './time';
+import type { ListId } from './types';
 
 function parseClock(hhmm: string): { hour: number; minute: number } {
   const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
@@ -15,6 +16,49 @@ export function atLocalTime(isoDate: string, hhmm: string, timeZone: string): Da
   return fromWallTime({ year, month, day, ...parseClock(hhmm) }, timeZone);
 }
 
+/** The "Later" button: a snooze that picks the moment itself. */
+export const LATER = 'later';
+/** Later is never sooner than this: a moment that is almost now is no snooze. */
+const LATER_GAP_MS = 30 * 60_000;
+
+const isWorkday = (isoDate: string): boolean => {
+  const [y = 0, m = 1, d = 1] = isoDate.split('-').map(Number);
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return weekday >= 1 && weekday <= 5;
+};
+
+/**
+ * The next good moment for a reminder that came at a bad one, from Jesse's own morning,
+ * afternoon and evening times:
+ *  - Work: this afternoon on a workday while that is still ahead; otherwise the morning of
+ *    the next workday (never the weekend).
+ *  - Everything else: this evening on a workday (after work); at the weekend this afternoon,
+ *    then this evening; once those have passed, tomorrow morning.
+ * A moment less than half an hour away is skipped.
+ */
+export function laterMoment(now: Date, settings: Settings, list: ListId): Date {
+  const { timeZone, vagueTimes } = settings;
+  const today = localDate(now, timeZone);
+  const ahead = (d: Date) => d.getTime() - now.getTime() >= LATER_GAP_MS;
+  const afternoon = atLocalTime(today, vagueTimes.afternoon, timeZone);
+  const evening = atLocalTime(today, vagueTimes.evening, timeZone);
+  if (list === 'work') {
+    if (isWorkday(today) && ahead(afternoon)) return afternoon;
+    let day = addDays(today, 1);
+    while (!isWorkday(day)) day = addDays(day, 1);
+    return atLocalTime(day, vagueTimes.morning, timeZone);
+  }
+  if (!isWorkday(today) && ahead(afternoon)) return afternoon;
+  if (ahead(evening)) return evening;
+  return atLocalTime(addDays(today, 1), vagueTimes.morning, timeZone);
+}
+
+/** The Later button as it goes on a notification: the moment it shows is the moment it snoozes to. */
+export function laterAction(now: Date, settings: Settings, list: ListId): { action: string; at: Date } {
+  const at = laterMoment(now, settings, list);
+  return { action: `snooze:${LATER}@${at.toISOString()}`, at };
+}
+
 /**
  * When a snooze preset fires.
  *  - "15m", "1h", "3h": that long from now, rounded to the minute
@@ -22,7 +66,14 @@ export function atLocalTime(isoDate: string, hhmm: string, timeZone: string): Da
  *  - "tomorrow-morning": tomorrow at the morning time
  * Returns null for an unknown preset.
  */
-export function resolveSnooze(preset: string, now: Date, settings: Settings): Date | null {
+export function resolveSnooze(preset: string, now: Date, settings: Settings, list: ListId = 'personal'): Date | null {
+  // "later" or "later@<moment shown on the button>": that moment while it is still ahead,
+  // otherwise (the button was pressed long after) a fresh pick.
+  const later = /^later(?:@(.+))?$/.exec(preset);
+  if (later) {
+    const shown = later[1] ? Date.parse(later[1]) : NaN;
+    return Number.isFinite(shown) && shown - now.getTime() >= 60_000 ? new Date(shown) : laterMoment(now, settings, list);
+  }
   const relative = /^(\d+)([mh])$/.exec(preset);
   if (relative) {
     const minutes = Number(relative[1]) * (relative[2] === 'h' ? 60 : 1);
@@ -52,6 +103,7 @@ export function actionLabel(action: string): string {
   if (action === 'done') return 'Done';
   const preset = snoozePreset(action);
   if (!preset) return action;
+  if (preset === LATER || preset.startsWith(`${LATER}@`)) return 'Later (picks the moment)';
   const relative = /^(\d+)([mh])$/.exec(preset);
   return relative ? `Snooze ${relative[1]}${relative[2]}` : snoozeLabel(preset);
 }

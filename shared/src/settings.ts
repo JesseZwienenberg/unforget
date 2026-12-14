@@ -99,7 +99,7 @@ export function isTimeZone(value: unknown): value is string {
 }
 
 export function isAction(value: unknown): value is string {
-  return value === 'done' || (typeof value === 'string' && value.startsWith('snooze:') && SNOOZE_PRESET.test(value.slice(7)));
+  return value === 'done' || value === 'snooze:later' || (typeof value === 'string' && value.startsWith('snooze:') && SNOOZE_PRESET.test(value.slice(7)));
 }
 
 type Rec = Record<string, unknown>;

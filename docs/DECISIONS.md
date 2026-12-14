@@ -583,6 +583,15 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - The existing item gets a star and a fresh fading clock, and stays in its list. The second capture is not stored (its text is the same as the first, which is kept forever).
 - Undo means "these are two things": the old item goes back to how it was (star and clock) and the capture is saved as its own item. So a wrong match costs one tap and nothing is lost.
 
+## After v1: a Later button that picks the moment (Jesse, 14 Dec)
+
+- "Later" is a choice for the two notification buttons in Settings, not a new default: Jesse's stored buttons are data, and changing them for him would be a rewrite a revert cannot undo. He switches it on once.
+- The moments come only from his own settings (morning, afternoon, evening) and the weekday, never from invented times. Personal on a workday goes to the evening (after work); Work never comes back in the evening or at the weekend.
+- A moment less than 30 minutes away is skipped: that is no snooze.
+- The button carries its moment (`snooze:later@<time>`), so what it says is what it does, also when it is pressed an hour later. Pressed after that moment has passed, the server picks again, by the item's list.
+- Compatible both ways: an older service worker passes the action through untouched; an older server or app that does not know `snooze:later` falls back to the default buttons (settings validation), so a revert leaves working buttons.
+- The snooze sheet is unchanged: it already offers every choice.
+
 ## Later
 
 Nothing yet.

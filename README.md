@@ -47,7 +47,10 @@ raw text of every capture is kept forever.
 A cron runs on the Worker every minute. It claims each due reminder (setting `notifiedAt`,
 so nothing is ever sent twice) and sends a Web Push to every subscribed device. The
 notification has two buttons, Done and Snooze 1h, which work without opening the app;
-tapping the notification opens a snooze sheet. A reminder that reaches the server after its
+tapping the notification opens a snooze sheet. Either button can be set to
+**Later (picks the moment)** in Settings: it then reads "Later · 20:00" and snoozes to the next
+good moment from your own times (Personal on a workday: this evening; late at night: tomorrow
+morning; Work: this afternoon or the next workday morning, never the weekend). A reminder that reaches the server after its
 time is sent at once, marked late. Phone settings that matter: [docs/PHONE.md](docs/PHONE.md).
 
 ## Sorting
