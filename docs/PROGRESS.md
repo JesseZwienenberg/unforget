@@ -121,6 +121,7 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 - Stars by double tap (Jesse's request, 14 Dec): no star button on rows; two quick taps on a row star or unstar it; one tap opens it after 250 ms. PR #55. Waiting for Jesse's phone test.
 - A WhatsApp message written from the to-do (Jesse's request, 14 Dec): "Sanne appen of ze samen naar Hyrox wil rijden" gets the message "Wil je samen naar Hyrox rijden?" from Haiku (new nullable D1 columns `message`, `message_tries`, `message_next_at`; server-owned and synced like cover titles); the popup and the reminder sheet show it and "Open WhatsApp with this message" opens WhatsApp with it. Quoted words still win. Message eval set: `evals/messages.ts`. PR #56. Waiting for Jesse's phone test.
 - The keyboard closes after a capture (Jesse's request, 14 Dec): Enter or the send arrow saves and lets go of the box on the phone; the laptop keeps the cursor. Waiting for Jesse's phone test.
+- Type into the notification, step 1 (Jesse said "go" for the plan, 14 Dec): More sheet → "Test typing into a notification" shows a notification with a "Type here" field; a second notification says what arrived. Waiting for Jesse's phone test: does a text field open, and do the words come back? If yes: step 2 ("Later…" on reminders, a choice for the second button; typed text → snooze time, one Haiku call), then step 3 ("Add" on the digest). If no: remove the test button and drop idea 7.
 
 ## Exact next step
 

@@ -2,7 +2,7 @@
 // Service worker: precaches the whole app shell so the app opens with no network.
 // Scope is /unforget/ only; another app lives on the same origin, so every cache
 // name carries the "unforget-" prefix and we never touch anything else.
-export {};
+import { TEXT_TEST_KIND, TEXT_TEST_TAG, textTestResult } from './lib/texttest-result';
 
 declare const self: ServiceWorkerGlobalScope;
 // Filled in after the build by app/build/precache.ts.
@@ -176,6 +176,14 @@ self.addEventListener('notificationclick', (event) => {
   const note = event.notification;
   note.close();
   const data = (note.data ?? { kind: 'reminder', itemId: null, actions: [] }) as NoteData;
+  if (data.kind === TEXT_TEST_KIND) {
+    // `reply` (the words typed into the notification) is not in TypeScript's NotificationEvent yet.
+    const reply = (event as NotificationEvent & { reply?: string | null }).reply;
+    const result = textTestResult(event.action, reply, 'reply' in NotificationEvent.prototype);
+    // Its own tag: closing the test notification above could otherwise take the answer with it.
+    event.waitUntil(show(result.title, result.body, `${TEXT_TEST_TAG}-result`, { kind: 'test-result', itemId: null, actions: [] }));
+    return;
+  }
   event.waitUntil(event.action ? act(note, event.action) : openApp(data.kind === 'reminder' ? data.itemId : null));
 });
 

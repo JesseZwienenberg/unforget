@@ -628,6 +628,17 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - Only on a touch screen (`navigator.maxTouchPoints > 0`): with a real keyboard there is nothing to close, and the cursor staying in the box lets the laptop take one capture after another.
 - While typing, tabs and the send arrow still keep the box (unchanged), so switching tabs mid-sentence does not close the keyboard. A spoken capture never opened it.
 
+## After v1: type into the notification, step 1: the test (Jesse, 14 Dec)
+
+- Jesse said "go" for the plan on 14 Dec: (1) a test notification, (2) "Later…" on reminders, as a choice for the second button, (3) "Add" on the digest. Steps 2 and 3 only if the test shows a text field on his phone without a Chrome flag.
+- The test is a button in the More sheet ("Test typing into a notification"). The page shows the notification itself, no push and no server: the question is what Chrome draws, not delivery. Its one action has `type: 'text'`.
+- The answer comes back as a second notification from the service worker: the typed words, or "no text arrived" with whether this Chrome knows about typed replies at all (`'reply' in NotificationEvent.prototype`). Nothing is saved or sent anywhere.
+- The answer has its own tag: with the test's tag, closing the tapped notification could take the answer with it.
+- Chrome 158 on Linux (the workspace) does have `reply` on the event and passes typed words on when the event carries them; whether Android draws the field is what the phone test shows.
+- The service worker stays one file without imports: its half (`texttest-result.ts`) is imported by nothing else, so it is built into `sw.js`. With one shared file the build made a chunk that the service worker had to import. The three shared names are written out twice and a test checks they agree.
+- The wording lives in `app/src/lib/texttest.ts` and `texttest-result.ts` with unit tests; the browser test makes up a tap in the service worker (tried up to three times: Chrome sometimes drops the first made-up one).
+- Remove the button and this code once steps 2 and 3 are live, or when the idea is dropped.
+
 ## Later
 
 Nothing yet.

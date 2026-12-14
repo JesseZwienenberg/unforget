@@ -49,6 +49,37 @@ try {
   const expected = { title: 'oven uit', body: '⏰ 14:13 · Personal', tag: 'item-1', itemId: '1', actions: ['done', 'snooze:1h'] };
   if (JSON.stringify(shown) !== JSON.stringify(expected)) throw new Error(`notification was ${JSON.stringify(shown)}`);
 
+  // The text-field test (idea 7, step 1): a tap on its action shows a second notification with
+  // the outcome. Whether this Chrome passes typed words on depends on its version and flags, so
+  // both outcomes are accepted, as long as the answer matches what the service worker got.
+  // The made-up tap is tried up to three times: now and then Chrome drops the first one.
+  let outcome = null;
+  let wanted = '';
+  for (let attempt = 1; attempt <= 3 && !outcome; attempt++) {
+    await page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.ready;
+      for (const n of await reg.getNotifications()) n.close();
+      const actions = [{ action: 'text-test', type: 'text', title: 'Type here' }];
+      await reg.showNotification('Test', { tag: 'unforget-text-test', data: { kind: 'text-test', itemId: null, actions }, actions });
+    });
+    /* global NotificationEvent */
+    const passesWords = await context.serviceWorkers()[0].evaluate(async () => {
+      const notification = (await self.registration.getNotifications()).find((n) => n.data.kind === 'text-test');
+      self.dispatchEvent(new NotificationEvent('notificationclick', { notification, action: 'text-test', reply: 'na het eten' }));
+      return 'reply' in NotificationEvent.prototype;
+    });
+    wanted = passesWords ? 'Unforget received: “na het eten”' : 'This Chrome shows a plain button, not a text field.';
+    for (let i = 0; i < 50 && !outcome; i++) {
+      outcome = await page.evaluate(async () => {
+        const n = (await (await navigator.serviceWorker.ready).getNotifications()).find((x) => x.data.kind === 'test-result');
+        return n ? { title: n.title, body: n.body } : null;
+      });
+      if (!outcome) await page.waitForTimeout(100);
+    }
+    if (!outcome) console.log(`text-field test: no answer on attempt ${attempt}`);
+  }
+  if (outcome?.body !== wanted) throw new Error(`text-field test said ${JSON.stringify(outcome)}, expected "${wanted}"`);
+
   await context.setOffline(true);
   await page.reload();
   await page.getByLabel('Capture', { exact: true }).waitFor({ timeout: 15000 });
