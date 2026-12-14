@@ -606,6 +606,13 @@ Jesse wants some items kept off the screen for people who glance at his phone: a
 - The app's own texts (the empty Thoughts tab, the topic field's hint) use the made-up name "Sam" instead of a real person's name. Jesse's items are untouched: only texts that ship with the app changed.
 - New texts in the app never use a real name from Jesse's life. The docs, tests, eval cases and the sorter's examples still contain the old example name; replacing those is a separate step (the prompts need an eval run).
 
+## After v1: stars by double tap (Jesse, 14 Dec)
+
+- The star button at the end of every row is gone (Jesse: remove them, double tap to favourite). Two quick taps on a row star it or take the star off, with a short vibration. A starred row is recognised by its gold background and its place at the top.
+- The price: one tap now opens a row 250 ms later, because the app has to wait to see whether a second tap follows. Capturing is not affected. 250 ms is the shortest wait that still catches a normal double tap.
+- The row's text now runs to the edge where the star was. Double-tap zoom is switched off on rows.
+- Typed twice still stars by itself. There is no other way to star in the app (no star in the edit sheet); on the laptop a double click does the same.
+
 ## Later
 
 Nothing yet.

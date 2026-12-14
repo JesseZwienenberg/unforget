@@ -19,6 +19,24 @@
   // Ink that fades: an untouched, undated row is drawn paler the closer it is to fading.
   const strength = $derived(ink(item, app.now, app.settings));
 
+  // One tap opens the row, two quick taps star it (or take the star off). The first tap waits
+  // a moment to see whether a second one follows.
+  const DOUBLE_TAP_MS = 250;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  function tap() {
+    if (waiting) {
+      clearTimeout(waiting);
+      waiting = undefined;
+      feel(DONE);
+      void app.setStarred(item.id, !item.starred);
+      return;
+    }
+    waiting = setTimeout(() => {
+      waiting = undefined;
+      app.open(item);
+    }, DOUBLE_TAP_MS);
+  }
+
   // Ticking off: a tick in the hand, the circle fills in the list's colour and a stroke runs
   // through the words; then the row leaves as before.
   const STROKE_MS = 320;
@@ -41,7 +59,7 @@
       <span aria-hidden="true"></span>
     </button>
   {/if}
-  <button type="button" class="body" onclick={() => app.open(item)}>
+  <button type="button" class="body" onclick={tap}>
     <span class="title" style:opacity={strength < 1 ? strength.toFixed(2) : undefined}>{#if covered}<span class="lock" role="img" aria-label="Private"></span>{/if}<span class="words">{label}</span></span>
     {#if warning}<span class="warning">⚠ {warning}</span>{/if}
     {#if item.remindAt || due || showList || item.unsorted}
@@ -52,9 +70,6 @@
         {#if item.unsorted}<span>unsorted</span>{/if}
       </span>
     {/if}
-  </button>
-  <button type="button" class="star" aria-label="Star: {label}" aria-pressed={Boolean(item.starred)} onclick={() => app.setStarred(item.id, !item.starred)}>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17.1 6.4 20l1.1-6.2L2.9 9.4l6.3-.9z" /></svg>
   </button>
 </li>
 
@@ -76,31 +91,6 @@
   }
   li.starred {
     background: var(--star-bg);
-  }
-  .star {
-    flex: none;
-    width: 3rem;
-    min-height: 3.25rem;
-    border: 0;
-    background: none;
-    color: var(--ring);
-    display: grid;
-    place-items: center;
-  }
-  .star svg {
-    width: 1.35rem;
-    height: 1.35rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linejoin: round;
-  }
-  .starred .star {
-    color: var(--star);
-  }
-  .starred .star svg {
-    fill: currentColor;
-    filter: drop-shadow(0 0 0.35rem color-mix(in srgb, var(--star) 70%, transparent));
   }
   .check {
     flex: none;
@@ -174,6 +164,9 @@
     transition: opacity 0.3s ease;
   }
   .body {
+    /* no double-tap zoom: two taps star the row */
+    touch-action: manipulation;
+    padding-right: 0.9rem;
     flex: 1;
     min-width: 0;
     border: 0;

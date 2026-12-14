@@ -118,6 +118,7 @@ Proposed order (quick and visible first):
 Not picked (don't bring up again unless he asks): The list learns my route, Back before the day, One press to the box, Recipe to groceries, Horizon, The usual offered, Echo, A tiny picture per item, Bed mode, The toast keeps the promise, NFC stickers, When it's dry, Scan the empty pack, A link for the other person at home, The next reminder on the lock screen.
 
 - No real names in the app's own texts (Jesse's request, 14 Dec): the empty Thoughts tab and the topic hint say "Sam". PR #54. Open question for Jesse: also replace the name in the repo's docs, tests, eval cases and sorter examples (public repo)?
+- Stars by double tap (Jesse's request, 14 Dec): no star button on rows; two quick taps on a row star or unstar it; one tap opens it after 250 ms. PR #55. Waiting for Jesse's phone test.
 
 ## Exact next step
 

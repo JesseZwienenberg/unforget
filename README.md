@@ -199,9 +199,9 @@ The app stores the token on the device and removes it from the address bar.
   move between them; Home comes first when swiping.
 - The back gesture closes what is open: a sheet, then search, then a list tab (back to Home).
   On Home it leaves the app.
-- Tap the star at the right of a row to star it: it gets a soft gold background, moves to the top of
-  its tab, shows under **Starred** on Home and never fades, until you tick it off. Tap again to
-  unstar.
+- Tap a row twice quickly to star it: it gets a soft gold background, moves to the top of
+  its tab, shows under **Starred** on Home and never fades, until you tick it off. Two quick
+  taps again take the star off. (One tap opens the row, a quarter of a second later.)
 - You feel what happened: one soft tick when a capture is saved, two when a time was understood
   (so a reminder is set), a tick when you mark something done. Ticking off strikes the words
   through, and the last row of a list leaves with one slow glow. Android's own vibration and

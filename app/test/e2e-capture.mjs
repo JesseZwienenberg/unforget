@@ -479,12 +479,20 @@ try {
   await phone.tab('Personal');
   await phone.capture('p paspoort verlengen');
   await phone.page.getByText('Saved → Personal · Paspoort verlengen').waitFor({ timeout: 5000 });
-  const starButton = phone.page.getByRole('button', { name: 'Star: Paspoort verlengen' });
-  if ((await starButton.getAttribute('aria-pressed')) !== 'false') throw new Error('a new item is starred');
+  // No star button on the row: two quick taps on the row star it.
+  if (await phone.page.getByRole('button', { name: /^Star: / }).count()) throw new Error('rows still have a star button');
+  const starRow = phone.page.locator('main li', { hasText: 'Paspoort verlengen' });
+  if (await phone.page.locator('main li.starred', { hasText: 'Paspoort verlengen' }).count()) throw new Error('a new item is starred');
   if ((await phone.page.locator('main li .title').first().textContent()) === 'Paspoort verlengen') throw new Error('test needs other items above it first');
-  await starButton.click();
+  await starRow.locator('.body').dblclick();
   await phone.page.locator('main li.starred', { hasText: 'Paspoort verlengen' }).waitFor({ timeout: 5000 });
-  if ((await starButton.getAttribute('aria-pressed')) !== 'true') throw new Error('the star button does not say it is on');
+  await phone.page.waitForTimeout(400);
+  if (await phone.page.getByRole('dialog').count()) throw new Error('a double tap opened the item');
+  // Two more taps take the star off, two more put it back.
+  await starRow.locator('.body').dblclick();
+  await phone.page.locator('main li.starred', { hasText: 'Paspoort verlengen' }).waitFor({ state: 'detached', timeout: 5000 });
+  await starRow.locator('.body').dblclick();
+  await phone.page.locator('main li.starred', { hasText: 'Paspoort verlengen' }).waitFor({ timeout: 5000 });
   if ((await phone.page.locator('main li .title').first().textContent()) !== 'Paspoort verlengen') throw new Error('a starred item is not on top of its tab');
   await phone.tab('Home');
   await phone.page.getByRole('heading', { name: 'Starred', exact: true }).waitFor({ timeout: 5000 });
