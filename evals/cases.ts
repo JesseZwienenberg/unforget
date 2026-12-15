@@ -315,6 +315,10 @@ export const CASES: EvalCase[] = [
     expect: [{ list: 'personal', whole: true, remindAt: '2026-11-27 09:00', dueAt: null }],
     spoken: true,
   },
+  {
+    text: 'morgen 18:00 Anouk appen: "Hoi! Ik zat te denken, zullen we volgend weekend samen iets leuks doen? Ik had zin om zaterdag te gaan wandelen bij de duinen en daarna ergens te eten, maar als je liever thuis blijft kunnen we ook bij mij koken. Zondag moet ik om een uur of vier bij mijn ouders zijn, dus dan kan ik alleen in de ochtend. Laat maar weten wat je fijn vindt!"',
+    expect: [{ list: 'personal', whole: true, remindAt: '2026-11-27 18:00', dueAt: null }],
+  },
   // ...and a list that is nothing but a list is still split, however long.
   {
     text: 'oké even kijken wat hebben we allemaal nodig melk eieren kaas yoghurt brood pindakaas hagelslag bananen appels komkommer tomaten paprika uien knoflook kipfilet spaghetti tomatensaus rijst sperziebonen en dan nog koffie thee afwasmiddel toiletpapier vuilniszakken en oh ja ook nog tandpasta shampoo olijfolie en boter',

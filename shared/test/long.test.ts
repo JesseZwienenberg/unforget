@@ -50,11 +50,20 @@ describe('the phone keeps a long message whole', () => {
     expect(parse(STORY)).toEqual({ list: null, title: STORY, remindAt: null });
   });
 
-  it('a time in the first or last words is a reminder, and stays in the text', () => {
-    const first = `Over 2 uur ${STORY}`;
-    expect(parse(first)).toEqual({ list: null, title: first, remindAt: '2026-12-15T11:00:00.000Z' });
-    const last = `${STORY} Herinner me hier over een uur aan.`;
-    expect(parse(last)).toEqual({ list: null, title: last, remindAt: '2026-12-15T10:00:00.000Z' });
+  it('a time it opens with, or asks to be reminded at, is a reminder, and stays in the text', () => {
+    const opens = `Over 2 uur Anouk appen: “${STORY}”`;
+    expect(parse(opens)).toEqual({ list: null, title: opens, remindAt: '2026-12-15T11:00:00.000Z' });
+    const asks = `${STORY} Herinner me hier over een uur aan.`;
+    expect(parse(asks)).toEqual({ list: null, title: asks, remindAt: '2026-12-15T10:00:00.000Z' });
+    const first = `Remind me in 10 minutes: ${STORY}`;
+    expect(parse(first)).toEqual({ list: null, title: first, remindAt: '2026-12-15T09:10:00.000Z' });
+  });
+
+  it('a time that happens to be at the start or the end of the story is not', () => {
+    expect(parse(`${STORY} En over een uur of wat merk ik dat dan pas.`).remindAt).toBeNull();
+    expect(parse(`Ze zou over een half uur bellen. ${STORY}`).remindAt).toBeNull();
+    // Asking for something else to be remembered, far away from the time, does not count either.
+    expect(parse(`Over die herinnering gesproken: ${STORY} Ik ben over 10 minuten klaar.`).remindAt).toBeNull();
   });
 
   it('a prefix still picks the list', () => {

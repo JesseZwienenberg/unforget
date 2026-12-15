@@ -79,6 +79,8 @@ const RULES: Rule[] = [
 ];
 
 const MAX_MINUTES = 366 * 24 * 60;
+/** Asking to be reminded. */
+const ASKS = /(?<!\p{L})(?:herinner(?:ing)?|remind(?:er)?)(?!\p{L})/iu;
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -110,14 +112,15 @@ export function roundToMinute(ms: number): number {
 
 export function parseCapture(text: string, capturedAt: Date, prefixes: Partial<Record<ListId, string>>): ParsedCapture {
   const { list, rest } = splitPrefix(text, prefixes);
-  // A long message keeps every word, and a time halfway the story ("ze zou over een half uur
-  // bellen") is part of it. Only one in its first or last words says when to remind.
+  // A long message keeps every word, and a time in the story ("ze zou over een half uur bellen")
+  // is part of it. It says when to remind only when the message opens with it, or when its
+  // first or last words ask for it ("herinner me hier over een uur aan").
   const long = isLong(rest);
   const places = long ? ends(rest) : [rest];
   for (const rule of RULES) {
-    for (const place of places) {
+    for (const [i, place] of places.entries()) {
       const m = rule.re.exec(place);
-      if (!m) continue;
+      if (!m || (long && !ASKS.test(place) && (i > 0 || m.index > 0))) continue;
       const minutes = rule.minutes(m);
       if (minutes === null || !(minutes > 0) || minutes > MAX_MINUTES) continue;
       const remindAt = new Date(roundToMinute(capturedAt.getTime() + minutes * 60_000)).toISOString();
