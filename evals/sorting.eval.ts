@@ -28,7 +28,7 @@ interface Result {
 
 const local = (iso: string | null) => (iso ? toInputValue(iso, S.timeZone).replace('T', ' ') : null);
 
-function compare(expected: ExpectedItem, got: Settled | undefined, n: number): string[] {
+function compare(expected: ExpectedItem, got: Settled | undefined, n: number, text: string): string[] {
   if (!got) return [`item ${n}: missing`];
   const p: string[] = [];
   const say = (what: string, want: unknown, have: unknown) => p.push(`item ${n} ${what}: expected ${JSON.stringify(want)}, got ${JSON.stringify(have)}`);
@@ -36,6 +36,7 @@ function compare(expected: ExpectedItem, got: Settled | undefined, n: number): s
   if (expected.title !== undefined && !got.title.toLowerCase().includes(expected.title)) say('title', `…${expected.title}…`, got.title);
   if (expected.titleStart !== undefined && !got.title.toLowerCase().startsWith(expected.titleStart)) say('title start', `${expected.titleStart}…`, got.title);
   if (expected.titleExact !== undefined && !got.title.includes(expected.titleExact)) say('exact title', `…${expected.titleExact}…`, got.title);
+  if (expected.whole && got.title.toLowerCase() !== text.toLowerCase()) say('whole text', `${text.length} characters`, `${got.title.length}: ${got.title.slice(0, 80)}`);
   for (const lack of expected.titleLacks ?? []) if (got.title.toLowerCase().includes(lack)) say('title without', lack, got.title);
   if (expected.remindAt !== undefined && local(got.remindAt) !== expected.remindAt) say('remindAt', expected.remindAt, local(got.remindAt));
   const due = got.dueAt ? dueDate(got.dueAt, S.timeZone) : null;
@@ -62,8 +63,8 @@ async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>): Promis
     const spoken = c.spoken ?? false;
     const { output: raw } = await sorter({ text: rest, capturedAt, settings: S, fixedList, deviceRemindAt, topics, infoTopics, fixes: c.fixes ?? [], spoken }, 30_000);
     const text = spoken ? heardAsMeant(rest, raw) : rest;
-    const items = settle(parseSortOutput(raw, S), fixedList, deviceRemindAt, S, { text, topics, infoTopics });
-    const problems = c.expect.flatMap((e, i) => compare(e, items[i], i + 1));
+    const items = settle(parseSortOutput(raw, S, rest), fixedList, deviceRemindAt, S, { text, topics, infoTopics });
+    const problems = c.expect.flatMap((e, i) => compare(e, items[i], i + 1, text));
     if (items.length !== c.expect.length) problems.unshift(`expected ${c.expect.length} items, got ${items.length}: ${items.map((i) => i.title).join(' | ')}`);
     return { text: c.text, ok: problems.length === 0, problems, ms: Date.now() - started, raw, items };
   } catch (err) {

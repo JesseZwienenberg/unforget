@@ -16,6 +16,8 @@ export interface ExpectedItem {
   titleStart?: string;
   /** Text the title must contain exactly, capitals and symbols included (Info: codes are kept as typed). */
   titleExact?: string;
+  /** The title must be the whole capture, word for word (a long message). */
+  whole?: true;
   /** Lowercase text the title must not contain (time words that became the reminder). */
   titleLacks?: string[];
   /** Local "YYYY-MM-DD HH:MM", or null for "must have none". */
@@ -284,4 +286,50 @@ export const CASES: EvalCase[] = [
   { text: 'garage bellen 020 123 4567', expect: [{ list: 'personal', titleStart: 'garage bellen' }] },
   { text: 'nieuwe pincode aanvragen bij de bank', expect: [{ list: 'personal', title: 'pincode' }] },
   { text: 'Anouk vragen wat het wifi wachtwoord van de padelclub is', expect: [{ list: 'personal', topic: null }] },
+
+  // --- long messages (15 Dec), as speech recognition writes them: one item with every word, and
+  // no reminder or grocery from halfway the story...
+  {
+    text: 'ik zat in de trein te denken over die website voor recepten die ik ooit nog eens wil maken en eigenlijk moet het veel simpeler dan ik eerst dacht je plakt een link en dan haalt hij de ingrediënten eruit en verder niks geen accounts geen sterren geen gedoe en dan in het weekend kies je drie dingen en krijg je één boodschappenlijst dat is eigenlijk alles wat ik zelf zou gebruiken',
+    expect: [{ list: 'thoughts', whole: true, remindAt: null, dueAt: null }],
+    spoken: true,
+  },
+  {
+    text: 'ik merk dat ik de laatste tijd heel slecht slaap en volgens mij komt het doordat ik tot laat op mijn telefoon zit gisteren lag ik om één uur nog wakker en toen ben ik er maar uit gegaan vorige maand had ik dat helemaal niet toen las ik gewoon een boek misschien is het ook de koffie want op kantoor drink ik er makkelijk zes op een dag en over een uur of wat merk ik dat dan pas',
+    expect: [{ list: 'thoughts', whole: true, remindAt: null, dueAt: null }],
+    spoken: true,
+  },
+  {
+    text: 'voor het gesprek met mijn manager wil ik het hebben over drie dingen ten eerste dat het project bij Vattenfall te veel uren kost omdat de import steeds vastloopt en dat ik daar eigenlijk iemand bij wil hebben ten tweede dat ik vorig jaar heb gezegd dat ik meer met data wil doen en dat dat er nog niet van is gekomen en ten derde het thuiswerken want op dinsdag is het kantoor zo vol dat ik geen plek kan vinden',
+    expect: [{ list: 'work', whole: true, remindAt: null, dueAt: null }],
+    spoken: true,
+  },
+  {
+    text: 'I keep thinking about the trip to Lisbon and whether we should go in spring or wait until autumn because in spring the flights are cheaper but Anouk has her exams then and in autumn the weather is still fine and we could stay a bit longer and maybe also see Porto for a few days and I would really like to take the train between the two',
+    expect: [{ list: 'thoughts', whole: true, remindAt: null, dueAt: null }],
+    spoken: true,
+  },
+  // ...unless he says when he wants to be reminded of it...
+  {
+    text: "de verzekering bellen over de schade aan de auto want iemand is er in de parkeergarage tegenaan gereden en er zit nu een deuk in de deur aan de kant van de bijrijder ik heb foto's gemaakt en het briefje met zijn naam ligt in het dashboardkastje en ze willen vast weten wanneer het gebeurd is dat was zondag rond een uur of drie herinner me hier morgen om 9 uur aan",
+    expect: [{ list: 'personal', whole: true, remindAt: '2026-11-27 09:00', dueAt: null }],
+    spoken: true,
+  },
+  {
+    text: 'morgen 18:00 Anouk appen: "Hoi! Ik zat te denken, zullen we volgend weekend samen iets leuks doen? Ik had zin om zaterdag te gaan wandelen bij de duinen en daarna ergens te eten, maar als je liever thuis blijft kunnen we ook bij mij koken. Zondag moet ik om een uur of vier bij mijn ouders zijn, dus dan kan ik alleen in de ochtend. Laat maar weten wat je fijn vindt!"',
+    expect: [{ list: 'personal', whole: true, remindAt: '2026-11-27 18:00', dueAt: null }],
+  },
+  // ...and a list that is nothing but a list is still split, however long.
+  {
+    text: 'oké even kijken wat hebben we allemaal nodig melk eieren kaas yoghurt brood pindakaas hagelslag bananen appels komkommer tomaten paprika uien knoflook kipfilet spaghetti tomatensaus rijst sperziebonen en dan nog koffie thee afwasmiddel toiletpapier vuilniszakken en oh ja ook nog tandpasta shampoo olijfolie en boter',
+    expect: 'melk|eieren|kaas|yoghurt|brood|pindakaas|hagelslag|bananen|appels|komkommer|tomaten|paprika|uien|knoflook|kipfilet|spaghetti|tomatensaus|rijst|sperziebonen|koffie|thee|afwasmiddel|toiletpapier|vuilniszakken|tandpasta|shampoo|olijfolie|boter'
+      .split('|')
+      .map((title): ExpectedItem => ({ list: 'groceries', title })),
+    spoken: true,
+  },
+  {
+    text: 'wat moet er deze week allemaal nog gebeuren de tandarts bellen voor een nieuwe afspraak de belastingaangifte afmaken de fiets naar de fietsenmaker brengen een verjaardagscadeau voor oma kopen de planten op het balkon water geven de schuur opruimen de oude verf wegbrengen naar de milieustraat en het logeerbed opmaken voor Bram',
+    expect: ['tandarts', 'belastingaangifte', 'fiets', 'oma', 'planten', 'schuur', 'verf', 'logeerbed'].map((title): ExpectedItem => ({ list: 'personal', title })),
+    spoken: true,
+  },
 ];

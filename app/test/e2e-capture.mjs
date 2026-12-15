@@ -69,7 +69,9 @@ const model = createServer((req, res) => {
     const grocery = (name, canonicalName, section) => item(name, { list: 'groceries', grocery: { canonicalName, displayName: name, quantity: null, section } });
     const items = capture.startsWith('sorteer en vraag')
       ? [item('vraag naar weekend', { list: 'thoughts', topic: 'ANOUK' })]
-      : // Melk with a section from before 9 Dec: it must still land in Food.
+      : capture.startsWith('sorteer verhaal')
+        ? [item('een label van het model')] // a long message: the app keeps the words itself
+        : // Melk with a section from before 9 Dec: it must still land in Food.
         [grocery('melk', 'milk', 'Dairy & eggs'), grocery('brood', 'bread', 'Food'), item('tandarts bellen', { remindAt: '2030-01-07T07:45:00+01:00' })];
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't1', name: 'file_items', input: { items } }], usage }));
   });
@@ -475,6 +477,27 @@ try {
   await fixShort.getByRole('button', { name: 'Delete' }).click();
   await fixShort.waitFor({ state: 'hidden' });
 
+  step('long message: filed as one item with every word, a short title on its row, and a toast that leaves the screen free');
+  const story = `sorteer verhaal over de app ${'en toen zei ze dat ze over een half uur zou bellen maar dat werd later '.repeat(12)}dus dat was het`;
+  const whole = `S${story.slice(1)}`;
+  await phone.tab('Personal');
+  await phone.capture(story);
+  await phone.page.getByText('Saved · Sorteer verhaal over de app en toen zei…').waitFor({ timeout: 5000 });
+  const toastHeight = (await phone.page.locator('.toast').boundingBox()).height;
+  if (toastHeight > 120) throw new Error(`the toast of a long message is ${toastHeight}px high`);
+  const storyRow = phone.page.locator('main li', { hasText: SHORT_TITLE });
+  await storyRow.waitFor({ timeout: 10000 });
+  await phone.synced();
+  const filed = (await server({ since: 0 })).items.filter((i) => i.title === whole);
+  if (filed.length !== 1 || filed[0].list !== 'personal' || filed[0].remindAt !== null || filed[0].provisional) throw new Error(`the long message on the server: ${JSON.stringify(filed).slice(0, 300)}`);
+  await storyRow.locator('button.body').click();
+  const storyPopup = phone.page.getByRole('dialog', { name: 'Personal' });
+  await storyPopup.getByText(whole, { exact: true }).waitFor({ timeout: 5000 });
+  await storyPopup.getByRole('button', { name: 'Close' }).click();
+  await storyRow.getByLabel(`Mark done: ${SHORT_TITLE}`).click();
+  await phone.page.getByText(`Done · ${SHORT_TITLE}`).waitFor({ timeout: 5000 });
+  await phone.synced();
+
   step('stars: a starred item goes to the top of its tab and onto Home, and reaches the server and the laptop');
   await phone.tab('Personal');
   await phone.capture('p paspoort verlengen');
@@ -632,7 +655,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 23) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 24) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 

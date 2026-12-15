@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '$shared/capture';
 import { DEFAULT_SETTINGS } from '$shared/settings';
 import type { Item } from '$shared/types';
-import { archiveView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isOverdue, itemLabel, listItems, nextUp, opensInFull, phoneIn, thoughtsView, todayView, twinOf, untilText, verbActions, wording } from '../src/lib/views';
+import { archiveView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isOverdue, itemLabel, listItems, nextUp, opensInFull, phoneIn, popupHeading, shownText, thoughtsView, todayView, twinOf, untilText, verbActions, wording } from '../src/lib/views';
 
 const TZ = 'Europe/Amsterdam';
 const NOW = new Date('2026-11-26T13:00:00.000Z'); // Thu 26 Nov 14:00 local
@@ -480,5 +480,36 @@ describe('Info rows', () => {
     const long = item('c x', { list: 'info', title: 'Garage code eerst de 4 dan de 8 dan de 2 en tot slot de 1 en hekje' });
     expect(itemLabel(long)).toBe(long.title);
     expect(opensInFull(long)).toBe(true);
+  });
+});
+
+describe('a long message', () => {
+  const STORY = `ik wil Sanne nog bellen over de vakantie ${'en over nog veel meer dingen '.repeat(9)}`.trim();
+
+  it('is named by its short title in a toast, by its first words until that is there, and opens in full', () => {
+    const long = item(`p ${STORY}`);
+    expect(shownText(long)).toBe('Ik wil Sanne nog bellen over de vakantie…');
+    expect(popupHeading(long)).toBe('Ik wil Sanne nog bellen over de vakantie…');
+    const titled = { ...long, headline: 'Vakantie met Sanne' };
+    expect(shownText(titled)).toBe('Vakantie met Sanne');
+    expect(popupHeading(titled)).toBe('Vakantie met Sanne');
+    expect(opensInFull(long)).toBe(true);
+    expect(long.title).toBe(`I${STORY.slice(1)}`);
+  });
+
+  it('a shorter text is still named in full', () => {
+    const text = 'Uitzoeken waarom de export naar Excel bij klant Jansen steeds vastloopt bij veel regels';
+    expect(shownText({ ...item(`w ${text}`), headline: 'Excel-export Jansen' })).toBe(text);
+  });
+
+  it('a private one shows only its cover', () => {
+    expect(shownText({ ...item(`p ${STORY}`), private: true, cover: 'Iets bespreken' })).toBe('Iets bespreken');
+  });
+
+  it('gets no Call button from a name in Info, only from a number of its own', () => {
+    const info = item('c Sanne: 06 12345678');
+    expect(verbActions(item('p Sanne bellen'), [info]).call?.shown).toBe('06 12345678');
+    expect(verbActions(item(`p ${STORY}`), [info]).call).toBeNull();
+    expect(verbActions(item(`p ${STORY} op 020 555 01 23`), [info]).call?.shown).toBe('020 555 01 23');
   });
 });

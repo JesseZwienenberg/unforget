@@ -1,10 +1,12 @@
 // The sorting prompt. The system part is fixed (and cacheable); everything that
 // changes per capture (date, settings, the text) goes in the user message.
+import { isLong } from '../../../shared/src/long';
 import type { Settings } from '../../../shared/src/settings';
 import { addDays, localDate, offsetMs, toWallTime } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
 import { describeFixes, type Fix } from './fixes';
 import { MISHEARD_FIELD, SPOKEN_NOTE } from './misheard';
+import { answerRoom, LONG_NOTE } from './whole';
 
 export const MODEL = 'claude-haiku-5-5';
 export const TOOL_NAME = 'file_items';
@@ -291,6 +293,8 @@ export function buildUserMessage(input: PromptInput): string {
     describeFixes(input.fixes ?? []),
     // Only for a spoken capture: a typed one gets exactly the message it got before.
     input.spoken ? SPOKEN_NOTE : '',
+    // Only for a long message, for the same reason.
+    isLong(input.text) ? LONG_NOTE : '',
     `Device reminder: ${input.deviceRemindAt ? toLocalIso(new Date(input.deviceRemindAt), tz) : 'none'}`,
     `Clock hints: ${[...dutchClockHints(input.text), ...bareHourHints(input.text, capturedAt, tz)].join('; ') || 'none'}`,
     `Capture:\n<capture>\n${input.text}\n</capture>`,
@@ -302,7 +306,7 @@ export function buildUserMessage(input: PromptInput): string {
 export function buildRequest(input: PromptInput): Record<string, unknown> {
   return {
     model: MODEL,
-    max_tokens: 1500,
+    max_tokens: answerRoom(input.text),
     // No temperature: Anthropic's documentation says to omit sampling parameters for this model.
     system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
     // A typed capture gets exactly the request it got before.

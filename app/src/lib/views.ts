@@ -1,5 +1,6 @@
 // Pure functions that decide what each screen shows. Tested without a browser.
 import { firstWords, hasShortTitles, needsHeadline, shortTitleOf } from '$shared/headline';
+import { isLong } from '$shared/long';
 import { coverOf } from '$shared/private';
 import { sectionFor, type Settings } from '$shared/settings';
 import { addDays, dueDate, localDate } from '$shared/time';
@@ -273,11 +274,18 @@ export function itemLabel(item: Item, revealed = false): string {
   return needsHeadline(item.title) ? firstWords(item.title) : item.title;
 }
 
-/** The text of an item where a sentence names it (a toast, a closed search result): its cover when private. */
-export const shownText = (item: Item, revealed = false): string => (revealed ? null : coverOf(item)) ?? item.title;
+/**
+ * The text of an item where a sentence names it (a toast, a closed search result): its cover
+ * when private. A long message would fill the screen there, so it is named like on its row.
+ */
+export const shownText = (item: Item, revealed = false): string =>
+  (revealed ? null : coverOf(item)) ?? (isLong(item.title) ? popupHeading(item)! : item.title);
 
-/** The heading of an item's popup: its short title, or null when the text is its own title. */
-export const popupHeading = (item: Item): string | null => shortTitleOf(item);
+/**
+ * The heading of an item's popup: its short title, or null when the text is its own title. A
+ * long message that has no short title yet is headed by its first words.
+ */
+export const popupHeading = (item: Item): string | null => shortTitleOf(item) ?? (isLong(item.title) ? firstWords(item.title) : null);
 
 // ---- buttons that match the verb -----------------------------------------
 
@@ -315,7 +323,8 @@ export function verbActions(item: Item, items: Item[]): VerbActions {
   let call: VerbActions['call'] = null;
   if (CALL_VERB.test(item.title)) {
     call = phoneIn(item.title);
-    if (!call) {
+    // A long message shares a word with many Info items; a number from there would be a guess.
+    if (!call && !isLong(item.title)) {
       const names = wording(item.title).split(' ').filter((w) => w.length >= 3 && !FILLER.has(w));
       let best = 0;
       for (const info of items) {

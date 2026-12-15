@@ -142,7 +142,7 @@ describe('parseSyncRequest', () => {
     ['bad time', () => ({ items: [{ ...good().items[0], remindAt: 'tomorrow' }] })],
     ['time without milliseconds', () => ({ items: [{ ...good().items[0], updatedAt: '2026-11-26T13:00:00Z' }] })],
     ['missing text', () => ({ captures: [{ ...good().captures[0], text: undefined }] })],
-    ['huge text', () => ({ captures: [{ ...good().captures[0], text: 'x'.repeat(10_001) }] })],
+    ['huge text', () => ({ captures: [{ ...good().captures[0], text: 'x'.repeat(50_001) }] })],
     ['too many rows', () => ({ items: Array.from({ length: 201 }, () => good().items[0]) })],
     ['bad quantity', () => ({ items: [{ ...good().items[0], grocery: { canonicalName: 'milk', displayName: 'melk', quantity: 'two', section: 'Dairy & eggs' } }] })],
     ['a topic that is not text', () => ({ items: [{ ...good().items[0], topic: 42 }] })],

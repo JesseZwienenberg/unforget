@@ -79,11 +79,13 @@ export function heardAsMeant(text: string, output: unknown): string {
   if (!Array.isArray(list) || !list.length) return text;
   const pairs = list.filter((p): p is { heard: string; meant: string } => !!p && typeof p === 'object' && typeof p.heard === 'string' && typeof p.meant === 'string');
   if (pairs.length !== list.length) return text;
-  // Each heard word is swapped where it stands as a whole word; then the same checks as for any fix.
+  // Each heard word is swapped where it stands as a whole word; then the same checks as for any
+  // fix. A word that stands there twice (likely in a long message) is left alone: which of the
+  // two was misheard would be a guess.
   let said = text;
   for (const { heard, meant } of pairs) {
-    const at = [...said.matchAll(/\S+/g)].find((m) => core(m[0]) === core(heard) && core(heard));
-    if (!at || !core(meant) || /\s/.test(meant.trim())) return text;
+    const [at, again] = [...said.matchAll(/\S+/g)].filter((m) => core(m[0]) === core(heard) && core(heard));
+    if (!at || again || !core(meant) || /\s/.test(meant.trim())) return text;
     const start = at.index! + at[0].search(/[\p{L}\p{N}]/u);
     said = said.slice(0, start) + core(meant) + said.slice(start + core(heard).length);
   }

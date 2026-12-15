@@ -1,5 +1,6 @@
 // Sorting one capture end to end: claim it, ask the model, validate, and replace
 // the phone's provisional item with the result in one transaction.
+import { isLong } from '../../../shared/src/long';
 import { parseCapture, splitPrefix } from '../../../shared/src/parse';
 import { splitPrivate } from '../../../shared/src/private';
 import { groceryFallbackSection, type Settings } from '../../../shared/src/settings';
@@ -13,6 +14,7 @@ import { heardAsMeant } from './misheard';
 import type { Sorter } from './llm';
 import { parseSortOutput, type SortedItem } from './output';
 import { holdsWords, withoutTimeWords } from './timewords';
+import { holdsMost } from './whole';
 
 export type SortOutcome =
   | 'sorted'
@@ -200,6 +202,10 @@ export function settle(
       } else if (!literallyIn(typed, item.title)) item.title = capitalizeFirst(typed);
     }
   }
+  // A long message stays whole on every list (a thought and Info already do): shortened to a
+  // to-do's title, most of its words would be gone from the app. Its row shows a short title.
+  const whole = context.text && isLong(context.text) ? capitalizeFirst(context.text.trim()) : null;
+  if (whole && (only?.list === 'personal' || only?.list === 'work')) only.title = whole;
   // Words in quotation marks (a message to send) must reach the item exactly as typed.
   // If the model changed or dropped them, the capture text is used as it is: nothing is lost.
   if ((only?.list === 'personal' || only?.list === 'work') && context.text?.trim()) {
@@ -223,6 +229,12 @@ export function settle(
     for (const passage of bracketedPassages(context.text)) {
       if (!holdsWords(only.title, passage, timed)) only.title = `${only.title} (${squash(passage)})`;
     }
+  }
+  // Split into several items, a long message may hold words that are in none of their titles.
+  // Then the message itself is kept too, whole, next to them: no word and no reminder is lost.
+  if (whole && settled.length && fixedList !== 'groceries' && !holdsMost(settled, whole)) {
+    const item = { title: whole, list: fixedList ?? ('thoughts' as const), topic: null, remindAt: null, dueAt: null, grocery: null, confidence: 1, unsorted: false };
+    settled.push(withTopic(item, context));
   }
   return settled;
 }
@@ -417,7 +429,7 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
     const answer = await deps.sorter({ text: rest, capturedAt, settings, fixedList, deviceRemindAt, topics, infoTopics, fixes, spoken }, timeoutMs);
     // Count the tokens before validating: a useless answer still cost money.
     await recordTokens(db, settings, now, answer.tokens);
-    sorted = parseSortOutput(answer.output, settings);
+    sorted = parseSortOutput(answer.output, settings, rest);
     if (spoken) text = heardAsMeant(rest, answer.output);
     if (!sorted.length) throw new Error('model returned no items');
   } catch (err) {

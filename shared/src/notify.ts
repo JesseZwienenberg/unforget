@@ -1,5 +1,6 @@
 // What the Worker pushes and the service worker shows.
-import { shortTitleOf } from './headline';
+import { firstWords, shortTitleOf } from './headline';
+import { clip, isLong } from './long';
 import { coverOf } from './private';
 import type { Settings } from './settings';
 import { actionLabel, LATER, laterAction } from './snooze';
@@ -21,14 +22,22 @@ export const LATE_AFTER_MS = 90_000;
 /** Older than this and it is not sent at all; it shows as overdue in the app instead. */
 export const STALE_AFTER_MS = 24 * 3_600_000;
 
+/**
+ * A push message holds about 4,000 bytes, and one that is too big is never delivered. So a
+ * long text is cut, at more than a notification has room for on the screen.
+ */
+const MAX_TITLE = 200;
+const MAX_TEXT = 1000;
+
 export function isLate(remindAt: string, now: Date): boolean {
   return now.getTime() - Date.parse(remindAt) > LATE_AFTER_MS;
 }
 
 /**
  * A long item with a short title shows the short title on top and its full text below,
- * so a message to send can be read in the notification itself. A private item shows only
- * its cover title: notifications are read on the lock screen.
+ * so a message to send can be read in the notification itself. A long message that has no
+ * short title yet is named by its first words. A private item shows only its cover title:
+ * notifications are read on the lock screen.
  */
 export function reminderPayload(
   item: Pick<Item, 'id' | 'title' | 'list' | 'remindAt' | 'headline' | 'shortTitle' | 'private' | 'cover' | 'ownCover'>,
@@ -38,12 +47,12 @@ export function reminderPayload(
   const when = item.remindAt ? formatWhen(item.remindAt, settings.timeZone, now) : '';
   const late = item.remindAt ? isLate(item.remindAt, now) : false;
   const cover = coverOf(item);
-  const short = cover ? null : shortTitleOf(item);
+  const short = cover ? null : (shortTitleOf(item) ?? (isLong(item.title) ? firstWords(item.title) : null));
   const time = late ? `Late · was due ${when} · ${LIST_NAMES[item.list]}` : `⏰ ${when} · ${LIST_NAMES[item.list]}`;
   return {
     kind: 'reminder',
-    title: cover ?? short ?? item.title,
-    body: short ? `${item.title}\n${time}` : time,
+    title: clip(cover ?? short ?? item.title, MAX_TITLE),
+    body: short ? `${clip(item.title, MAX_TEXT)}\n${time}` : time,
     tag: `item-${item.id}`,
     itemId: item.id,
     actions: settings.notificationButtons.map((action) => {

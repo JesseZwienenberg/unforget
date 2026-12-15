@@ -2,6 +2,7 @@
 // and explicit relative times ("in 10 min", "over een kwartier") in Dutch and
 // English, so a reminder exists the instant enter is pressed. Everything subtler
 // (vague times, dates, splitting, groceries) is the LLM's job on the server.
+import { ends, isLong } from './long';
 import type { ListId } from './types';
 
 export interface ParsedCapture {
@@ -78,6 +79,8 @@ const RULES: Rule[] = [
 ];
 
 const MAX_MINUTES = 366 * 24 * 60;
+/** Asking to be reminded. */
+const ASKS = /(?<!\p{L})(?:herinner(?:ing)?|remind(?:er)?)(?!\p{L})/iu;
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -109,14 +112,21 @@ export function roundToMinute(ms: number): number {
 
 export function parseCapture(text: string, capturedAt: Date, prefixes: Partial<Record<ListId, string>>): ParsedCapture {
   const { list, rest } = splitPrefix(text, prefixes);
+  // A long message keeps every word, and a time in the story ("ze zou over een half uur bellen")
+  // is part of it. It says when to remind only when the message opens with it, or when its
+  // first or last words ask for it ("herinner me hier over een uur aan").
+  const long = isLong(rest);
+  const places = long ? ends(rest) : [rest];
   for (const rule of RULES) {
-    const m = rule.re.exec(rest);
-    if (!m) continue;
-    const minutes = rule.minutes(m);
-    if (minutes === null || !(minutes > 0) || minutes > MAX_MINUTES) continue;
-    const remindAt = new Date(roundToMinute(capturedAt.getTime() + minutes * 60_000)).toISOString();
-    const title = tidy(rest.slice(0, m.index) + ' ' + rest.slice(m.index + m[0].length));
-    return { list, title: title || rest, remindAt };
+    for (const [i, place] of places.entries()) {
+      const m = rule.re.exec(place);
+      if (!m || (long && !ASKS.test(place) && (i > 0 || m.index > 0))) continue;
+      const minutes = rule.minutes(m);
+      if (minutes === null || !(minutes > 0) || minutes > MAX_MINUTES) continue;
+      const remindAt = new Date(roundToMinute(capturedAt.getTime() + minutes * 60_000)).toISOString();
+      const title = long ? rest : tidy(rest.slice(0, m.index) + ' ' + rest.slice(m.index + m[0].length));
+      return { list, title: title || rest, remindAt };
+    }
   }
   return { list, title: rest, remindAt: null };
 }

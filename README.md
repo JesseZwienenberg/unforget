@@ -67,6 +67,12 @@ happens inside the sync request when it is fast enough (3.5 seconds); otherwise 
 provisional item stays and the cron retries. A prefix (`w `, `p `, `g `, `t `) always wins, and an
 item you fixed by hand is never overwritten.
 
+A long message (more than 50 words: told with the mic, typed or shared) stays whole: one item
+with every word, on whatever list the sorter picks, with a short title on its row. Times halfway
+the story make no reminder. Only a message that is nothing but a list (groceries, separate tasks)
+is split, up to 60 items; when that would lose words, the message itself is kept too
+(`worker/src/sort/whole.ts`). The longest text is 50,000 characters, about an hour of talking.
+
 Spoken captures (the app's mic) are marked `spoken`; for those the sorter first lists the words
 the speech recognition misheard, with the word you meant (`worker/src/sort/misheard.ts`). Code
 applies those swaps only when they are few, spelled alike and never a capitalised word (a name);
