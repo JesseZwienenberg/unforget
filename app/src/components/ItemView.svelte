@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { dueDate, formatDay, formatWhen, localDate, toWallTime } from '$shared/time';
   import { LIST_NAMES, type Item } from '$shared/types';
   import { app } from '../lib/app.svelte';
@@ -35,6 +36,28 @@
     timer = setTimeout(() => (copied = 'idle'), 2500);
   }
 
+  // A spoken item whose text was changed since: the words as they were heard are one tap away.
+  let heard = $state<string | null>(null);
+  let showHeard = $state(false);
+  let literal = $state<HTMLElement>();
+  $effect(() => {
+    let current = true; // an answer for a text that changed in the meantime is dropped
+    app.heard(item).then(
+      (text) => {
+        if (current) heard = text;
+      },
+      () => {}, // nothing stored on this device: no button
+    );
+    return () => {
+      current = false;
+    };
+  });
+  async function toggleHeard() {
+    showHeard = !showHeard;
+    await tick();
+    literal?.scrollIntoView({ block: 'nearest' }); // it opens below the text, often off the screen
+  }
+
   /** Info is not ticked off; when it is no longer needed it goes to the archive (with Undo there). */
   function putAside() {
     const id = item.id; // read first: closing the popup takes `item` away
@@ -65,6 +88,11 @@
   {:else}
     <VerbButtons {item} />
     <CopyMessage text={item.title} />
+  {/if}
+  {#if heard}
+    <button type="button" class="aside" aria-expanded={showHeard} onclick={toggleHeard}>{showHeard ? 'Hide what was heard' : 'Show what was heard'}</button>
+    <!-- Not inside the card: a long-press selects and copies a part of it. -->
+    {#if showHeard}<p class="heard" bind:this={literal}>{heard}</p>{/if}
   {/if}
 </div>
 
@@ -142,6 +170,16 @@
     background: none;
     color: var(--muted);
     font: inherit;
+  }
+  .heard {
+    margin: 0;
+    padding: 0.2rem 1.1rem 0.6rem;
+    color: var(--muted);
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    /* scrolled to with room for the sheet's header and the button that hides it again */
+    scroll-margin: 7rem 0 1rem;
   }
   .meta {
     display: flex;

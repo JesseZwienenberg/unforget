@@ -6,9 +6,9 @@ import { sectionFor, type Settings } from '$shared/settings';
 import { addDays, dueDate, localDate } from '$shared/time';
 import { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
 import { APP_VERB } from '$shared/message';
-import { quotedPassages } from '$shared/text';
+import { capitalizeFirst, quotedPassages } from '$shared/text';
 import { topicKey } from '$shared/topics';
-import type { Item, ListId } from '$shared/types';
+import type { Capture, Item, ListId } from '$shared/types';
 
 export { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
 
@@ -286,6 +286,16 @@ export const shownText = (item: Item, revealed = false): string =>
  * long message that has no short title yet is headed by its first words.
  */
 export const popupHeading = (item: Item): string | null => shortTitleOf(item) ?? (isLong(item.title) ? firstWords(item.title) : null);
+
+/**
+ * What speech recognition wrote down, word for word, for an item that was told with the mic.
+ * Null for anything typed or shared, and while the item still says exactly that.
+ */
+export function literalText(item: Pick<Item, 'title'>, capture: Pick<Capture, 'text' | 'spoken'> | null): string | null {
+  if (!capture?.spoken) return null;
+  const flat = (text: string) => capitalizeFirst(text.replace(/\s+/g, ' ').trim());
+  return flat(capture.text) === flat(item.title) ? null : capture.text.trim();
+}
 
 // ---- buttons that match the verb -----------------------------------------
 

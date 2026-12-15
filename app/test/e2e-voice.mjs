@@ -222,6 +222,37 @@ try {
     );
   if (JSON.stringify(await texts()) !== JSON.stringify([[whole, true]])) throw new Error('the long message was not saved as it was said');
 
+  // What was literally heard: not offered while the text still says that, one tap away once it
+  // was changed, and then brought into view although it opens below a text longer than the screen.
+  const openStory = async () => {
+    await p2.getByRole('button', { name: /^Dit is zin 1/ }).tap();
+    await p2.clock.runFor(400); // past the wait for a second tap
+    await popup.getByText('Tap to edit').waitFor();
+  };
+  const popup = p2.getByRole('dialog', { name: 'Personal' });
+  const literally = popup.getByRole('button', { name: 'Show what was heard' });
+  await openStory();
+  await p2.waitForTimeout(200); // the words are read from the database
+  if (await literally.count()) throw new Error('offers what was heard while the text is still exactly that');
+  await popup.getByText('Tap to edit').tap();
+  const fix = p2.getByRole('dialog', { name: 'Fix item' });
+  const fixed = whole.replace('zin 2 ', 'zin twee ');
+  await fix.getByLabel('Title', { exact: true }).fill(fixed);
+  await fix.getByRole('button', { name: 'Save' }).tap();
+  await fix.waitFor({ state: 'hidden' });
+  await openStory();
+  if (await popup.getByText(whole, { exact: true }).count()) throw new Error('shows what was heard without being asked');
+  await literally.tap();
+  const heardWords = popup.getByText(whole, { exact: true });
+  await heardWords.waitFor();
+  const top = (await heardWords.boundingBox()).y;
+  if (top < 100 || top > 600) throw new Error(`what was heard opened out of view: ${top}`);
+  await popup.getByText(fixed, { exact: true }).waitFor(); // the text itself stays
+  await popup.getByRole('button', { name: 'Hide what was heard' }).tap();
+  await heardWords.waitFor({ state: 'hidden' });
+  await popup.getByRole('button', { name: 'Close' }).tap();
+  await popup.waitFor({ state: 'hidden' });
+
   // A normal recording still ends after four seconds of silence.
   await mic2.tap();
   await say(['Melk halen.']);
