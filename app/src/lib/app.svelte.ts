@@ -2,6 +2,7 @@
 import { createCapture } from '$shared/capture';
 import type { UsageReport } from '$shared/cost';
 import { ink, PALED_INK } from '$shared/fading';
+import { isLong } from '$shared/long';
 import { splitPrefix } from '$shared/parse';
 import { splitPrivate } from '$shared/private';
 import { capitalizeFirst } from '$shared/text';
@@ -9,7 +10,7 @@ import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from 
 import { resolveSnooze } from '$shared/snooze';
 import { formatDay, formatWhen, localDate } from '$shared/time';
 import { knownTopics, topicKey } from '$shared/topics';
-import { LIST_NAMES, LISTS, MAX_TEXT_LENGTH, type CaptureSource, type Item, type VisibleList } from '$shared/types';
+import { LIST_NAMES, LISTS, MAX_TEXT_LENGTH, type Capture, type CaptureSource, type Item, type VisibleList } from '$shared/types';
 import { BackStack } from './back';
 import { downloadJson } from './export';
 import { CUT_OFF, feel, SAVED, SAVED_WITH_TIME } from './feel';
@@ -19,7 +20,7 @@ import { textTestNotification } from './texttest';
 import { registerServiceWorker, requestPersistentStorage, type ShellStatus } from './pwa';
 import type { Config, Storage } from './storage/types';
 import { OfflineError, runSync, UnauthorizedError } from './sync';
-import { groceryAfterEdit, literalText, opensInFull, shownText, twinOf, verbActions } from './views';
+import { groceryAfterEdit, opensInFull, shownText, twinOf, verbActions } from './views';
 
 export type Tab = 'home' | VisibleList;
 /** Home first, then the lists: the order of swiping, and of the tabs above the box (Home is the house at the top left). */
@@ -44,6 +45,8 @@ const TOAST_MS = 6000;
 /** How long a fresh capture waits for the sorter before it is shown under its provisional list. */
 const SORT_WAIT_MS = 5000;
 const SYNC_EVERY_MS = 60_000;
+/** A long recording is tidied up on the server a few seconds after it was saved: these many seconds later the app asks for it. */
+const ASK_FOR_TIDIED_S = [7, 10, 14, 19, 26, 40];
 /** Search reads at most this many faded items from the database: in practice all of them. */
 const SEARCH_ARCHIVE_LIMIT = 10_000;
 const newId = (): string => crypto.randomUUID();
@@ -438,6 +441,13 @@ class App {
       return;
     }
     this.afterWrite();
+    if (spoken && isLong(text)) {
+      for (const s of ASK_FOR_TIDIED_S) {
+        setTimeout(() => {
+          if (document.visibilityState === 'visible' && this.items.some((i) => i.id === item.id && !i.tidied)) this.requestSync();
+        }, s * 1000);
+      }
+    }
   }
 
   /** Keeps the words being spoken on the device, so a crash or a reload never loses a long message. Empty once they are safe. */
@@ -631,11 +641,15 @@ class App {
     if (!old) return;
     // A hand edit is the latest word on private too: a lock from the toast is not applied again.
     if (old.captureId) this.wantedPrivacy.delete(old.captureId);
-    const title = capitalizeFirst(patch.title);
+    const typed = capitalizeFirst(patch.title);
+    // A tidied text that was left as it is, is no change: the words as heard stay underneath it.
+    const title = typed === old.tidied ? old.title : typed;
+    const same = title === old.title;
     // A new text makes the short title and the cover stale; the server makes new ones.
-    const headline = title === old.title ? (old.headline ?? null) : null;
-    const cover = title === old.title ? (old.cover ?? null) : null;
-    await this.change(id, { ...patch, title, headline, cover, grocery: groceryAfterEdit(old, title, patch.list), provisional: false, unsorted: false });
+    const headline = same ? (old.headline ?? null) : null;
+    const cover = same ? (old.cover ?? null) : null;
+    const tidied = same ? (old.tidied ?? null) : null;
+    await this.change(id, { ...patch, title, tidied, headline, cover, grocery: groceryAfterEdit(old, title, patch.list), provisional: false, unsorted: false });
     this.stopWaiting(id);
     this.editingId = null;
   }
@@ -664,11 +678,10 @@ class App {
     this.viewingId = item.id;
   }
 
-  /** What was literally heard for a spoken item, when its text says something else by now. */
-  async heard(item: Item): Promise<string | null> {
-    if (!item.captureId) return null;
+  /** What an item came from: the words exactly as they were typed, shared or heard. */
+  async capturedAs(captureId: string): Promise<Capture | null> {
     await this.start();
-    return literalText(item, await this.storage.getCapture(item.captureId));
+    return this.storage.getCapture(captureId);
   }
 
   // ---- search and the back gesture ---------------------------------------

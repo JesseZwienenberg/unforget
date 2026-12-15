@@ -4,6 +4,7 @@ import { clip, isLong } from './long';
 import { coverOf } from './private';
 import type { Settings } from './settings';
 import { actionLabel, LATER, laterAction } from './snooze';
+import { textOf } from './text';
 import { formatWhen } from './time';
 import { LIST_NAMES, type Item } from './types';
 
@@ -40,19 +41,19 @@ export function isLate(remindAt: string, now: Date): boolean {
  * notifications are read on the lock screen.
  */
 export function reminderPayload(
-  item: Pick<Item, 'id' | 'title' | 'list' | 'remindAt' | 'headline' | 'shortTitle' | 'private' | 'cover' | 'ownCover'>,
+  item: Pick<Item, 'id' | 'title' | 'tidied' | 'list' | 'remindAt' | 'headline' | 'shortTitle' | 'private' | 'cover' | 'ownCover'>,
   now: Date,
   settings: Settings,
 ): PushPayload {
   const when = item.remindAt ? formatWhen(item.remindAt, settings.timeZone, now) : '';
   const late = item.remindAt ? isLate(item.remindAt, now) : false;
   const cover = coverOf(item);
-  const short = cover ? null : (shortTitleOf(item) ?? (isLong(item.title) ? firstWords(item.title) : null));
+  const short = cover ? null : (shortTitleOf(item) ?? (isLong(item.title) ? firstWords(textOf(item)) : null));
   const time = late ? `Late · was due ${when} · ${LIST_NAMES[item.list]}` : `⏰ ${when} · ${LIST_NAMES[item.list]}`;
   return {
     kind: 'reminder',
-    title: clip(cover ?? short ?? item.title, MAX_TITLE),
-    body: short ? `${clip(item.title, MAX_TEXT)}\n${time}` : time,
+    title: clip(cover ?? short ?? textOf(item), MAX_TITLE),
+    body: short ? `${clip(textOf(item), MAX_TEXT)}\n${time}` : time,
     tag: `item-${item.id}`,
     itemId: item.id,
     actions: settings.notificationButtons.map((action) => {

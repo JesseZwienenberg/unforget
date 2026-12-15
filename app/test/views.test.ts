@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '$shared/capture';
 import { DEFAULT_SETTINGS } from '$shared/settings';
 import type { Item } from '$shared/types';
-import { archiveView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isOverdue, itemLabel, listItems, literalText, nextUp, opensInFull, phoneIn, popupHeading, shownText, thoughtsView, todayView, twinOf, untilText, verbActions, wording } from '../src/lib/views';
+import { archiveView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isBeingTidied, isOverdue, itemLabel, listItems, literalText, nextUp, opensInFull, phoneIn, popupHeading, shownText, thoughtsView, todayView, twinOf, untilText, verbActions, wording } from '../src/lib/views';
 
 const TZ = 'Europe/Amsterdam';
 const NOW = new Date('2026-11-26T13:00:00.000Z'); // Thu 26 Nov 14:00 local
@@ -497,6 +497,16 @@ describe('a long message', () => {
     expect(long.title).toBe(`I${STORY.slice(1)}`);
   });
 
+  it('is named after its tidied text once it has one', () => {
+    const tidied = { ...item(`p ${STORY}`), tidied: 'Ik wil Anouk nog bellen. Over de vakantie en over nog veel meer.' };
+    expect(itemLabel(tidied)).toBe('Ik wil Anouk nog bellen. Over de vakantie…');
+    expect(shownText(tidied)).toBe('Ik wil Anouk nog bellen. Over de vakantie…');
+    expect(popupHeading(tidied)).toBe('Ik wil Anouk nog bellen. Over de vakantie…');
+    expect(popupHeading({ ...tidied, headline: 'Anouk bellen' })).toBe('Anouk bellen');
+    // Quotation marks the model put around what someone said make no "Copy message" or WhatsApp button.
+    expect(verbActions({ ...item(`p Sanne appen ${STORY}`), tidied: 'Sanne appen: "Kom je ook?"' }, []).whatsapp).toBeNull();
+  });
+
   it('a shorter text is still named in full', () => {
     const text = 'Uitzoeken waarom de export naar Excel bij klant Jansen steeds vastloopt bij veel regels';
     expect(shownText({ ...item(`w ${text}`), headline: 'Excel-export Jansen' })).toBe(text);
@@ -526,8 +536,44 @@ describe('what was literally heard', () => {
     expect(literalText({ title: 'Ik denk dat Anoek gelijk had over de vaas' }, { text: ` ${said}\n`, spoken: true })).toBeNull();
   });
 
+  it('is there next to the tidied text of a long recording, whose title still says what was heard', () => {
+    const title = 'Ik denk dat Anoek gelijk had over de vaas';
+    expect(literalText({ title, tidied: 'Ik denk dat Anouk gelijk had over de was.' }, { text: said, spoken: true })).toBe(said);
+    expect(literalText({ title, tidied: null }, { text: said, spoken: true })).toBeNull();
+  });
+
   it('is not there for something typed or shared, or when the words are not on this device', () => {
     expect(literalText({ title: 'Anders' }, { text: said })).toBeNull();
     expect(literalText({ title: 'Anders' }, null)).toBeNull();
+  });
+});
+
+describe('a long recording that is being tidied up', () => {
+  const text = 'ik wil nog iets zeggen over de vakantie en over nog veel meer '.repeat(6).trim();
+  const fresh = item(text);
+  const capture = { text, spoken: true, capturedAt: fresh.createdAt };
+  const after = (minutes: number) => new Date(Date.parse(fresh.createdAt) + minutes * 60_000);
+  const busy = (patch: Partial<Item> = {}, minutes = 0.2, from: Parameters<typeof isBeingTidied>[1] = capture, settings = DEFAULT_SETTINGS) => isBeingTidied({ ...fresh, ...patch }, from, after(minutes), settings);
+
+  it('says so from the start, until the tidied text is there', () => {
+    expect(busy()).toBe(true);
+    expect(busy({ list: 'thoughts', provisional: false })).toBe(true);
+    expect(busy({ tidied: 'Ik wil nog iets zeggen.' })).toBe(false);
+  });
+
+  it('stops saying so after a few minutes, later for a very long one', () => {
+    expect(busy({}, 2.9)).toBe(true);
+    expect(busy({}, 4)).toBe(false);
+    const long = `${text} `.repeat(60).trim(); // over half an hour of talking
+    expect(busy({ title: item(long).title }, 4, { ...capture, text: long })).toBe(true);
+  });
+
+  it('not for anything the server leaves alone', () => {
+    expect(busy({}, 0.2, { ...capture, spoken: undefined })).toBe(false); // typed
+    expect(busy({}, 0.2, null)).toBe(false);
+    expect(busy({ title: 'Melk halen' }, 0.2, { ...capture, text: 'melk halen' })).toBe(false); // short
+    expect(busy({ list: 'info' })).toBe(false);
+    expect(busy({ title: 'Iets wat hij zelf typte '.repeat(20).trim() })).toBe(false);
+    expect(busy({}, 0.2, capture, { ...DEFAULT_SETTINGS, llm: { ...DEFAULT_SETTINGS.llm, enabled: false } })).toBe(false);
   });
 });

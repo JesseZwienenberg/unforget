@@ -1,9 +1,10 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { textOf } from '$shared/text';
   import { dueDate, formatDay, formatWhen, localDate, toWallTime } from '$shared/time';
-  import { LIST_NAMES, type Item } from '$shared/types';
+  import { LIST_NAMES, type Capture, type Item } from '$shared/types';
   import { app } from '../lib/app.svelte';
-  import { infoValue, popupHeading } from '../lib/views';
+  import { infoValue, isBeingTidied, literalText, popupHeading } from '../lib/views';
   import CopyMessage from './CopyMessage.svelte';
   import VerbButtons from './VerbButtons.svelte';
 
@@ -21,7 +22,7 @@
   const thought = $derived(item.list === 'thoughts');
   const info = $derived(item.list === 'info');
   // Info: the Copy button copies the value of "label: value", or the whole text.
-  const value = $derived(infoValue(item.title));
+  const value = $derived(infoValue(textOf(item)));
   let copied = $state<'idle' | 'copied' | 'failed'>('idle');
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -36,22 +37,17 @@
     timer = setTimeout(() => (copied = 'idle'), 2500);
   }
 
-  // A spoken item whose text was changed since: the words as they were heard are one tap away.
-  let heard = $state<string | null>(null);
+  // Something that was spoken: once its text says something else (tidied up, or changed by hand),
+  // the words as they were heard are one tap away.
+  let capture = $state.raw<Capture | null>(null);
+  const captureId = $derived(item.captureId);
+  $effect(() => {
+    if (captureId) void app.capturedAs(captureId).then((c) => (capture = c), () => {}); // not on this device: no button
+  });
+  const heard = $derived(literalText(item, capture));
+  const tidying = $derived(isBeingTidied(item, capture, app.now, app.settings));
   let showHeard = $state(false);
   let literal = $state<HTMLElement>();
-  $effect(() => {
-    let current = true; // an answer for a text that changed in the meantime is dropped
-    app.heard(item).then(
-      (text) => {
-        if (current) heard = text;
-      },
-      () => {}, // nothing stored on this device: no button
-    );
-    return () => {
-      current = false;
-    };
-  });
   async function toggleHeard() {
     showHeard = !showHeard;
     await tick();
@@ -71,7 +67,8 @@
   <button type="button" class="card" onclick={() => app.edit(item.id)}>
     <span class="kicker">{thought || info ? (item.topic ?? (info ? 'Info' : 'No topic')) : LIST_NAMES[item.list]}{item.private ? ' · Private' : ''}</span>
     {#if heading}<span class="heading">{heading}</span>{/if}
-    <span class="text" class:big={info}>{item.title}</span>
+    <span class="text" class:big={info}>{textOf(item)}</span>
+    {#if tidying}<span class="tidying" role="status">Tidying up the text…</span>{/if}
     <span class="meta">
       <span>Written {written}</span>
       {#if item.remindAt}<span>⏰ {formatWhen(item.remindAt, app.timeZone, app.now)}</span>{/if}
@@ -142,6 +139,10 @@
     font-weight: 600;
     line-height: 1.35;
     letter-spacing: 0.01em;
+  }
+  .tidying {
+    font-size: 0.9rem;
+    color: var(--accent);
   }
   .copy {
     width: 100%;

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolveSnooze, snoozeLabel } from '$shared/snooze';
+  import { textOf } from '$shared/text';
   import { formatWhen, fromInputValue, toInputValue } from '$shared/time';
   import type { Item } from '$shared/types';
   import { app } from '../lib/app.svelte';
@@ -37,9 +38,9 @@
     {#if item.remindAt}<p class="muted">⏰ {formatWhen(item.remindAt, app.timeZone, app.now)}</p>{/if}
     <button type="button" class="show" onclick={() => (shown = true)}>Show text</button>
   {:else}
-    <p class="title">{heading ?? item.title}</p>
+    <p class="title">{heading ?? textOf(item)}</p>
     {#if item.remindAt}<p class="muted">⏰ {formatWhen(item.remindAt, app.timeZone, app.now)}</p>{/if}
-    {#if heading}<p class="text">{item.title}</p>{/if}
+    {#if heading}<p class="text">{textOf(item)}</p>{/if}
     <VerbButtons {item} />
     <CopyMessage text={item.title} />
   {/if}

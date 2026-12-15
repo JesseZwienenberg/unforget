@@ -89,8 +89,9 @@
         </details>
       {/if}
       <p class="muted">
-        Sorting by Claude Haiku is the only thing that costs money; hosting is free. Amounts are in US dollars, worked out from the tokens each
-        capture used. Your Anthropic Console shows the actual bill and remaining credit.
+        Only Claude costs money: Haiku for sorting, and Sonnet for tidying up long recordings (under one cent a minute of talking). Hosting
+        is free. Amounts are in US dollars, worked out from the tokens each call used. Your Anthropic Console shows the actual bill and
+        remaining credit.
       </p>
     {:else if app.usageNote}
       <p class="muted">{app.usageNote}</p>

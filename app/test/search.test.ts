@@ -36,6 +36,11 @@ describe('matches', () => {
     expect(matches(code, searchWords('kantoor code'))).toBe(true);
     expect(matches(code, searchWords('kantoor wifi'))).toBe(false);
   });
+  it('finds a long recording by its tidied text, and by the words as they were heard', () => {
+    const told = item('p ik moet de vaas nog ophangen', { tidied: 'Ik moet de was nog ophangen.' });
+    expect(matches(told, searchWords('was ophangen'))).toBe(true);
+    expect(matches(told, searchWords('vaas'))).toBe(true);
+  });
   it('finds an item by its short titles, its topic and its grocery name', () => {
     expect(matches(item('p lange tekst', { shortTitle: 'Fietsslot' }), searchWords('slot'))).toBe(true);
     expect(matches(item('p lange tekst', { headline: 'Bericht aan Anouk' }), searchWords('anouk'))).toBe(true);

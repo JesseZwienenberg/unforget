@@ -3,6 +3,7 @@
 //   ANTHROPIC_API_KEY=… npx vitest run --config vitest.eval.config.ts
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { isLong } from '../shared/src/long';
 import { parseCapture, splitPrefix } from '../shared/src/parse';
 import { DEFAULT_SETTINGS } from '../shared/src/settings';
 import { dueDate, toInputValue } from '../shared/src/time';
@@ -62,7 +63,7 @@ async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>): Promis
   try {
     const spoken = c.spoken ?? false;
     const { output: raw } = await sorter({ text: rest, capturedAt, settings: S, fixedList, deviceRemindAt, topics, infoTopics, fixes: c.fixes ?? [], spoken }, 30_000);
-    const text = spoken ? heardAsMeant(rest, raw) : rest;
+    const text = spoken && !isLong(rest) ? heardAsMeant(rest, raw) : rest;
     const items = settle(parseSortOutput(raw, S, rest), fixedList, deviceRemindAt, S, { text, topics, infoTopics });
     const problems = c.expect.flatMap((e, i) => compare(e, items[i], i + 1, text));
     if (items.length !== c.expect.length) problems.unshift(`expected ${c.expect.length} items, got ${items.length}: ${items.map((i) => i.title).join(' | ')}`);

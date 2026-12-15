@@ -64,6 +64,12 @@ export interface Item {
    */
   topic?: string | null;
   /**
+   * Server-owned: the text of a long recording, tidied up by the model: misheard words put
+   * right, sentences and paragraphs made. `title` then still holds the words as heard. Shown
+   * instead of it (`textOf`); the server clears it when the title changes. Absent when there is none.
+   */
+  tidied?: string | null;
+  /**
    * Server-owned: a short title the model made for a long thought. Devices only read it;
    * the server clears it when the title (the full text) changes. Absent when there is none.
    */

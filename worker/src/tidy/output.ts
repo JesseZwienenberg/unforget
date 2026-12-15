@@ -4,9 +4,12 @@ import { InvalidOutput } from '../sort/output';
 
 export function parseTidyOutput(input: unknown): string[] {
   const raw = input && typeof input === 'object' ? (input as { paragraphs?: unknown }).paragraphs : undefined;
-  if (!Array.isArray(raw) || !raw.every((p) => typeof p === 'string')) throw new InvalidOutput('paragraphs');
-  const paragraphs = (raw as string[]).flatMap((p) => p.split(/\n\s*\n/)).map((p) => p.replace(/\s+/g, ' ').trim());
-  const filled = paragraphs.filter(Boolean);
-  if (!filled.length) throw new InvalidOutput('no text');
-  return filled;
+  const list = typeof raw === 'string' ? [raw] : raw;
+  if (!Array.isArray(list) || !list.every((p): p is string => typeof p === 'string')) throw new InvalidOutput('paragraphs');
+  const paragraphs = list
+    .flatMap((p) => p.split(/\n\s*\n/))
+    .map((p) => p.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  if (!paragraphs.length) throw new InvalidOutput('no text');
+  return paragraphs;
 }

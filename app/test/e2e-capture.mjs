@@ -45,6 +45,16 @@ if (migrate.status !== 0) {
 const SHORT_TITLE = 'Weekend in Lissabon';
 // And every private item the same cover title.
 const COVER = 'Even bijpraten';
+// A long recording: what speech recognition wrote down, and how the model writes it out. The
+// test decides when that answer comes.
+const HEARD =
+  'sorteer opname ik wil van de zolder een werk kamer maken want beneden is het altijd te druk en ik vindt het ook fijn om de deur dicht te kunnen doen we moeten dan wel eerst al die dozen weg halen en misschien moet er ook een raam bij want het is daar best donker ik vraag Bram wel of hij weet wat dat kost en anders zoek ik het zelf uit';
+const WRITTEN = [
+  'Sorteer opname, ik wil van de zolder een werkkamer maken, want beneden is het altijd te druk. En ik vind het ook fijn om de deur dicht te kunnen doen.',
+  'We moeten dan wel eerst al die dozen weghalen, en misschien moet er ook een raam bij, want het is daar best donker. Ik vraag Bram wel of hij weet wat dat kost, en anders zoek ik het zelf uit.',
+];
+let writeOut;
+const released = new Promise((resolve) => (writeOut = resolve));
 const modelCalls = [];
 const model = createServer((req, res) => {
   let body = '';
@@ -53,12 +63,17 @@ const model = createServer((req, res) => {
     const request = JSON.parse(body);
     const capture = /<capture>\n([\s\S]*)\n<\/capture>/.exec(request.messages[0].content)?.[1] ?? '';
     const topics = /^Known topics: (.*)$/m.exec(request.messages[0].content)?.[1];
-    const tool = request.tool_choice?.name;
+    const tool = request.tool_choice?.name ?? request.tools?.[0]?.name;
     modelCalls.push({ capture, topics, tool, key: req.headers['x-api-key'], model: request.model });
     const usage = { input_tokens: 2000, output_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
     if (tool === 'title_note' || tool === 'cover_note') {
       const title = tool === 'title_note' ? SHORT_TITLE : COVER;
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't2', name: tool, input: { title } }], usage }));
+      return;
+    }
+    if (tool === 'write_out') {
+      const input = { misheard: [], paragraphs: WRITTEN };
+      void released.then(() => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't3', name: tool, input }], usage })));
       return;
     }
     if (!capture.startsWith('sorteer')) {
@@ -69,7 +84,7 @@ const model = createServer((req, res) => {
     const grocery = (name, canonicalName, section) => item(name, { list: 'groceries', grocery: { canonicalName, displayName: name, quantity: null, section } });
     const items = capture.startsWith('sorteer en vraag')
       ? [item('vraag naar weekend', { list: 'thoughts', topic: 'ANOUK' })]
-      : capture.startsWith('sorteer verhaal')
+      : capture.startsWith('sorteer verhaal') || capture.startsWith('sorteer opname')
         ? [item('een label van het model')] // a long message: the app keeps the words itself
         : // Melk with a section from before 9 Dec: it must still land in Food.
         [grocery('melk', 'milk', 'Dairy & eggs'), grocery('brood', 'bread', 'Food'), item('tandarts bellen', { remindAt: '2030-01-07T07:45:00+01:00' })];
@@ -92,6 +107,23 @@ let failed = false;
 
 async function device(name) {
   const context = await browser.newContext({ viewport: { width: 412, height: 915 }, acceptDownloads: true });
+  // A stand-in for Chrome's speech recogniser, which the test drives.
+  await context.addInitScript(() => {
+    window.__made = [];
+    const Fake = class {
+      constructor() {
+        window.__made.push(this);
+      }
+      start() {}
+      stop() {
+        setTimeout(() => this.onend?.(), 20);
+      }
+      abort() {
+        this.onend?.();
+      }
+    };
+    for (const name of ['webkitSpeechRecognition', 'SpeechRecognition']) Object.defineProperty(window, name, { value: Fake, configurable: true, writable: true });
+  });
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(APP).origin });
   const page = await context.newPage();
   page.on('pageerror', (e) => {
@@ -509,6 +541,58 @@ try {
   await phone.page.getByText(`Done · ${SHORT_TITLE}`).waitFor({ timeout: 5000 });
   await phone.synced();
 
+  step('long recording: the item is there right away; the tidied text appears by itself, with the words as heard one tap away');
+  const heard = `S${HEARD.slice(1)}`;
+  const tidied = WRITTEN.join('\n\n');
+  await phone.page.getByRole('button', { name: 'Speak (hold for English)' }).click();
+  await phone.page.evaluate((text) => window.__made.at(-1).onresult({ results: [Object.assign([{ transcript: text }], { isFinal: true })] }), HEARD);
+  await phone.page.getByRole('button', { name: 'Stop listening' }).click();
+  const toldRow = phone.page.locator('main li', { hasText: SHORT_TITLE });
+  await toldRow.waitFor({ timeout: 10000 });
+  await toldRow.locator('button.body').click();
+  const told = phone.page.getByRole('dialog', { name: 'Personal' });
+  await told.getByText(heard, { exact: true }).waitFor({ timeout: 5000 });
+  await told.getByText('Tidying up the text…').waitFor({ timeout: 5000 });
+  if (await told.getByRole('button', { name: 'Show what was heard' }).count()) throw new Error('offers what was heard while that is the text');
+  writeOut();
+  const shown = told.locator('.text');
+  await phone.page.waitForFunction((text) => document.querySelector('dialog[open] .text')?.textContent === text, tidied, { timeout: 20000 });
+  if (await told.getByText('Tidying up the text…').count()) throw new Error('still says it is tidying up');
+  if ((await shown.evaluate((el) => getComputedStyle(el).whiteSpace)) !== 'pre-wrap') throw new Error('the paragraphs run into each other');
+  await told.getByRole('button', { name: 'Show what was heard' }).click();
+  await told.getByText(HEARD, { exact: true }).waitFor({ timeout: 5000 });
+
+  step('long recording: moving it keeps the tidied text; the server and the laptop have both texts');
+  await shown.click();
+  const fixTold = phone.page.getByRole('dialog', { name: 'Fix item' });
+  if ((await fixTold.getByLabel('Title', { exact: true }).inputValue()) !== tidied) throw new Error('the edit sheet does not hold the tidied text');
+  await fixTold.getByText('Work', { exact: true }).click();
+  await fixTold.getByRole('button', { name: 'Save' }).click();
+  await fixTold.waitFor({ state: 'hidden' });
+  await phone.synced();
+  const toldItem = (await server({ since: 0 })).items.find((i) => i.title === heard);
+  if (toldItem?.list !== 'work' || toldItem.tidied !== tidied) throw new Error(`the long recording on the server: ${JSON.stringify(toldItem)?.slice(0, 300)}`);
+  await laptop.page.reload();
+  await laptop.synced();
+  await laptop.page.getByRole('button', { name: 'Search', exact: true }).click();
+  await laptop.page.getByLabel('Search', { exact: true }).and(laptop.page.locator('input')).fill('werkkamer');
+  await laptop.page.locator('main li', { hasText: SHORT_TITLE }).locator('button.body').click();
+  await laptop.page.waitForFunction((text) => document.querySelector('dialog[open] .text')?.textContent === text, tidied, { timeout: 10000 });
+
+  step('long recording: a word changed by hand is kept, and the tidied text does not come back');
+  await phone.tab('Work');
+  await toldRow.locator('button.body').click();
+  await phone.page.getByRole('dialog', { name: 'Work' }).locator('.text').click();
+  await fixTold.getByLabel('Title', { exact: true }).fill(tidied.replace('Bram', 'Sanne'));
+  await fixTold.getByRole('button', { name: 'Save' }).click();
+  await fixTold.waitFor({ state: 'hidden' });
+  await phone.synced();
+  const changed = (await server({ since: 0 })).items.find((i) => i.id === toldItem.id);
+  if (changed.title !== tidied.replace('Bram', 'Sanne') || changed.tidied) throw new Error(`the changed text on the server: ${JSON.stringify(changed).slice(0, 300)}`);
+  await toldRow.getByLabel(/^Mark done/).click();
+  await phone.synced();
+  if (modelCalls.filter((c) => c.tool === 'write_out').length !== 1) throw new Error('the recording was not tidied up exactly once');
+
   step('stars: a starred item goes to the top of its tab and onto Home, and reaches the server and the laptop');
   await phone.tab('Personal');
   await phone.capture('p paspoort verlengen');
@@ -666,7 +750,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 24) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 25) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 

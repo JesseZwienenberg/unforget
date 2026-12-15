@@ -25,11 +25,12 @@ interface Word {
   opens: boolean;
 }
 
-const coreOf = (token: string): string =>
-  token
-    .normalize('NFD')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]/gu, '');
+/** The Worker may only compute for a few milliseconds, so a plain word (most are) takes the short way. */
+function coreOf(token: string): string {
+  const lower = token.toLowerCase();
+  const plain = /^([a-z0-9]+)[.,:;!?]*$/.exec(lower);
+  return plain ? plain[1]! : lower.normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '');
+}
 
 /** The words of a text that has no paragraphs. */
 export const spokenWords = (text: string): string[] => text.split(/\s+/).filter((t) => coreOf(t));
@@ -236,7 +237,7 @@ function walk(trace: readonly Int32Array[], mid: number, x: number, y: number): 
 
 const ENDS = /[.!?…]["'”’)\]]*$/;
 const ABBREVIATION = /^["'“‘(]*(?:bijv|bv|nr|ca|dhr|mevr|mr|mrs|ms|dr|vs|o\.a|d\.w\.z|m\.a\.w|t\.o\.v|m\.b\.t|e\.g|i\.e)\.$/i;
-const ends = (token: string) => ENDS.test(token) && !ABBREVIATION.test(token);
+const ends = (token: string) => !/[a-z,]$/.test(token) && ENDS.test(token) && !ABBREVIATION.test(token);
 /** The marks in front of and behind a word: an opening quote, a comma, a full stop. */
 const lead = (token: string) => /^[^\p{L}\p{N}]*/u.exec(token)![0];
 const tail = (token: string) => /[^\p{L}\p{N}]*$/u.exec(token)![0];
@@ -270,12 +271,15 @@ export function checked(heard: string, paragraphs: readonly string[], names: rea
     opensNext = false;
   };
   /** A word of the model's. Next to a seam its capital may have to come or go. */
-  const keep = (j: number, word: number, heardCapital: boolean) => {
+  const keep = (j: number, word: number, heard?: Word) => {
     const w = b[j]!;
-    const start = ended() || w.opens || opensNext;
-    const text = !seam ? w.text : start ? capitalizeFirst(w.text) : opensSentence(j) && !heardCapital ? w.text.replace(/\p{Lu}/u, (c) => c.toLowerCase()) : w.text;
+    let { text } = w;
+    if (seam) {
+      if (ended() || w.opens || opensNext) text = capitalizeFirst(text);
+      else if (opensSentence(j) && !(heard && capital(heard.text))) text = text.replace(/\p{Lu}/u, (c) => c.toLowerCase());
+      seam = false;
+    }
     put(text, w.opens, word);
-    seam = false;
   };
 
   /** Puts words as heard in the place of the model's words `from` up to `to`, with its marks around them. */
@@ -329,7 +333,7 @@ export function checked(heard: string, paragraphs: readonly string[], names: rea
     while (m < spots.length && spots[m]!.i - spots[m - 1]!.toI <= 2) m++;
     const group = spots.slice(n, m);
     const [first, last] = [group[0]!, group[group.length - 1]!];
-    for (; i < first.i; i++, j++) keep(j, i, capital(a[i]!.text)); // the same in both
+    for (; i < first.i; i++, j++) keep(j, i, a[i]); // the same in both
     const was = a.slice(first.i, last.toI);
     const now = b.slice(first.j, last.toJ);
     const size = (s: Spot) => Math.max(s.toI - s.i, s.toJ - s.j);
@@ -337,7 +341,7 @@ export function checked(heard: string, paragraphs: readonly string[], names: rea
       for (const s of group) if (s.ok) fixed.push([say(a.slice(s.i, s.toI)), say(b.slice(s.j, s.toJ))]);
       if (!group.every((s) => s.ok)) fixed.push([say(was), say(now)]);
       fixedWords += group.reduce((sum, s) => sum + size(s), 0);
-      now.forEach((_, k) => keep(first.j + k, Math.min(first.i + k, a.length - 1), false));
+      now.forEach((_, k) => keep(first.j + k, Math.min(first.i + k, a.length - 1)));
       // Words left out take their capital along: the next one may open the sentence now.
       if (last.toJ === last.j) seam = true;
     } else {
@@ -348,7 +352,7 @@ export function checked(heard: string, paragraphs: readonly string[], names: rea
     }
     [i, j, n] = [last.toI, last.toJ, m];
   }
-  for (; i < a.length; i++, j++) keep(j, i, capital(a[i]!.text));
+  for (; i < a.length; i++, j++) keep(j, i, a[i]);
 
   if (refusedWords > Math.max(3, a.length * MAX_REFUSED) || fixedWords > Math.max(4, a.length * MAX_FIXED)) return { ...nothing, fixed, refused };
   const starts: Checked['starts'] = [];

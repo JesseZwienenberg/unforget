@@ -10,13 +10,16 @@ export const PAGE_SIZE = 500;
 // `rev` = the freshly raised counter minus the row's position, so every row gets
 // its own number.
 const UPSERT_CAPTURES = `
-INSERT INTO captures (id, text, captured_at, source, spoken, sort_status, updated_at, deleted_at, rev)
+INSERT INTO captures (id, text, captured_at, source, spoken, tidy, sort_status, updated_at, deleted_at, rev)
 SELECT
   json_extract(j.value, '$.id'),
   json_extract(j.value, '$.text'),
   json_extract(j.value, '$.capturedAt'),
   json_extract(j.value, '$.source'),
   CASE WHEN json_extract(j.value, '$.spoken') = 1 THEN 1 ELSE 0 END,
+  -- A long recording is tidied up after sorting. The exact rule (more than 50 words) is for the
+  -- code that does it; this keeps the short ones out.
+  CASE WHEN json_extract(j.value, '$.spoken') = 1 AND length(json_extract(j.value, '$.text')) > 200 THEN 1 ELSE 0 END,
   'pending',
   json_extract(j.value, '$.updatedAt'),
   json_extract(j.value, '$.deletedAt'),
@@ -25,10 +28,11 @@ FROM json_each(?1) AS j WHERE true
 ON CONFLICT (id) DO UPDATE SET
   updated_at = excluded.updated_at,
   deleted_at = excluded.deleted_at,
+  tidy = CASE WHEN excluded.deleted_at IS NULL THEN captures.tidy ELSE 0 END,
   rev = excluded.rev
 WHERE excluded.updated_at > captures.updated_at`;
 // Not updated on conflict: text, captured_at, source, spoken (a capture's content never
-// changes) and sort_status (server-owned).
+// changes) and sort_status (server-owned). An undone capture need not be tidied up any more.
 
 /** The device sent its copy from before sorting, and the server has already sorted the item. */
 const STALE = '(items.provisional = 0 AND excluded.provisional = 1)';
@@ -87,6 +91,8 @@ ON CONFLICT (id) DO UPDATE SET
   -- is taken, but the content stays the sorter's (${STALE}).
   capture_id = ${keep('capture_id')},
   list = ${keep('list')},
+  -- The tidied text is the server's too. It belongs to the words as heard: a new text replaces both.
+  tidied = CASE WHEN ${SAME_TITLE} THEN items.tidied ELSE NULL END,
   -- headline is the server's. A new text makes it stale: clear it, so a new one is made.
   headline = CASE WHEN ${SAME_TITLE} THEN items.headline ELSE NULL END,
   headline_tries = CASE WHEN ${SAME_TITLE} THEN items.headline_tries ELSE 0 END,
@@ -158,6 +164,7 @@ interface ItemRow {
   unsorted: number;
   provisional: number;
   topic: string | null;
+  tidied?: string | null;
   headline?: string | null;
   short_title?: string | null;
   starred?: number;
@@ -214,6 +221,7 @@ export function itemFromRow(r: ItemRow): Item {
     provisional: r.provisional === 1,
     // Only thoughts have one; other items keep the shape older app versions know.
     ...(r.topic === null || r.topic === undefined ? {} : { topic: r.topic }),
+    ...(r.tidied === null || r.tidied === undefined ? {} : { tidied: r.tidied }),
     ...(r.headline === null || r.headline === undefined ? {} : { headline: r.headline }),
     ...(r.short_title === null || r.short_title === undefined ? {} : { shortTitle: r.short_title }),
     // Sent only when starred, so unstarred items keep the shape older app versions know.

@@ -6,6 +6,7 @@ import { clip } from './long';
 import { coverOf } from './private';
 import type { PushPayload } from './notify';
 import type { Settings } from './settings';
+import { textOf } from './text';
 import { formatWhen, localDate, toWallTime } from './time';
 import { todayView } from './today';
 import type { Item } from './types';
@@ -43,7 +44,7 @@ export function digestPayload(items: Item[], now: Date, settings: Settings): Pus
   if (!counts.length) return null;
 
   // One line per item: a private item by its cover title, a long item by its short title.
-  const name = (i: Item) => clip(coverOf(i) ?? shortTitleOf(i) ?? i.title, MAX_NAME);
+  const name = (i: Item) => clip(coverOf(i) ?? shortTitleOf(i) ?? textOf(i), MAX_NAME);
   const lines = [
     ...c.reminders.map((i) => `⏰ ${formatWhen(i.remindAt!, settings.timeZone, now)} ${name(i)}`),
     ...c.due.map((i) => `Due today: ${name(i)}`),

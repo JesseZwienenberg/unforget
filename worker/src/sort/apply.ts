@@ -265,6 +265,7 @@ VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, 'open', ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13,
 ON CONFLICT (id) DO UPDATE SET
   -- What the sorter decided, kept apart: a later edit changes list and topic, not these.
   sorted_list = excluded.sorted_list, sorted_topic = excluded.sorted_topic,
+  tidied = CASE WHEN excluded.title IS items.title THEN items.tidied ELSE NULL END,
   headline = CASE WHEN excluded.title IS items.title THEN items.headline ELSE NULL END,
   headline_tries = CASE WHEN excluded.title IS items.title THEN items.headline_tries ELSE 0 END,
   headline_next_at = CASE WHEN excluded.title IS items.title THEN items.headline_next_at ELSE NULL END,
@@ -430,7 +431,8 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
     // Count the tokens before validating: a useless answer still cost money.
     await recordTokens(db, settings, now, answer.tokens);
     sorted = parseSortOutput(answer.output, settings, rest);
-    if (spoken) text = heardAsMeant(rest, answer.output);
+    // A long recording keeps the words as heard: the tidy step (tidy/) puts them right, next to them.
+    if (spoken && !isLong(rest)) text = heardAsMeant(rest, answer.output);
     if (!sorted.length) throw new Error('model returned no items');
   } catch (err) {
     const message = (err instanceof Error ? err.message : String(err)).slice(0, 300);

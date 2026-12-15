@@ -2,30 +2,24 @@
 // Started with the sorting eval: the "Eval sorting" workflow, or the label "eval" on a pull request.
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { callModel } from '../worker/src/sort/llm';
+import { costUsd, SONNET_USD_PER_MTOK } from '../shared/src/cost';
+import { createTidier } from '../worker/src/tidy/apply';
 import { parseTidyOutput } from '../worker/src/tidy/output';
 import { tidyText, type Tidied } from '../worker/src/tidy/parts';
-import { buildTidyRequest, TIDY_TOOL_NAME } from '../worker/src/tidy/prompt';
 import { TIDY_CASES, VERY_LONG, type TidyCase } from './tidy';
 
+/** Of all the spots to put right. */
+const PUT_RIGHT_NEEDED = 0.85;
 const PARALLEL = 4;
-const env = { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY } as never;
 
-interface Variant {
-  name: string;
-  change: Record<string, unknown>;
-  price: [number, number, number, number];
+interface Result {
+  case: TidyCase;
+  done: Tidied | null;
+  problems: string[];
+  missed: number;
+  ms: number;
+  usd: number;
 }
-const HAIKU: Variant['price'] = [0.1, 0.5, 0.125, 0.01];
-const SONNET: Variant['price'] = [2, 10, 2.5, 0.2];
-const auto = { tool_choice: { type: 'auto' } };
-const VARIANTS: Variant[] = [
-  { name: 'haiku, high (1)', change: { output_config: { effort: 'high' } }, price: HAIKU },
-  { name: 'haiku, high (2)', change: { output_config: { effort: 'high' } }, price: HAIKU },
-  { name: 'haiku, high (3)', change: { output_config: { effort: 'high' } }, price: HAIKU },
-  { name: 'sonnet, low (1)', change: { model: 'claude-sonnet-5-5', output_config: { effort: 'low' }, ...auto }, price: SONNET },
-  { name: 'sonnet, low (2)', change: { model: 'claude-sonnet-5-5', output_config: { effort: 'low' }, ...auto }, price: SONNET },
-];
 
 const flat = (text: string) =>
   ` ${text
@@ -36,87 +30,70 @@ const flat = (text: string) =>
     .replace(/\s+/g, ' ')
     .trim()} `;
 const has = (text: string, words: string) => flat(text).includes(flat(words));
+const pairs = (list: [string, string][]) => list.map((spot) => spot.join(' → ')).join('; ');
 
-interface Result {
-  variant: string;
-  case: TidyCase;
-  done: Tidied | null;
-  fixed: number;
-  missed: string[];
-  lost: string[];
-  /** Changes that were accepted but not asked for. */
-  other: string[];
-  sentences: number;
-  ms: number;
-  usd: number;
-  tokens: number[];
-  error?: string;
-}
-
-async function run(v: Variant, c: TidyCase): Promise<Result> {
+async function run(c: TidyCase, tidier: ReturnType<typeof createTidier>): Promise<Result> {
   const started = Date.now();
   let usd = 0;
-  const tokens = [0, 0, 0, 0];
-  const blank = { variant: v.name, case: c, done: null, fixed: 0, missed: c.fix.map((f) => f.was), lost: [], other: [], sentences: 0 };
   try {
     const done = await tidyText(
       c.heard,
       async (input) => {
-        const answer = await callModel(env, { ...buildTidyRequest(input), ...v.change }, TIDY_TOOL_NAME, 120_000);
-        const t = answer.tokens;
-        [t.inputTokens, t.outputTokens, t.cacheWriteTokens, t.cacheReadTokens].forEach((n, i) => {
-          tokens[i]! += n;
-          usd += (n * v.price[i]!) / 1e6;
-        });
-        return parseTidyOutput(answer.output);
+        const { output, tokens } = await tidier(input, 60_000);
+        usd += costUsd(tokens, SONNET_USD_PER_MTOK);
+        return parseTidyOutput(output);
       },
       c.names,
     );
     const text = done.text ?? c.heard;
-    const missed = c.fix.filter((f) => !f.now.some((n) => has(text, n))).map((f) => `${f.was} (${f.now[0]})`);
-    const expected = c.fix.map((f) => flat(f.was));
-    const other = done.fixed.filter(([was, now]) => was.replace(/\W/g, '').toLowerCase() !== now.replace(/\W/g, '').toLowerCase() && !expected.some((e) => e.includes(flat(was)) || flat(was).includes(e))).map((f) => f.join(' → '));
-    return {
-      variant: v.name, case: c, done, fixed: c.fix.length - missed.length, missed, lost: c.keep.filter((k) => !has(text, k)), other,
-      sentences: text.split(/[.!?…]+["'”’)]*(?:\s|$)/).filter((s) => s.trim()).length, ms: Date.now() - started, usd, tokens,
-    };
+    const missed = c.fix.filter((f) => !f.now.some((n) => has(text, n)));
+    const lost = c.keep.filter((k) => !has(text, k));
+    const sentences = text.split(/[.!?…]+["'”’)]*(?:\s|$)/).filter((s) => s.trim()).length;
+    const problems = [
+      done.text === null ? 'not used: strayed too far' : '',
+      missed.length ? `missed: ${missed.map((f) => `${f.was} (${f.now[0]})`).join('; ')}` : '',
+      lost.length ? `lost: ${lost.join('; ')}` : '',
+      sentences < c.sentences ? `only ${sentences} sentences` : '',
+    ].filter(Boolean);
+    return { case: c, done, problems, missed: missed.length, ms: Date.now() - started, usd };
   } catch (err) {
-    return { ...blank, ms: Date.now() - started, usd, tokens, error: err instanceof Error ? err.message : String(err) };
+    return { case: c, done: null, problems: [`error: ${err instanceof Error ? err.message : String(err)}`], missed: c.fix.length, ms: Date.now() - started, usd };
   }
 }
 
-it('tidy eval set against the real model', { timeout: 1_500_000 }, async () => {
-  const jobs = VARIANTS.flatMap((v) => [...TIDY_CASES, VERY_LONG].map((c) => [v, c] as const));
-  const results: Result[] = [];
-  for (let i = 0; i < jobs.length; i += PARALLEL) results.push(...(await Promise.all(jobs.slice(i, i + PARALLEL).map(([v, c]) => run(v, c)))));
+it('tidy eval set against the real model', { timeout: 600_000 }, async () => {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) throw new Error('ANTHROPIC_API_KEY is not set');
+  const tidier = createTidier({ ANTHROPIC_API_KEY: key } as never);
 
-  const lines = ['## Tidy eval', '', '| Variant | Put right | Words lost | Other changes | Put back | As heard | Short sentences | Median s | Very long s | Cost of all |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |'];
-  for (const v of VARIANTS) {
-    const r = results.filter((x) => x.variant === v.name);
-    const sum = (f: (x: Result) => number) => r.reduce((n, x) => n + f(x), 0);
-    const times = r.filter((x) => x.case !== VERY_LONG).map((x) => x.ms).sort((a, b) => a - b);
-    lines.push(
-      `| ${v.name} | ${sum((x) => x.fixed)} of ${sum((x) => x.case.fix.length)} | ${sum((x) => x.lost.length)} | ${sum((x) => x.other.length)} | ${sum((x) => x.done?.refused.length ?? 0)} | ${sum((x) => (x.done?.text ? 0 : 1))} | ${r.filter((x) => x.sentences < x.case.sentences).length} | ${(times[Math.floor(times.length / 2)]! / 1000).toFixed(1)} | ${(r.find((x) => x.case === VERY_LONG)!.ms / 1000).toFixed(1)} | $${sum((x) => x.usd).toFixed(4)} |`,
-    );
-  }
-  lines.push('');
-  for (const r of results) {
-    const bits = [
-      r.error ? `error: ${r.error.slice(0, 200)}` : '',
-      r.missed.length ? `missed: ${r.missed.join('; ')}` : '',
-      r.lost.length ? `lost: ${r.lost.join('; ')}` : '',
-      r.other.length ? `other: ${r.other.join('; ')}` : '',
-      r.done?.refused.length ? `put back: ${r.done.refused.map((x) => x.join(' → ')).join('; ')}` : '',
-      r.sentences < r.case.sentences ? `${r.sentences} sentences` : '',
-    ].filter(Boolean);
-    lines.push(`- **${r.variant}** · ${r.case.name} (${(r.ms / 1000).toFixed(1)} s, ${r.done?.calls ?? 0} calls, out ${r.tokens[1]}): ${bits.join(' · ') || 'ok'}`);
-  }
-  const report = lines.join('\n');
+  const cases = [...TIDY_CASES, VERY_LONG];
+  const results: Result[] = [];
+  for (let i = 0; i < cases.length; i += PARALLEL) results.push(...(await Promise.all(cases.slice(i, i + PARALLEL).map((c) => run(c, tidier)))));
+
+  const spots = cases.reduce((n, c) => n + c.fix.length, 0);
+  const right = spots - results.reduce((n, r) => n + r.missed, 0);
+  const words = cases.reduce((n, c) => n + c.heard.split(/\s+/).length, 0);
+  const usd = results.reduce((n, r) => n + r.usd, 0);
+  const times = results.filter((r) => r.case !== VERY_LONG).map((r) => r.ms).sort((a, b) => a - b);
+  // Every message is listed, with what was changed: whether that is what was meant is for a reader.
+  const report = [
+    `## Tidy eval: ${right} of ${spots} spots put right`,
+    '',
+    `Response time: median ${times[Math.floor(times.length / 2)]} ms, the very long one ${results.find((r) => r.case === VERY_LONG)!.ms} ms. Cost $${usd.toFixed(3)}, about $${((usd / words) * 150).toFixed(4)} a minute of talking.`,
+    '',
+    '| Message | Problems | Put right | Put back |',
+    '| --- | --- | --- | --- |',
+    ...results.map((r) => `| ${r.case.name} | ${r.problems.join(' · ') || 'ok'} | ${pairs(r.done?.fixed ?? [])} | ${pairs(r.done?.refused ?? [])} |`),
+    '',
+  ].join('\n');
   console.log(report);
-  for (const r of results) console.log(`TEXT ${JSON.stringify({ variant: r.variant, case: r.case.name, text: r.done?.text ?? null })}`);
+  for (const r of results) console.log(`TEXT ${JSON.stringify({ case: r.case.name, text: r.done?.text ?? null })}`);
   mkdirSync('evals/out', { recursive: true });
-  writeFileSync('evals/out/tidy.md', report + '\n');
+  writeFileSync('evals/out/tidy.md', report);
   writeFileSync('evals/out/tidy.json', JSON.stringify(results.map((r) => ({ ...r, case: r.case.name })), null, 2));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report + '\n');
-  expect(results.every((r) => !r.error), 'no errors').toBe(true);
+
+  expect(right / spots, 'spots put right').toBeGreaterThanOrEqual(PUT_RIGHT_NEEDED);
+  expect(results.every((r) => r.done?.text), 'every message used').toBe(true);
+  expect(results.flatMap((r) => r.problems.filter((p) => p.startsWith('lost'))), 'words lost').toEqual([]);
 });

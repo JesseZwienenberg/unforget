@@ -1,6 +1,7 @@
 // Tidies a whole message. Most fit in one call. A very long one goes in parts, one after the
 // other: without full stops in what was heard nobody knows where a sentence ends, so a part is
 // cut anywhere, its last sentence is thrown away, and the next part starts with that sentence.
+import { InvalidOutput } from '../sort/output';
 import { checked, spokenWords, type Checked } from './check';
 import type { TidyInput } from './prompt';
 
@@ -27,7 +28,10 @@ export const partsOf = (text: string): number => {
   return n <= ONE_CALL_WORDS ? 1 : Math.ceil(n / PART_WORDS);
 };
 
-/** `ask` sends one part to the model and returns its paragraphs; whatever it throws ends the whole thing. */
+/**
+ * `ask` sends one part to the model and returns its paragraphs. An answer it can't read
+ * (InvalidOutput) or one that strays too far gets one more try; any other error ends it all.
+ */
 export async function tidyText(heard: string, ask: (input: TidyInput) => Promise<string[]>, names: readonly string[] = []): Promise<Tidied> {
   const all = spokenWords(heard);
   const done: Tidied = { text: null, fixed: [], refused: [], calls: 0, asHeard: 0 };
@@ -40,12 +44,15 @@ export async function tidyText(heard: string, ask: (input: TidyInput) => Promise
     const part = all.slice(from, to).join(' ');
     const input: TidyInput = { text: part, ...(text ? { before: text.slice(-BEFORE_CHARS).replace(/^\S*\s/, '') } : {}), ...(more ? { more } : {}) };
     let result: Checked | null = null;
-    // A second chance when the answer was no good: the next one often is.
     for (let attempt = 0; attempt < 2 && !result?.text; attempt++) {
       done.calls++;
-      result = checked(part, await ask(input), names);
+      try {
+        result = checked(part, await ask(input), names);
+      } catch (err) {
+        if (!(err instanceof InvalidOutput)) throw err;
+      }
     }
-    done.refused.push(...result!.refused);
+    done.refused.push(...(result?.refused ?? []));
     if (!result?.text) {
       done.asHeard++;
       text += glue + part;

@@ -154,7 +154,8 @@
       <span>Sort captures automatically</span>
     </label>
     <p class="muted">
-      On: captures are split, filed and timed by Claude Haiku on the server. Off: they stay as typed, under Personal unless you use a prefix.
+      On: captures are split, filed and timed by Claude Haiku on the server, and long recordings are tidied up by Claude Sonnet. Off: they stay
+      as typed or heard, under Personal unless you use a prefix.
     </p>
     <label class="toggle">
       <input type="checkbox" bind:checked={s.llm.learnFromFixes} />
