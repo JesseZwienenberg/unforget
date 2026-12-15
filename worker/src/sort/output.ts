@@ -23,7 +23,8 @@ export interface SortedItem {
 
 export class InvalidOutput extends Error {}
 
-const MAX_ITEMS = 25;
+/** A long shopping list. All items are written in one batch, which D1 counts as one query. */
+const MAX_ITEMS = 60;
 const MAX_TITLE = 300;
 const LOCAL = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::\d\d(?:\.\d+)?)?(Z|[+-]\d\d:?\d\d)?$/;
 const DATE = /^(\d{4})-(\d\d)-(\d\d)$/;
@@ -80,7 +81,12 @@ function grocery(v: unknown, settings: Settings): Grocery | null {
   };
 }
 
-export function parseSortOutput(input: unknown, settings: Settings): SortedItem[] {
+/**
+ * `capture` is the text that was sorted. A thought or Info is copied word for word, so a title
+ * may be as long as that text, however long it is.
+ */
+export function parseSortOutput(input: unknown, settings: Settings, capture = ''): SortedItem[] {
+  const maxTitle = Math.max(MAX_TITLE, capture.length + 50);
   if (!input || typeof input !== 'object') return bad('output');
   const items = (input as { items?: unknown }).items;
   if (!Array.isArray(items) || items.length > MAX_ITEMS) return bad('items');
@@ -91,7 +97,7 @@ export function parseSortOutput(input: unknown, settings: Settings): SortedItem[
     const confidence = typeof r.confidence === 'number' && Number.isFinite(r.confidence) ? Math.min(1, Math.max(0, r.confidence)) : bad(`items[${i}].confidence`);
     const g = list === 'groceries' ? grocery(r.grocery, settings) : null;
     return {
-      title: text(g?.displayName ?? r.title, `items[${i}].title`),
+      title: text(g?.displayName ?? r.title, `items[${i}].title`, maxTitle),
       list,
       remindAt: r.remindAt === null || r.remindAt === undefined ? null : typeof r.remindAt === 'string' ? parseModelTime(r.remindAt, settings.timeZone) : bad(`items[${i}].remindAt`),
       dueAt: r.dueAt === null || r.dueAt === undefined ? null : typeof r.dueAt === 'string' ? parseDue(r.dueAt, settings.timeZone) : bad(`items[${i}].dueAt`),

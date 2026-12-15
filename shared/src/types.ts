@@ -133,4 +133,8 @@ export interface SyncResponse {
 }
 
 export const MAX_SYNC_ROWS = 200;
-export const MAX_TEXT_LENGTH = 10_000;
+/**
+ * Longest text of a capture or an item: about an hour of talking without a break. The server
+ * refuses a sync that holds a longer one, so the app never sends it.
+ */
+export const MAX_TEXT_LENGTH = 50_000;

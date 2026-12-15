@@ -84,6 +84,9 @@
     line-height: 1.5;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    /* a long message scrolls in its own box, so the snooze buttons stay in reach */
+    max-height: 35dvh;
+    overflow-y: auto;
   }
   .muted {
     color: var(--muted);

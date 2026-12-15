@@ -36,4 +36,22 @@ export const TITLE_CASES: TitleCase[] = [
   { list: 'personal', topic: null, text: 'call the insurance company about the dent in the car door from the parking garage last week', anyOf: ['insurance'] },
   { list: 'work', topic: null, text: 'uitzoeken waarom de nachtelijke import van de klantdata bij Vattenfall sinds maandag twee keer zo lang duurt', anyOf: ['import'] },
   { list: 'work', topic: null, text: 'prepare the slides for the quarterly review with the board, focus on the new pricing and the churn numbers', anyOf: ['slides', 'quarterly', 'review'] },
+
+  // --- long messages told with the mic (15 Dec): what the whole is about
+  {
+    topic: null,
+    text: 'ik zat in de trein te denken over die website voor recepten die ik ooit nog eens wil maken en eigenlijk moet het veel simpeler dan ik eerst dacht je plakt een link en dan haalt hij de ingrediënten eruit en verder niks geen accounts geen sterren geen gedoe en dan in het weekend kies je drie dingen en krijg je één boodschappenlijst dat is eigenlijk alles wat ik zelf zou gebruiken',
+    anyOf: ['recept'],
+  },
+  {
+    list: 'work',
+    topic: null,
+    text: 'voor het gesprek met mijn manager wil ik het hebben over drie dingen ten eerste dat het project bij Vattenfall te veel uren kost omdat de import steeds vastloopt en dat ik daar eigenlijk iemand bij wil hebben ten tweede dat ik vorig jaar heb gezegd dat ik meer met data wil doen en dat dat er nog niet van is gekomen en ten derde het thuiswerken want op dinsdag is het kantoor zo vol dat ik geen plek kan vinden',
+    anyOf: ['manager', 'gesprek'],
+  },
+  {
+    topic: 'Anouk',
+    text: 'I keep thinking about the trip to Lisbon and whether we should go in spring or wait until autumn because in spring the flights are cheaper but Anouk has her exams then and in autumn the weather is still fine and we could stay a bit longer and maybe also see Porto for a few days and I would really like to take the train between the two',
+    anyOf: ['lisbon', 'trip'],
+  },
 ];

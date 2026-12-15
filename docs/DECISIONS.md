@@ -656,6 +656,22 @@ Found by the eval, not caused by one change; Jesse agreed to fix them. Three of 
 - "voor vrijdag declaraties indienen" went to Personal about half the time. The Work definition now names expense claims (declaraties): the one prompt change, three words.
 - Eval: 4 new cases (a counting number after "look at", noon without "om", "declareren", two groceries with "een"). Result on the pull request: see PROGRESS.md.
 
+## After v1: a long message stays whole (Jesse, 15 Dec)
+
+Jesse wants to speak very long messages (the recording itself is the next PR). A spoken story of 96 words was tried against the code first: "over een half uur" halfway the story became a reminder and was cut out of the text; the sorter refused a thought copied word for word (a title could hold 300 characters), or a to-do's title of 23 characters replaced the whole message; a reminder on a text over about 3,700 bytes was never delivered; and one text over 10,000 characters stopped all syncing.
+- A text of more than 50 words is a long message (`shared/src/long.ts`), however it came in: spoken, typed or shared. Decided by length, not by a flag, so there is no new field or column, and the phone and the server always agree. The longest capture in the eval set was 47 words, so everything up to there is handled exactly as before.
+- One long message is one item and keeps every word, on every list. Before, only thoughts and Info did. Its row shows a short title, as for any text over 10 words.
+- Only a long message gets an extra note in the sorter's request: write a label instead of copying the text, one item for the whole, and no times from halfway the story. The label is not stored; the short title comes from its own call, as before.
+- A long message that is nothing but a list (groceries, separate tasks) is still split. Code checks the split: when the titles together hold less than 60% of the words (30% for groceries; small words and times not counted), the message itself is kept as well, whole, as a thought. So neither a word nor a reminder gets lost; at worst there is one item too many.
+- On the phone a relative time ("over een uur") in a long message counts only in its first or last 10 words, where you say what to do with the message. It stays in the text.
+- Longest text: 50,000 characters (was 10,000), about an hour of talking without a break. The app refuses a longer one with a toast and puts it back in the box, because the server refuses the whole sync that holds it.
+- Notifications: the text is cut at 1,000 characters, more than a notification has room for on the screen; the title at 200, a line of the digest at 120. A test checks the size in bytes against the push library's limit (3,993).
+- At most 60 items per capture (was 25), with room in the answer to match: a shopping list of 25 products was cut off halfway the model's answer. Cloudflare counts a D1 batch as one query, so the number of rows is no problem on the free plan.
+- A misheard word that stands in the text twice is left alone: which of the two was misheard would be a guess.
+- Toasts and closed search results name a long message by its short title (or first words), and in the reminder sheet its text scrolls in its own box, so the buttons stay in reach.
+- No WhatsApp message and no Call button from an Info number for a long message: it only mentions "app" or a name somewhere.
+- Revert: clean, except for a text over 10,000 characters saved in the meantime: the previous Worker refuses a change to it.
+
 ## Later
 
 Nothing yet.

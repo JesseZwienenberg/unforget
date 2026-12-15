@@ -2,6 +2,7 @@
 // when there is something to say.
 import { fadingSoon } from './fading';
 import { shortTitleOf } from './headline';
+import { clip } from './long';
 import { coverOf } from './private';
 import type { PushPayload } from './notify';
 import type { Settings } from './settings';
@@ -10,6 +11,8 @@ import { todayView } from './today';
 import type { Item } from './types';
 
 const MAX_LINES = 6;
+/** A line on the phone shows about 45 characters; a push message has room for about 4,000 bytes in all. */
+const MAX_NAME = 120;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export interface DigestContent {
@@ -40,7 +43,7 @@ export function digestPayload(items: Item[], now: Date, settings: Settings): Pus
   if (!counts.length) return null;
 
   // One line per item: a private item by its cover title, a long item by its short title.
-  const name = (i: Item) => coverOf(i) ?? shortTitleOf(i) ?? i.title;
+  const name = (i: Item) => clip(coverOf(i) ?? shortTitleOf(i) ?? i.title, MAX_NAME);
   const lines = [
     ...c.reminders.map((i) => `⏰ ${formatWhen(i.remindAt!, settings.timeZone, now)} ${name(i)}`),
     ...c.due.map((i) => `Due today: ${name(i)}`),

@@ -3,7 +3,7 @@
   import { MAX_COVER_LENGTH } from '$shared/private';
   import { dueDate, fromInputValue, toInputValue } from '$shared/time';
   import { cleanTopic, knownTopics } from '$shared/topics';
-  import { LIST_NAMES, LISTS, type Item, type ListId } from '$shared/types';
+  import { LIST_NAMES, LISTS, MAX_TEXT_LENGTH, type Item, type ListId } from '$shared/types';
   import { app } from '../lib/app.svelte';
 
   let { item }: { item: Item } = $props();
@@ -83,7 +83,7 @@
   <label class="field">
     <span>{list === 'thoughts' ? 'Thought' : 'Title'}</span>
     {#if multiline}
-      <textarea bind:value={title} rows="4"></textarea>
+      <textarea bind:value={title} rows="4" maxlength={MAX_TEXT_LENGTH}></textarea>
     {:else}
       <input type="text" bind:value={title} autocomplete="off" enterkeyhint="done" />
     {/if}

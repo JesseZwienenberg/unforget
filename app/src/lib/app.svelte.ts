@@ -9,7 +9,7 @@ import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from 
 import { resolveSnooze } from '$shared/snooze';
 import { formatDay, formatWhen, localDate } from '$shared/time';
 import { knownTopics, topicKey } from '$shared/topics';
-import { LIST_NAMES, LISTS, type CaptureSource, type Item, type VisibleList } from '$shared/types';
+import { LIST_NAMES, LISTS, MAX_TEXT_LENGTH, type CaptureSource, type Item, type VisibleList } from '$shared/types';
 import { BackStack } from './back';
 import { downloadJson } from './export';
 import { feel, SAVED, SAVED_WITH_TIME } from './feel';
@@ -383,6 +383,12 @@ class App {
       await this.start();
     } catch {
       this.restoreText(text);
+      return;
+    }
+    if (text.length > MAX_TEXT_LENGTH) {
+      // The server refuses it, and with it every other change that waits to be synced.
+      this.restoreText(text);
+      this.showToast({ text: 'Not saved', warning: 'too long for one item: at most 50,000 characters. Your text is in the box.', itemId: null, undo: null });
       return;
     }
     const { capture, item } = createCapture(text, source, typedAt, this.settings, newId, knownTopics(this.items), knownTopics(this.items, 'info'));
