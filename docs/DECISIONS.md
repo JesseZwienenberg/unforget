@@ -717,6 +717,21 @@ Jesse: long recordings work "perfectly", but words that the context shows to be 
 - Not built: a button to tidy up an older recording, a switch to turn it off.
 - Revert: clean, every recording shows the words as heard again. Put back after a revert, first clear `tidied` on items whose text was changed in between.
 
+## After v1: long recordings know his names and words (Jesse, 15 Dec)
+
+The last step of tidying up: a name spelled wrong can't be put right from the context alone, and the same mistake should not come back every time.
+- With each long recording go (`worker/src/tidy/words.ts`): the topics of his thoughts, the names in his last 300 typed captures (a word with a capital that does not start a sentence), and the words he put right by hand in the last 50 spoken items he changed. At most 60 names and 25 pairs; one spelling per name, his own correction first, then topics, then what he typed most.
+- What he put right is worked out, not stored as a list: the app's own text is kept once when he changes it (`items.edited_from`, migration 0015), and the difference with his text is the lesson. Same idea as learning from fixes: deleting the item forgets it, and the switch "Learn from my fixes" turns it off. Short spoken items teach too.
+- A changed word is only a lesson when the two sound alike. Another name, day or number is another choice, and another ending ("gaat", "gaan") is about that one sentence.
+- Code lets one name become another only when the app knows the new one and it is the same name spelled another way ("Anoek", "Anouk"; not "Tim", "Tom" or "Anna", "Anouk"). Exactly the words he put right before are always accepted.
+- The topic of the recording itself does not count: the sorter may have made it from the misheard name.
+- Nothing from Info, whose texts never go to the model.
+- Only for long recordings. The sorter's own swaps in short ones still leave names alone.
+- Also: the text box in the edit sheet is as tall as its text now, up to half the screen. It showed four lines, so finding one wrong word in a long message was a search.
+- A leftover from 14 Dec is gone too: a misspelled form of the real name in an older test.
+- Eval: two messages with misheard names and with words put right before: all 10 spots right, and two people whose names look like known ones stayed who they were. All sets: tidy 98 of 104, sorting 128 of 129 (the known flaky English musing), titles, covers and messages all correct.
+- Revert: clean. The column stays, the previous Worker ignores it.
+
 ## Later
 
 Nothing yet.

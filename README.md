@@ -85,6 +85,13 @@ as heard. The tidied text is stored next to them (`items.tidied`; `items.title` 
 was heard), so **Show what was heard** always works, and a text you change yourself is yours: it is
 not tidied again.
 
+Your names and words go along with each long recording (`worker/src/tidy/words.ts`): the topics of
+your thoughts, the names in what you typed yourself, and the words you put right by hand in
+something you had spoken ("poel rekwest" → "pull request"; the app's own text is kept in
+`items.edited_from` when you change it). So a name comes out spelled your way, and the same
+mistake is understood the next time. "Tim" never becomes "Tom". Never from Info. The switch "Learn
+from my fixes" also turns the learned words off; deleting an item makes the app forget what it taught.
+
 Spoken captures (the app's mic) are marked `spoken`; for those the sorter first lists the words
 the speech recognition misheard, with the word you meant (`worker/src/sort/misheard.ts`). Code
 applies those swaps only when they are few, spelled alike and never a capitalised word (a name);
@@ -210,6 +217,7 @@ The app stores the token on the device and removes it from the address bar.
   toast says why and the phone buzzes three times.
 - A long message is tidied up by itself, seconds after it was saved: misheard words are put right
   and it gets sentences and paragraphs. Until then its full view says "Tidying up the text…".
+- Still a wrong word in it? Tap the text and put it right: the next long recording knows it.
 - Something you said with the mic keeps the words as they were heard: once its text says something
   else (tidied up, or changed by you), **Show what was heard** in its full view shows them.
 - Search: tap the magnifier in the top right, or start the box with `?` ("?parkeer"). The box
