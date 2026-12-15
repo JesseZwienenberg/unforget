@@ -482,8 +482,19 @@ try {
   const whole = `S${story.slice(1)}`;
   await phone.tab('Personal');
   await phone.capture(story);
-  await phone.page.getByText('Saved · Sorteer verhaal over de app en toen zei…').waitFor({ timeout: 5000 });
-  const toastHeight = (await phone.page.locator('.toast').boundingBox()).height;
+  // Looked at and measured in one go: the toast is replaced as soon as the sorter answers, and
+  // then shows the short title instead of the first words.
+  const toast = await phone.page.waitForFunction(
+    (title) => {
+      const el = document.querySelector('.toast');
+      const text = el?.innerText.trim() ?? '';
+      const named = ['Sorteer verhaal over de app en toen zei…', title].some((name) => text.startsWith(`Saved · ${name}`) || text.startsWith(`Saved → Personal · ${name}`));
+      return named ? el.getBoundingClientRect().height : 0;
+    },
+    SHORT_TITLE,
+    { timeout: 5000 },
+  );
+  const toastHeight = await toast.jsonValue();
   if (toastHeight > 120) throw new Error(`the toast of a long message is ${toastHeight}px high`);
   const storyRow = phone.page.locator('main li', { hasText: SHORT_TITLE });
   await storyRow.waitFor({ timeout: 10000 });
