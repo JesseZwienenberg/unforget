@@ -58,10 +58,18 @@ const NOT = set('niet geen nooit niemand nergens niets niks noch zonder not no n
 const DAY = set(
   'maandag dinsdag woensdag donderdag vrijdag zaterdag zondag gisteren vandaag morgen overmorgen eergisteren monday tuesday wednesday thursday friday saturday sunday yesterday today tomorrow',
 );
-const NUMBER = set(
-  'twee drie vier vijf zes zeven acht negen tien elf twaalf dertien veertien vijftien zestien zeventien achttien negentien twintig dertig veertig vijftig zestig zeventig tachtig negentig honderd duizend half anderhalf anderhalve two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand',
-);
-const isNumber = (core: string) => NUMBER.has(core) || /\p{N}/u.test(core);
+const NUMBERS =
+  'twee drie drieen vier vijf zes zeven acht negen tien elf twaalf dertien veertien twintig dertig veertig vijftig zestig zeventig tachtig negentig honderd duizend miljoen half halve anderhalf anderhalve ' +
+  'two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million';
+/** "zes", "zeshonderd" and "dertieneneenhalf", not "een" on its own: that is mostly an article. */
+const NUMBER = new RegExp(`^(?=.*(?:${NUMBERS.replace(/ /g, '|')}))(?:${NUMBERS.replace(/ /g, '|')}|een|en)+$`);
+const isNumber = (core: string) => /\p{N}/u.test(core) || NUMBER.test(core);
+/** The numbers in a stretch, as one word: "zes honderd" is "zeshonderd". */
+const numbersIn = (list: readonly { core: string }[]) =>
+  list
+    .map((w) => w.core)
+    .filter(isNumber)
+    .join('');
 
 /** Words in groups, by which group they are in. */
 const groups = (...lists: string[]) => new Map(lists.flatMap((list, i) => list.split(' ').map((w) => [w, i] as [string, number])));
@@ -86,11 +94,7 @@ const MODE = groups(
 const FILLS = set(
   'de het een t er in op aan bij met van voor over om te tot uit naar door dat die als en of is was ben bent zijn waren wordt word heb hebt heeft had the a an to of at on for with from and that is are was were be been am have has it there',
 );
-/** Little words that get mixed up. */
-const SMALL = set(
-  [...FILLS, 'maar want dus dan dit deze hier daar ik je jij jou jouw u hij hem ze zij haar we wij ons onze jullie hun hen me mij mijn mn zn zich hebben kan kun kunt kon wil wilt wou zou zal zullen moet moeten mag ga gaat gaan doe doet na tegen hoe wat wie waar wanneer omdat zodat toen nu',
-    'but or so if then this these those here i you he she we they do does did can could will would should may might by as up out about into my your his her our their its me him us them'].join(' '),
-);
+const ARTICLE = set('de het');
 /** Words a sentence starts with when something goes on from the one before. */
 const OPENS = set('en maar dus want of dan toen and but so or then because');
 
@@ -161,8 +165,8 @@ function accepts(heard: readonly Word[], meant: readonly Word[], before: readonl
   if (!heard.length) return meant.length <= 2 && meant.every((w) => FILLS.has(w.core));
   if (heard.length > MAX_SPOT || meant.length > MAX_SPOT) return false;
   // A number he said stays; one that was misheard ("free nights") may come back when it sounds alike.
-  const numbers = only(heard, isNumber);
-  if (numbers && numbers !== only(meant, isNumber)) return false;
+  const numbers = numbersIn(heard);
+  if (numbers && numbers !== numbersIn(meant)) return false;
   // One name for another is a guess, unless the new one is a name the app knows.
   const named = meant.filter((w, i) => capital(w.text) && (i > 0 || midSentence));
   if (heard.some((w) => capital(w.text)) && named.some((w) => !names.has(w.core) && !heard.some((h) => h.core === w.core))) return false;
@@ -170,7 +174,7 @@ function accepts(heard: readonly Word[], meant: readonly Word[], before: readonl
     const [was1, now1] = [heard, meant].map((list) => new Set(list.map((w) => group.get(w.core)).filter((g) => g !== undefined))) as [Set<number>, Set<number>];
     return was1.size && [...now1].some((g) => !was1.has(g));
   })) return false;
-  if (heard.length === 1 && meant.length === 1 && SMALL.has(was) && SMALL.has(now)) return true;
+  if (ARTICLE.has(was) && ARTICLE.has(now)) return true;
   if (meant.every((w) => names.has(w.core)) && alike(was, now, 0.65)) return true;
   return alike(was, now);
 }
@@ -315,6 +319,9 @@ export function checked(heard: string, paragraphs: readonly string[], names: rea
     }
     [i, j] = [nextI + 1, nextJ + 1];
   }
+  // A word added in one place and left out in another has moved. Back in its own place, it must not stay in the new one too.
+  const gone = new Set(spots.filter((s) => !s.ok && s.toJ === s.j).map((s) => joined(a.slice(s.i, s.toI))));
+  for (const s of spots) if (s.ok && s.toI === s.i && gone.has(joined(b.slice(s.j, s.toJ)))) s.ok = false;
   const say = (list: readonly Word[]) => list.map((w) => w.text).join(' ');
   [i, j] = [0, 0];
   for (let n = 0; n < spots.length; ) {

@@ -220,6 +220,27 @@ export const TIDY_CASES: TidyCase[] = [
     sentences: 7,
   },
   {
+    name: 'a message about grandma’s house',
+    heard:
+      'zondag moeten we het huis van oma leeg maken en ik wil daar eigenlijk nog even iets over zeggen Want ik merk dat ik het veel moet lijker vind dan ik had gedacht ik denkt dat jij dat ook heb maar dat je het niet zo snel zeg we hebben daar als kind zo vel tijd door gebracht en als ik nu door de kamers loop dan voel ik een heel raar soort leeg te alsof er iets uit mij wordt gehaald en ik word ook een beetje boos van al die mensen die door het huis loop en zeggen wat ze er allemaal uit gaan breek Het is niet dat ik het ze kwalijk neem want zij weten natuurlijk ook niet wat daar allemaal is gebeurt ik wil alleen niet dat we het in een middag je even snel doen kunnen we niet gewoon eerst samen koffie drinken aan die oude tafel en dan pas gaan beginnen met in pakken en als er iets is dat jij graag wil hebben zeg het dan gewoon dan hoeven we daar later geen gedoe over te krijgen ik wil zelf alleen de klok uit de gang maar als jij die ook wil dan vind ik het ook goed',
+    fix: [
+      { was: 'leeg maken', now: ['leegmaken'] },
+      { was: 'moet lijker', now: ['moeilijker'] },
+      { was: 'ik denkt dat', now: ['ik denk dat'] },
+      { was: 'jij dat ook heb', now: ['jij dat ook hebt'] },
+      { was: 'zo snel zeg', now: ['zo snel zegt'] },
+      { was: 'zo vel tijd', now: ['zoveel tijd', 'zo veel tijd'] },
+      { was: 'door gebracht', now: ['doorgebracht'] },
+      { was: 'leeg te', now: ['leegte'] },
+      { was: 'het huis loop', now: ['het huis lopen'] },
+      { was: 'uit gaan breek', now: ['uit gaan breken'] },
+      { was: 'middag je', now: ['middagje'] },
+      { was: 'in pakken', now: ['inpakken'] },
+    ],
+    keep: ['nog even iets over zeggen', 'uit mij wordt gehaald', 'een beetje boos', 'kwalijk neem', 'die oude tafel', 'geen gedoe', 'de klok uit de gang', 'dan vind ik het ook goed', 'niet gewoon eerst samen'],
+    sentences: 8,
+  },
+  {
     name: 'the meeting with the client (English)',
     heard:
       'okay so the meeting with the client went better than I expected I was really dreading it because the last time they were so angry about the delay but this time they were actually very understand and they even said that the new version is a big improve meant they do want to change the launch date though because there head of marketing is on leaf until the middle of march so we are now looking at the first week of april which is good for us because the testing is taking much longer then planned I still need to tell Sanne because she already booked her holiday around the old date and she is going to be so a noid about it maybe I can offer to cover for her that week and we should write down what we agreed on because last time everyone remembered something different and that cost us a hole month',

@@ -43,7 +43,10 @@ describe('words put right', () => {
     ['a word cut in two', 'de test omgeving ligt eruit', 'de testomgeving ligt eruit', 'test omgeving → testomgeving'],
     ['two words written as one', 'ik heb erg enoeg van', 'ik heb er genoeg van', 'erg enoeg → er genoeg'],
     ['a little word that was swallowed', 'ik weet dat je niks kan doen', 'ik weet dat je er niks aan kan doen', ' → er'],
-    ['a little word for another', 'kijken of ze dan eventueel lukt', 'kijken of het dan eventueel lukt', 'ze → het'],
+    ['a little word for another', 'we hebben er over de telefoon en gesproken', 'we hebben er over de telefoon in gesproken', 'en → in'],
+    ['the wrong article', 'we wonen nu op de nieuwe adres', 'we wonen nu op het nieuwe adres', 'de → het'],
+    ['a number cut in two', 'dat kost zes honderd euro', 'dat kost zeshonderd euro', 'zes honderd → zeshonderd'],
+    ['a number cut in two, next to another spot', 'dat scheelt zo zes honderd euro Daan moeten we', 'dat scheelt zo zeshonderd euro. Dan moeten we', 'Daan → Dan'],
     ['a place, in English', 'we drive to the aisle of white', 'we drive to the Isle of Wight', 'aisle → Isle'],
     ['a number that was misheard', 'we stay there for free nights', 'we stay there for three nights', 'free → three'],
   ])('%s', (_, heard, written, spot) => {
@@ -73,6 +76,8 @@ describe('what goes back to the words as heard', () => {
     ['none for one', 'ik heb een idee', 'ik heb geen idee'],
     ['none for one, said twice', 'ik heb geen een idee', 'ik heb een idee'],
     ['another number', 'we komen om vier uur', 'we komen om vijf uur'],
+    ['another number, cut in two', 'dat kost zes honderd euro', 'dat kost zevenhonderd euro'],
+    ['that for the', 'we begonnen met dat idee', 'we begonnen met het idee'],
     ['a number in digits', 'het nummer is 4471920 volgens haar', 'het nummer is 4471820 volgens haar'],
     ['another day', 'ik kan dinsdag wel', 'ik kan donderdag wel'],
     ['somebody else', 'dat heb ik gezegd', 'dat heb jij gezegd'],
@@ -121,6 +126,12 @@ describe('what goes back to the words as heard', () => {
     const { text, refused } = tidy(`we hebben maar een stoel nodig ${AROUND}`, `We hebben nog een extra stoelen nodig ${AROUND}`);
     expect(text).toBe(`We hebben maar een stoel nodig ${AROUND}`);
     expect(refused).toEqual([['maar een stoel', 'nog een extra stoelen']]);
+  });
+
+  it('a word that moved to another place in the sentence is there once', () => {
+    const heard = `misschien weet hij iemand die heeft vorig jaar zijn hele tuin op de schop genomen ${AROUND}`;
+    const { text } = tidy(heard, `Misschien weet hij iemand die vorig jaar zijn hele tuin op de schop heeft genomen ${AROUND}`);
+    expect(text?.toLowerCase()).toBe(heard);
   });
 
   it('another order is fine where the model starts a sentence, or cuts words at other places', () => {
