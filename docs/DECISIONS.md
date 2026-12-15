@@ -670,6 +670,7 @@ Jesse wants to speak very long messages (the recording itself is the next PR). A
 - A misheard word that stands in the text twice is left alone: which of the two was misheard would be a guess.
 - Toasts and closed search results name a long message by its short title (or first words), and in the reminder sheet its text scrolls in its own box, so the buttons stay in reach.
 - No WhatsApp message and no Call button from an Info number for a long message: it only mentions "app" or a name somewhere.
+- Eval: 8 new cases (a project idea, a musing in Dutch and in English, points for a talk with a manager, a phone call with its background and "herinner me hier morgen om 9 uur aan", a long message to send, 28 groceries and 8 chores in one breath). All 121 existing cases stayed right in every run. The first note to the sorter made one item of the chores; naming the two kinds (a list, or anything else) fixed it. Then 129 and 128 of 129; the miss was the English musing filed under Personal once, with every word in it.
 - Revert: clean, except for a text over 10,000 characters saved in the meantime: the previous Worker refuses a change to it.
 
 ## Later

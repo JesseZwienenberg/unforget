@@ -147,3 +147,4 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 - Undo after a grocery merge does not lower the merged quantity again.
 - Items created before 27 Nov keep a lowercase first letter.
 - The installed app picks up a new version on the second open after a deploy.
+- "over een uur of drie" (in about three hours) is read as "over een uur": the phone sets the reminder after one hour. Found on 15 Dec, not fixed.
