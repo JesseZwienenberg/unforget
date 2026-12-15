@@ -722,7 +722,7 @@ Jesse: long recordings work "perfectly", but words that the context shows to be 
 The last step of tidying up: a name spelled wrong can't be put right from the context alone, and the same mistake should not come back every time.
 - With each long recording go (`worker/src/tidy/words.ts`): the topics of his thoughts, the names in his last 300 typed captures (a word with a capital that does not start a sentence), and the words he put right by hand in the last 50 spoken items he changed. At most 60 names and 25 pairs; one spelling per name, his own correction first, then topics, then what he typed most.
 - What he put right is worked out, not stored as a list: the app's own text is kept once when he changes it (`items.edited_from`, migration 0015), and the difference with his text is the lesson. Same idea as learning from fixes: deleting the item forgets it, and the switch "Learn from my fixes" turns it off. Short spoken items teach too.
-- A changed word is only a lesson when the two sound alike. Another name, day or number is another choice, and another ending ("gaat", "gaan") is about that one sentence.
+- A changed word is only a lesson when the two sound alike. Another name, day or number is another choice; another ending ("gaat", "gaan") or one little word for another ("die", "de") is about that one sentence.
 - Code lets one name become another only when the app knows the new one and it is the same name spelled another way ("Anoek", "Anouk"; not "Tim", "Tom" or "Anna", "Anouk"). Exactly the words he put right before are always accepted.
 - The topic of the recording itself does not count: the sorter may have made it from the misheard name.
 - Nothing from Info, whose texts never go to the model.
