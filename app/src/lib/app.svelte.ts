@@ -19,7 +19,7 @@ import { textTestNotification } from './texttest';
 import { registerServiceWorker, requestPersistentStorage, type ShellStatus } from './pwa';
 import type { Config, Storage } from './storage/types';
 import { OfflineError, runSync, UnauthorizedError } from './sync';
-import { groceryAfterEdit, opensInFull, shownText, twinOf, verbActions } from './views';
+import { groceryAfterEdit, literalText, opensInFull, shownText, twinOf, verbActions } from './views';
 
 export type Tab = 'home' | VisibleList;
 /** Home first, then the lists: the order of swiping, and of the tabs above the box (Home is the house at the top left). */
@@ -662,6 +662,13 @@ class App {
     if (!opensInFull(item) && !verbs.call && !verbs.whatsapp) return this.edit(item.id);
     this.dismissToast();
     this.viewingId = item.id;
+  }
+
+  /** What was literally heard for a spoken item, when its text says something else by now. */
+  async heard(item: Item): Promise<string | null> {
+    if (!item.captureId) return null;
+    await this.start();
+    return literalText(item, await this.storage.getCapture(item.captureId));
   }
 
   // ---- search and the back gesture ---------------------------------------

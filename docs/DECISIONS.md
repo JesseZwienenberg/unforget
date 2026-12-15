@@ -689,6 +689,15 @@ Jesse wanted to speak a very long message: the 4-second rule leaves no time to t
 - Tests: unit tests for every way a recording can end, in both kinds of Chrome; the browser test turns the clock through minutes of silence, a screen that goes off, a reload and search. Once by hand: 2,000 random recordings with pauses, failures and a hanging recogniser (50,000 sentences), none lost or doubled.
 - Frontend: 59.3 KB of the 80 KB budget (+1.2 KB). Revert: clean.
 
+## After v1: what was literally heard (Jesse, 15 Dec)
+
+Long recordings work, but the text leaves a lot to be desired: words that the context shows to be wrong stay wrong, and there are no sentences. Agreed plan: a separate tidy step for long recordings (next PRs), and first this button, so that changing his words automatically is never a risk.
+- **Show what was heard** in an item's popup: the words exactly as speech recognition wrote them, below the text, hidden again with the same button. Only for something said with the mic, and only when the item says something else by now. So it already works after fixing a word by hand.
+- Nothing new is stored: a capture's raw text was always kept, on the phone too. So it works offline, and for everything spoken since 4 Dec.
+- Below the card and not in its place, so the two can be compared. Outside the card, because the card is one big button: here a long-press selects and copies a part.
+- Not built: a button that puts the literal text back. Fixing the one wrong word is quicker.
+- Revert: clean.
+
 ## Later
 
 Nothing yet.

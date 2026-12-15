@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '$shared/capture';
 import { DEFAULT_SETTINGS } from '$shared/settings';
 import type { Item } from '$shared/types';
-import { archiveView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isOverdue, itemLabel, listItems, nextUp, opensInFull, phoneIn, popupHeading, shownText, thoughtsView, todayView, twinOf, untilText, verbActions, wording } from '../src/lib/views';
+import { archiveView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isOverdue, itemLabel, listItems, literalText, nextUp, opensInFull, phoneIn, popupHeading, shownText, thoughtsView, todayView, twinOf, untilText, verbActions, wording } from '../src/lib/views';
 
 const TZ = 'Europe/Amsterdam';
 const NOW = new Date('2026-11-26T13:00:00.000Z'); // Thu 26 Nov 14:00 local
@@ -511,5 +511,23 @@ describe('a long message', () => {
     expect(verbActions(item('p Sanne bellen'), [info]).call?.shown).toBe('06 12345678');
     expect(verbActions(item(`p ${STORY}`), [info]).call).toBeNull();
     expect(verbActions(item(`p ${STORY} op 020 555 01 23`), [info]).call?.shown).toBe('020 555 01 23');
+  });
+});
+
+describe('what was literally heard', () => {
+  const said = 'ik denk dat Anoek gelijk had over de vaas';
+  it('is there once the text says something else', () => {
+    expect(literalText({ title: 'Ik denk dat Anouk gelijk had over de was.' }, { text: said, spoken: true })).toBe(said);
+    // Only full stops and capitals differ: that is not literally what was heard either.
+    expect(literalText({ title: 'Ik denk dat Anoek gelijk had over de vaas.' }, { text: said, spoken: true })).toBe(said);
+  });
+
+  it('is not there while the text is what was heard', () => {
+    expect(literalText({ title: 'Ik denk dat Anoek gelijk had over de vaas' }, { text: ` ${said}\n`, spoken: true })).toBeNull();
+  });
+
+  it('is not there for something typed or shared, or when the words are not on this device', () => {
+    expect(literalText({ title: 'Anders' }, { text: said })).toBeNull();
+    expect(literalText({ title: 'Anders' }, null)).toBeNull();
   });
 });

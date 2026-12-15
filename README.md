@@ -194,6 +194,8 @@ The app stores the token on the device and removes it from the address bar.
   stays on. Leaving the app saves what you said so far. If it ever stops by itself (no
   connection for half a minute, or five minutes without a word), what you said is saved, the
   toast says why and the phone buzzes three times.
+- Something you said with the mic keeps the words as they were heard: once the text is changed,
+  **Show what was heard** in its full view shows them.
 - Search: tap the magnifier in the top right, or start the box with `?` ("?parkeer"). The box
   becomes the search field and finds open items, ticked-off ones and the archive, by any word
   (capitals and accents don't matter, "park" also finds "Parkeercode"). It runs on the phone,
