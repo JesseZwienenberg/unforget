@@ -2,6 +2,11 @@
 // in US dollars per million tokens (prompts under 100K tokens), as of November 2026.
 // If Anthropic changes them, change them here; the stored token counts stay valid.
 export const PRICES_USD_PER_MTOK = { input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01 } as const;
+/**
+ * Claude Sonnet 5.5, which tidies up long recordings (December 2026). What those calls cost is
+ * stored in dollars, worked out at the time, so a new price here only counts from then on.
+ */
+export const SONNET_USD_PER_MTOK = { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.2 } as const;
 
 export interface TokenUsage {
   calls: number;
@@ -13,8 +18,7 @@ export interface TokenUsage {
 
 export const NO_USAGE: TokenUsage = { calls: 0, inputTokens: 0, outputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0 };
 
-export function costUsd(u: TokenUsage): number {
-  const p = PRICES_USD_PER_MTOK;
+export function costUsd(u: Omit<TokenUsage, 'calls'> & { calls?: number }, p: Record<keyof typeof PRICES_USD_PER_MTOK, number> = PRICES_USD_PER_MTOK): number {
   return (u.inputTokens * p.input + u.outputTokens * p.output + u.cacheWriteTokens * p.cacheWrite + u.cacheReadTokens * p.cacheRead) / 1_000_000;
 }
 

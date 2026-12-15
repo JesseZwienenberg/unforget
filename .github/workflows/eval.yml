@@ -1,9 +1,9 @@
 name: Eval sorting
 
 # Runs the eval sets (sorting: evals/cases.ts; short titles: evals/titles.ts; cover titles
-# of private items: evals/covers.ts; WhatsApp messages: evals/messages.ts) against
-# the real Anthropic API and reports mismatches in the run summary. Costs well under
-# a cent. Never runs on its own:
+# of private items: evals/covers.ts; WhatsApp messages: evals/messages.ts; long recordings:
+# evals/tidy.ts) against the real Anthropic API and reports mismatches in the run summary.
+# Costs about 20 cents, nearly all of it for the long recordings. Never runs on its own:
 # - by hand (Actions → Eval sorting → Run workflow), or
 # - by putting the label "eval" on a pull request; the report then also lands as a
 #   comment on that pull request. Pull requests from forks get no secrets, so they

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { hasShortTitles, MAX_HEADLINE_LENGTH, needsHeadline } from '$shared/headline';
   import { MAX_COVER_LENGTH } from '$shared/private';
+  import { textOf } from '$shared/text';
   import { dueDate, fromInputValue, toInputValue } from '$shared/time';
   import { cleanTopic, knownTopics } from '$shared/topics';
   import { LIST_NAMES, LISTS, MAX_TEXT_LENGTH, type Item, type ListId } from '$shared/types';
@@ -9,7 +10,7 @@
   let { item }: { item: Item } = $props();
 
   // svelte-ignore state_referenced_locally
-  let title = $state(item.title);
+  let title = $state(textOf(item));
   // svelte-ignore state_referenced_locally
   let list = $state<ListId>(item.list);
   // svelte-ignore state_referenced_locally
@@ -62,7 +63,7 @@
   function save(event: SubmitEvent) {
     event.preventDefault();
     void app.saveEdit(item.id, {
-      title: title.trim() || item.title,
+      title: title.trim() || textOf(item),
       list,
       // Untouched fields keep their exact stored value.
       remindAt: remind === original.remind ? item.remindAt : remind ? fromInputValue(remind, app.timeZone) : null,

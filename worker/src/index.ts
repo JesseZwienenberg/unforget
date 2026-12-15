@@ -12,6 +12,7 @@ import { loadSettings } from './settings';
 import { sortCapture, sortPending } from './sort/apply';
 import { createSorter } from './sort/llm';
 import { sync } from './sync';
+import { createTidier, tidyPending } from './tidy/apply';
 import { usageReport } from './usage';
 import { testPayload } from '../../shared/src/notify';
 import type { Settings } from '../../shared/src/settings';
@@ -75,6 +76,10 @@ const INLINE_MESSAGE_MS = 2500;
 const INLINE_MESSAGE_MAX = 3;
 const CRON_MESSAGE_MS = 15_000;
 const CRON_MESSAGE_MAX = 5;
+/** Long recordings. Once a sync request has been answered, Cloudflare gives what is left 30 seconds. */
+const AFTER_SYNC_TIDY_MS = 20_000;
+const CRON_TIDY_MS = 60_000;
+const CRON_TIDY_MAX = 2;
 
 /** The settings, when the model may be used at all ("Sort captures automatically" on, key set). */
 async function modelSettings(env: Env): Promise<Settings | null> {
@@ -127,6 +132,12 @@ async function handleSync(request: Request, env: Env, ctx: ExecutionContext | un
       }),
     ]);
     changed ||= Boolean(titles?.titled) || Boolean(covers?.covered) || Boolean(messages?.written);
+  }
+  // A long recording is tidied up once the phone has its answer; the phone asks again for it.
+  if (settings && ctx && fresh.some((c) => c.spoken)) {
+    ctx.waitUntil(
+      tidyPending({ db: env.DB, tidier: createTidier(env), titler: createTitler(env), settings, now: new Date() }, 1, AFTER_SYNC_TIDY_MS, true).catch((err) => console.error('tidy after sync', err)),
+    );
   }
   if (changed) response = await sync(env.DB, { since: parsed.value.since, captures: [], items: [], settings: null }, now);
   // A reminder that was already due when it arrived (the phone was offline) goes
@@ -246,6 +257,11 @@ export async function runCron(env: Env, now: Date): Promise<void> {
   }
   const archived = await nightlyIfDue(env.DB, settings, now);
   if (archived !== null) console.log('nightly clean-up archived', archived);
+  // Last, because a very long recording takes a few minutes.
+  if (ai) {
+    const tidied = await tidyPending({ db: env.DB, tidier: createTidier(env), titler: createTitler(env), settings: ai, now }, CRON_TIDY_MAX, CRON_TIDY_MS);
+    if (tidied.tidied || tidied.failed || tidied.capped) console.log('tidying', JSON.stringify(tidied));
+  }
 }
 
 export default {
@@ -261,6 +277,8 @@ export default {
   },
 
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(runCron(env, new Date(controller.scheduledTime)));
+    const run = runCron(env, new Date(controller.scheduledTime));
+    ctx.waitUntil(run); // a failure shows in Cloudflare's list of past runs
+    await run; // keeps the run alive for up to 15 minutes, not just 30 seconds
   },
 } satisfies ExportedHandler<Env>;

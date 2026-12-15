@@ -52,6 +52,13 @@ describe('mergeItem', () => {
     expect(mergeItem(edited, titled, true).item).toMatchObject({ title: 'een andere gedachte', headline: null });
   });
 
+  it('the same for the tidied text of a long recording', () => {
+    const local = item({ title: 'Wat er gehoord is', list: 'work', updatedAt: T2 });
+    const tidied = { ...local, list: 'personal' as const, updatedAt: T1, tidied: 'Wat hij zei.' };
+    expect(mergeItem(local, tidied, true).item).toMatchObject({ list: 'work', title: 'Wat er gehoord is', tidied: 'Wat hij zei.' });
+    expect(mergeItem({ ...local, title: 'Zijn eigen tekst' }, tidied, true).item).toMatchObject({ title: 'Zijn eigen tekst', tidied: null });
+  });
+
   it('re-arms the reminder when the local edit changed the time (snooze)', () => {
     const local = item({ remindAt: '2026-11-26T15:00:00.000Z', updatedAt: T2 });
     const incoming = { ...local, remindAt: T1, updatedAt: T1, notifiedAt: T1 };

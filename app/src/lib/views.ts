@@ -1,12 +1,12 @@
 // Pure functions that decide what each screen shows. Tested without a browser.
-import { firstWords, hasShortTitles, needsHeadline, shortTitleOf } from '$shared/headline';
+import { firstWords, hasShortTitles, needsHeadline, shortTitleOf, wordCount } from '$shared/headline';
 import { isLong } from '$shared/long';
 import { coverOf } from '$shared/private';
 import { sectionFor, type Settings } from '$shared/settings';
 import { addDays, dueDate, localDate } from '$shared/time';
 import { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
 import { APP_VERB } from '$shared/message';
-import { capitalizeFirst, quotedPassages } from '$shared/text';
+import { capitalizeFirst, quotedPassages, textOf } from '$shared/text';
 import { topicKey } from '$shared/topics';
 import type { Capture, Item, ListId } from '$shared/types';
 
@@ -271,7 +271,7 @@ export function itemLabel(item: Item, revealed = false): string {
   if (item.list === 'info') return item.title; // a code is never cut short
   const short = shortTitleOf(item);
   if (short) return short;
-  return needsHeadline(item.title) ? firstWords(item.title) : item.title;
+  return needsHeadline(item.title) ? firstWords(textOf(item)) : item.title;
 }
 
 /**
@@ -285,16 +285,26 @@ export const shownText = (item: Item, revealed = false): string =>
  * The heading of an item's popup: its short title, or null when the text is its own title. A
  * long message that has no short title yet is headed by its first words.
  */
-export const popupHeading = (item: Item): string | null => shortTitleOf(item) ?? (isLong(item.title) ? firstWords(item.title) : null);
+export const popupHeading = (item: Item): string | null => shortTitleOf(item) ?? (isLong(item.title) ? firstWords(textOf(item)) : null);
 
 /**
  * What speech recognition wrote down, word for word, for an item that was told with the mic.
  * Null for anything typed or shared, and while the item still says exactly that.
  */
-export function literalText(item: Pick<Item, 'title'>, capture: Pick<Capture, 'text' | 'spoken'> | null): string | null {
+export function literalText(item: Pick<Item, 'title' | 'tidied'>, capture: Pick<Capture, 'text' | 'spoken'> | null): string | null {
   if (!capture?.spoken) return null;
   const flat = (text: string) => capitalizeFirst(text.replace(/\s+/g, ' ').trim());
-  return flat(capture.text) === flat(item.title) ? null : capture.text.trim();
+  return flat(capture.text) === flat(textOf(item)) ? null : capture.text.trim();
+}
+
+/**
+ * Whether the server is still tidying up this long recording, as far as this device can tell:
+ * it was just told, and the item still says literally what was heard. A longer one takes longer.
+ */
+export function isBeingTidied(item: Item, capture: Pick<Capture, 'text' | 'spoken' | 'capturedAt'> | null, now: Date, settings: Settings): boolean {
+  if (!capture?.spoken || item.tidied || !isLong(item.title) || !hasShortTitles(item.list) || !settings.llm.enabled) return false;
+  const minutes = (now.getTime() - Date.parse(capture.capturedAt)) / 60_000;
+  return minutes < 3 + wordCount(item.title) / 1000 && literalText(item, capture) === null;
 }
 
 // ---- buttons that match the verb -----------------------------------------

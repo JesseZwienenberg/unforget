@@ -4,6 +4,7 @@
 // a failure waits longer before each retry and gives up after a few.
 import { HEADLINE_AFTER_WORDS, needsHeadline, TITLED_LISTS } from '../../../shared/src/headline';
 import type { Settings } from '../../../shared/src/settings';
+import { textOf } from '../../../shared/src/text';
 import type { ListId } from '../../../shared/src/types';
 import type { Env } from '../env';
 import { reserveCall } from '../sort/apply';
@@ -39,6 +40,8 @@ interface Candidate {
   id: string;
   list: ListId;
   title: string;
+  /** The tidied text of a long recording, if it has one: what the title is made from. */
+  tidied: string | null;
   topic: string | null;
 }
 
@@ -50,7 +53,7 @@ async function candidates(db: D1Database, now: Date, limit: number): Promise<Can
   // exact word count is checked in code.
   const { results } = await db
     .prepare(
-      `SELECT id, list, title, topic FROM items
+      `SELECT id, list, title, tidied, topic FROM items
        WHERE list IN (${TITLED_LISTS.map((l) => `'${l}'`).join(', ')}) AND deleted_at IS NULL AND headline IS NULL AND short_title IS NULL AND headline_tries < ?1
          AND (headline_next_at IS NULL OR headline_next_at <= ?2)
          AND (length(title) - length(replace(title, ' ', ''))) + (length(title) - length(replace(title, char(10), ''))) >= ?3
@@ -85,7 +88,7 @@ async function titleOne(deps: HeadlineDeps, c: Candidate, timeoutMs: number): Pr
     return 'capped';
   }
   try {
-    const answer = await deps.titler({ text: c.title, topic: c.list === 'thoughts' ? c.topic : null, list: c.list }, timeoutMs);
+    const answer = await deps.titler({ text: textOf(c), topic: c.list === 'thoughts' ? c.topic : null, list: c.list }, timeoutMs);
     // Count the tokens before validating: a useless answer still cost money.
     await recordTokens(db, settings, now, answer.tokens);
     const headline = parseHeadlineOutput(answer.output);

@@ -1,3 +1,8 @@
+import type { Item } from './types';
+
+/** What an item says: the tidied text of a long recording, else its own text. */
+export const textOf = (item: Pick<Item, 'title' | 'tidied'>): string => item.tidied || item.title;
+
 /** First letter as a capital. Links are left alone ("https://…" must stay a working link). */
 export function capitalizeFirst(text: string): string {
   const trimmed = text.trimStart();

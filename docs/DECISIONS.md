@@ -698,6 +698,25 @@ Long recordings work, but the text leaves a lot to be desired: words that the co
 - Not built: a button that puts the literal text back. Fixing the one wrong word is quicker.
 - Revert: clean.
 
+## After v1: a long recording is tidied up (Jesse, 15 Dec)
+
+Jesse: long recordings work "perfectly", but words that the context shows to be wrong stay wrong, and nothing makes sentences of it. Why that was: the sorter only proposed swaps of single words, and code took at most three, all or nothing, never a word with a capital; it never touched full stops. Now a separate step writes the whole text out.
+- Only a recording of more than 50 words that stays one item on Thoughts, Personal or Work. Short recordings, typed and shared text, Info and shopping lists are left alone, and so are recordings from before this step (a new column that is 0 for them).
+- **The words as heard stay `items.title`; the tidied text is a separate server-owned column, `items.tidied`**, like the short title. The app shows it instead (`textOf`). So a star, a move or a tick on a phone that has not seen it yet can never undo it, an older app just shows the words as heard, and a revert does too.
+- A text he changes by hand is his: the tidied one is dropped and not made again. Saving the edit sheet without touching the text changes nothing.
+- After the sorter, not together with it: the sorter decides whether it stays one item at all. Right after the sync request is answered (`waitUntil`, 30 seconds at most), else on the cron. The phone asks again after 7, 10, 14, 19, 26 and 40 seconds instead of once a minute. The short title is made again from the tidied text and stored in the same write, because the first one may hold a misheard word.
+- **Claude Sonnet 5.5, low effort**, tested against Haiku 5.5 on 18 made-up messages full of the mistakes speech recognition makes (94 spots): Sonnet put 85 to 89 right, Haiku 81 to 84. The difference is in the sentences that need the context: in the message most like a real one Haiku left 3 of 12 in every run ("het veel moet lijker vind"), Sonnet one at most, and Haiku said things in its own words about three times as often. More effort did not find more, for either. Sonnet costs about $0.008 a minute of talking, Haiku $0.0004. Both take about 3 seconds for a minute of talking.
+- **Code checks every change** (`worker/src/tidy/check.ts`), because a model that writes a text out can also drop, add or rephrase. It lays the two texts next to each other word by word. A change stays when the new words sound like what was heard (also two words for one, or one for two). "Niet", "geen", numbers, days, "ik" for "je", "moet" for "mocht" and one name for another never change. Little words may be added only when they say nothing ("de", "er", "in"; not "ik", "wel" or "ook"), and a word is left out only when it is there twice. What is not accepted goes back to the words as heard, with the model's full stops around it: a skipped sentence comes back, an invented one goes. When more than 15% would have to go back, nothing of it is used. Missing a fix is better than changing what he said: in the eval "anders kan de buurvrouw de sleutel geven" became "anders kan ik de buurvrouw …" every time.
+- Changes close together count as one: half of "daar moet in staan" → "daarin moet staan" makes no sense.
+- Longer than 750 words (about 5 minutes) goes in parts of 600, one after the other: without full stops nobody knows where to cut, so the last sentence of a part goes along with the next one. A part that fails twice stays as heard. The cron now waits for its own work (up to 15 minutes) instead of handing it to `waitUntil` (30 seconds).
+- At most 40 calls a day to this model, inside the daily cap for all calls, so a leaked token can't run up a bill. What they cost is stored in dollars (`llm_usage.tidy_usd`) and counts in Spending.
+- Sonnet can't be forced to call a tool (the API refuses it): an answer without one is asked again.
+- What he said is never in a log, and no real message is in the tests or evals.
+- The sorter's own word swaps stay for short recordings; for a long one they are no longer used.
+- Quotation marks in a tidied text are the model's, so they make no Copy message or WhatsApp button; those still look at the words as heard.
+- Not built: a button to tidy up an older recording, a switch to turn it off.
+- Revert: clean, every recording shows the words as heard again. Put back after a revert, first clear `tidied` on items whose text was changed in between.
+
 ## Later
 
 Nothing yet.
