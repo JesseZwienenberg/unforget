@@ -2,7 +2,7 @@
 // other: without full stops in what was heard nobody knows where a sentence ends, so a part is
 // cut anywhere, its last sentence is thrown away, and the next part starts with that sentence.
 import { InvalidOutput } from '../sort/output';
-import { checked, spokenWords, type Checked } from './check';
+import { checked, NOTHING_KNOWN, spokenWords, type Checked, type Known } from './check';
 import type { TidyInput } from './prompt';
 
 /** A message of at most this many words (about 5 minutes of talking) goes in one call. */
@@ -32,7 +32,7 @@ export const partsOf = (text: string): number => {
  * `ask` sends one part to the model and returns its paragraphs. An answer it can't read
  * (InvalidOutput) or one that strays too far gets one more try; any other error ends it all.
  */
-export async function tidyText(heard: string, ask: (input: TidyInput) => Promise<string[]>, names: readonly string[] = []): Promise<Tidied> {
+export async function tidyText(heard: string, ask: (input: TidyInput) => Promise<string[]>, known: Known = NOTHING_KNOWN): Promise<Tidied> {
   const all = spokenWords(heard);
   const done: Tidied = { text: null, fixed: [], refused: [], calls: 0, asHeard: 0 };
   let text = '';
@@ -42,12 +42,12 @@ export async function tidyText(heard: string, ask: (input: TidyInput) => Promise
     const more = all.length - from > ONE_CALL_WORDS;
     const to = more ? from + PART_WORDS : all.length;
     const part = all.slice(from, to).join(' ');
-    const input: TidyInput = { text: part, ...(text ? { before: text.slice(-BEFORE_CHARS).replace(/^\S*\s/, '') } : {}), ...(more ? { more } : {}) };
+    const input: TidyInput = { ...known, text: part, ...(text ? { before: text.slice(-BEFORE_CHARS).replace(/^\S*\s/, '') } : {}), ...(more ? { more } : {}) };
     let result: Checked | null = null;
     for (let attempt = 0; attempt < 2 && !result?.text; attempt++) {
       done.calls++;
       try {
-        result = checked(part, await ask(input), names);
+        result = checked(part, await ask(input), known);
       } catch (err) {
         if (!(err instanceof InvalidOutput)) throw err;
       }

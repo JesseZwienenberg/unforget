@@ -198,7 +198,11 @@
     box-sizing: border-box;
   }
   textarea {
+    /* as tall as its text, up to half the screen: a word in a long message is easy to find */
+    field-sizing: content;
     height: auto;
+    min-height: 7rem;
+    max-height: 50dvh;
     padding: 0.6rem 0.8rem;
     line-height: 1.45;
     resize: vertical;

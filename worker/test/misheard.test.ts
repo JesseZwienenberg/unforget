@@ -36,7 +36,7 @@ describe('withMisheardFixed', () => {
 
   it('never swaps a capitalised word: it may be a name, also at the start', () => {
     expect(withMisheardFixed('vragen hoe het met Demi gaat', 'vragen hoe het met Demy gaat')).toBeNull();
-    expect(withMisheardFixed('Anouk vragen hoe het gaat', 'Anika vragen hoe het gaat')).toBeNull();
+    expect(withMisheardFixed('Anouk vragen hoe het gaat', 'Anoek vragen hoe het gaat')).toBeNull();
   });
 });
 
@@ -75,7 +75,7 @@ describe('heardAsMeant', () => {
     expect(heardAsMeant(text, { misheard: [{ heard: 'kank', meant: 'ging' }] })).toBe(text); // not in the capture
     expect(heardAsMeant(text, { misheard: [{ heard: 'kink', meant: 'is gegaan' }] })).toBe(text); // not one word
     expect(heardAsMeant(text, { misheard: [{ heard: 'kink', meant: 'verliep' }] })).toBe(text); // not alike
-    expect(heardAsMeant(text, { misheard: [{ heard: 'Anouk', meant: 'Anika' }] })).toBe(text); // a name
+    expect(heardAsMeant(text, { misheard: [{ heard: 'Anouk', meant: 'Anoek' }] })).toBe(text); // a name
     expect(heardAsMeant(text, { misheard: [{ heard: 'kink', meant: 'ging' }, { heard: 'klant', meant: 'kant' }] })).toBe(text); // 2 swaps in 9 words
   });
 

@@ -17,6 +17,15 @@ export interface Checked {
   starts: { at: number; word: number; paragraph: boolean }[];
 }
 
+/** What the app knows about the words Jesse uses (words.ts). */
+export interface Known {
+  /** Names and words in their right spelling. */
+  names: readonly string[];
+  /** What he put right by hand before: the words as heard, and what he said. */
+  corrected: readonly (readonly [heard: string, meant: string])[];
+}
+export const NOTHING_KNOWN: Known = { names: [], corrected: [] };
+
 interface Word {
   text: string;
   /** Letters and digits only, lower case, without accents: what is compared. */
@@ -65,6 +74,11 @@ const NUMBERS =
 /** "zes", "zeshonderd" and "dertieneneenhalf", not "een" on its own: that is mostly an article. */
 const NUMBER = new RegExp(`^(?=.*(?:${NUMBERS.replace(/ /g, '|')}))(?:${NUMBERS.replace(/ /g, '|')}|een|en)+$`);
 const isNumber = (core: string) => /\p{N}/u.test(core) || NUMBER.test(core);
+/** Whether this word never changes: "niet", a day, a number. */
+export function isFixed(word: string): boolean {
+  const core = coreOf(word);
+  return NOT.has(core) || DAY.has(core) || isNumber(core);
+}
 /** The numbers in a stretch, as one word: "zes honderd" is "zeshonderd". */
 const numbersIn = (list: readonly { core: string }[]) =>
   list
@@ -134,6 +148,18 @@ function alike(a: string, b: string, share = 0.5): boolean {
   return distance(x, y) <= Math.max(1, Math.floor(Math.max(x.length, y.length) * share));
 }
 
+/** The same name, spelled another way: "Anoek" and "Anouk", "Marc" and "Mark". Not "Tim" and "Tom", or "Anna" and "Anouk". */
+export function sameName(a: string, b: string): boolean {
+  const [x, y] = [sound(coreOf(a)), sound(coreOf(b))];
+  const [d, short] = [distance(x, y), Math.min(x.length, y.length)];
+  return d === 0 || (d === 1 && short >= 4) || (d === 2 && short >= 5 && x[0] === y[0]);
+}
+
+/** Whether two bits of text (a word, or a few) sound alike. */
+export const soundsLike = (a: string, b: string): boolean => alike(lettersOf(a), lettersOf(b), 0.65);
+/** A bit of text as one word, without spaces and marks. */
+export const lettersOf = (text: string): string => text.split(/\s+/).map(coreOf).join('');
+
 const joined = (list: readonly { core: string }[]) => list.map((w) => w.core).join('');
 const only = (list: readonly { core: string }[], keep: (core: string) => boolean) =>
   list
@@ -146,15 +172,20 @@ const capital = (text: string) => /^\P{L}*\p{Lu}/u.test(text);
 /** The most words one misheard spot may hold, as heard and as meant. */
 const MAX_SPOT = 4;
 
+interface KnownSets {
+  names: ReadonlySet<string>;
+  corrected: ReadonlySet<string>;
+}
+
 /**
  * Whether `meant` may take the place of `heard`. `before` and `after` are the words around it as
  * heard; `midSentence` says the model's version does not open a sentence (its capital then marks
- * a name); `names` are names and words known to be right.
+ * a name).
  */
-function accepts(heard: readonly Word[], meant: readonly Word[], before: readonly Word[], after: readonly Word[], midSentence: boolean, names: ReadonlySet<string>): boolean {
+function accepts(heard: readonly Word[], meant: readonly Word[], before: readonly Word[], after: readonly Word[], midSentence: boolean, known: KnownSets): boolean {
   const [was, now] = [joined(heard), joined(meant)];
-  // Only spaces or hyphens: "test omgeving" and "testomgeving".
-  if (was === now) return true;
+  // Only spaces or hyphens: "test omgeving" and "testomgeving". Or exactly what he put right before.
+  if (was === now || known.corrected.has(`${was} ${now}`)) return true;
   if (!meant.length) {
     if (heard.every((w) => isHesitation(w.core))) return true;
     // Said twice, or started over: the same words stand right next to it.
@@ -170,15 +201,18 @@ function accepts(heard: readonly Word[], meant: readonly Word[], before: readonl
   // alike, but a little word is never a number ("een" is not "tien").
   const numbers = numbersIn(heard);
   if (numbers ? numbers !== numbersIn(meant) : numbersIn(meant) && heard.some((w) => FILLS.has(w.core))) return false;
-  // One name for another is a guess, unless the new one is a name the app knows.
-  const named = meant.filter((w, i) => capital(w.text) && (i > 0 || midSentence));
-  if (heard.some((w) => capital(w.text)) && named.some((w) => !names.has(w.core) && !heard.some((h) => h.core === w.core))) return false;
+  // One name for another is a guess, unless it is a name the app knows, spelled another way.
+  const names = heard.filter((w) => capital(w.text));
+  const isNew = (w: Word) => !heard.some((h) => h.core === w.core);
+  const knows = (w: Word) => known.names.has(w.core);
+  if (names.length && meant.some((w, i) => isNew(w) && (knows(w) ? !names.some((n) => sameName(n.core, w.core)) : capital(w.text) && (i > 0 || midSentence)))) return false;
   if ([PERSON, MODE].some((group) => {
     const [was1, now1] = [heard, meant].map((list) => new Set(list.map((w) => group.get(w.core)).filter((g) => g !== undefined))) as [Set<number>, Set<number>];
     return was1.size && [...now1].some((g) => !was1.has(g));
   })) return false;
   if (ARTICLE.has(was) && ARTICLE.has(now)) return true;
-  if (meant.every((w) => names.has(w.core)) && alike(was, now, 0.65)) return true;
+  // A name the app knows may differ a little more: "high rocks" is "Hyrox".
+  if (meant.every(knows) && alike(was, now, 0.65)) return true;
   return alike(was, now);
 }
 
@@ -262,10 +296,10 @@ interface Spot {
 }
 
 /** Checks the model's text against the words as heard, and puts back what it should not have changed. */
-export function checked(heard: string, paragraphs: readonly string[], names: readonly string[] = []): Checked {
+export function checked(heard: string, paragraphs: readonly string[], { names, corrected }: Known = NOTHING_KNOWN): Checked {
   const a = words([heard]);
   const b = words(paragraphs);
-  const known = new Set(names.flatMap((n) => n.split(/\s+/)).map(coreOf));
+  const known: KnownSets = { names: new Set(names.flatMap((n) => n.split(/\s+/)).map(coreOf)), corrected: new Set(corrected.map(([was, now]) => `${lettersOf(was)} ${lettersOf(now)}`)) };
   const nothing: Checked = { text: null, fixed: [], refused: [], starts: [] };
   if (!a.length || !b.length) return nothing;
   const pairs = common(a, b, Math.min(400, Math.ceil(a.length * 0.8) + 10));
@@ -388,4 +422,19 @@ export function checked(heard: string, paragraphs: readonly string[], names: rea
     text += w.text;
   });
   return { text, fixed, refused, starts };
+}
+
+/** The places where two texts differ, each as the words in the one and in the other. Empty when they have too little in common. */
+export function differences(one: string, other: string): [string, string][] {
+  const [a, b] = [words([one]), words([other])];
+  const pairs = common(a, b, Math.min(400, Math.ceil(Math.max(a.length, b.length) * 0.5) + 6));
+  if (!pairs) return [];
+  const say = (list: readonly Word[]) => list.map((w) => w.text).join(' ');
+  const out: [string, string][] = [];
+  let [i, j] = [0, 0];
+  for (const [nextI, nextJ] of [...pairs, [a.length, b.length] as const]) {
+    if (nextI > i || nextJ > j) out.push([say(a.slice(i, nextI)), say(b.slice(j, nextJ))]);
+    [i, j] = [nextI + 1, nextJ + 1];
+  }
+  return out;
 }

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { checked, spokenWords } from '../src/tidy/check';
 
-const tidy = (heard: string, written: string, names?: string[]) => checked(heard, written.split('\n\n'), names);
+const tidy = (heard: string, written: string, names: string[] = [], corrected: [string, string][] = []) => checked(heard, written.split('\n\n'), { names, corrected });
 /** Only the changes matter: what was put right and what was not accepted. */
 const spots = (heard: string, written: string, names?: string[]) => {
   const { fixed, refused } = tidy(heard, written, names);
@@ -63,10 +63,30 @@ describe('words put right', () => {
     expect(spots(`ik wilde uhm nog iets zeggen ${AROUND}`, `Ik wilde nog iets zeggen ${AROUND}`)).toEqual({ fixed: ['uhm → '], refused: [] });
   });
 
-  it('a name only becomes another name when the app knows that name', () => {
-    const [heard, written] = [`ik heb Anoek gesproken ${AROUND}`, `Ik heb Anouk gesproken ${AROUND}`];
-    expect(tidy(heard, written).text).toContain('Ik heb Anoek gesproken');
-    expect(tidy(heard, written, ['Padel', 'Anouk']).text).toContain('Ik heb Anouk gesproken');
+  it('a name only becomes another name when the app knows that name, and it is the same one', () => {
+    const become = (heard: string, meant: string, names: string[]) => tidy(`gisteren heb ik ${heard} gesproken ${AROUND}`, `Gisteren heb ik ${meant} gesproken ${AROUND}`, names).text?.includes(meant);
+    expect(become('Anoek', 'Anouk', [])).toBe(false);
+    expect(become('Anoek', 'Anouk', ['Padel', 'Anouk'])).toBe(true);
+    expect(become('Marc', 'Mark', ['Mark'])).toBe(true);
+    expect(become('Vattenval', 'Vattenfall', ['Vattenfall'])).toBe(true);
+    // Also when it is heard as a few ordinary words.
+    expect(become('high rocks', 'Hyrox', ['Hyrox'])).toBe(true);
+    // Somebody else stays somebody else.
+    expect(become('Tim', 'Tom', ['Tom'])).toBe(false);
+    expect(become('Anna', 'Anouk', ['Anouk'])).toBe(false);
+    expect(become('Bram', 'Bart', ['Bart'])).toBe(false);
+  });
+
+  it('somebody else stays somebody else at the start of a sentence too, where every word has a capital', () => {
+    expect(tidy(`dat was leuk Anna was er ook ${AROUND}`, `Dat was leuk. Anouk was er ook ${AROUND}`, ['Anouk']).text).toContain('Dat was leuk. Anna was er ook');
+  });
+
+  it('what he put right by hand before is always accepted, for exactly those words', () => {
+    const put = (heard: string, meant: string) => tidy(`kijk nog even naar ${heard} voor vrijdag ${AROUND}`, `Kijk nog even naar ${meant} voor vrijdag ${AROUND}`, [], [['de sjaak al', 'Sjaekel'], ['Kwak', 'Quack']]).text;
+    expect(put('de sjaak al', 'Sjaekel')).toContain('naar Sjaekel voor');
+    expect(put('de-Sjaak al', 'Sjaekel')).toContain('naar Sjaekel voor');
+    expect(put('Kwak', 'Quack')).toContain('naar Quack voor');
+    expect(put('Kwik', 'Quack')).toContain('naar Kwik voor');
   });
 });
 

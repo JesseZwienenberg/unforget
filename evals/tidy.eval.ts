@@ -43,7 +43,7 @@ async function run(c: TidyCase, tidier: ReturnType<typeof createTidier>): Promis
         usd += costUsd(tokens, SONNET_USD_PER_MTOK);
         return parseTidyOutput(output);
       },
-      c.names,
+      { names: c.names ?? [], corrected: c.corrected ?? [] },
     );
     const text = done.text ?? c.heard;
     const missed = c.fix.filter((f) => !f.now.some((n) => has(text, n)));
