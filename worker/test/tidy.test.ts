@@ -145,7 +145,7 @@ const newId = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
 const at = (minute: number, hour = 13) => new Date(Date.UTC(2026, 11, 16, hour, minute));
 let db: TestD1;
 let asked: TidyInput[];
-let titled: string[];
+let titled: [text: string, topic: string | null][];
 let answer: (input: TidyInput) => unknown;
 
 const tidyDeps = (minute = 5, settings = S): TidyDeps => ({
@@ -155,7 +155,7 @@ const tidyDeps = (minute = 5, settings = S): TidyDeps => ({
     return { output: answer(input), tokens: TOKENS };
   },
   titler: async (input) => {
-    titled.push(input.text);
+    titled.push([input.text, input.topic]);
     return { output: { title: 'Schuur opruimen' }, tokens: { ...TOKENS, inputTokens: 500, outputTokens: 20 } };
   },
   settings,
@@ -195,7 +195,7 @@ describe('tidying a long recording', () => {
     const { cursor } = await pull();
     expect(await tidyPending(tidyDeps(), 2, 1000)).toMatchObject({ tidied: 1 });
     expect(asked).toEqual([{ text: HEARD }]);
-    expect(titled).toEqual([TIDY]);
+    expect(titled).toEqual([[TIDY, 'Schuur']]);
     // Only this item travels to the devices, and its updatedAt is the same: a device's own edit keeps winning.
     const changes = await pull(cursor);
     expect(changes.items).toEqual([{ ...item, tidied: TIDY, headline: 'Schuur opruimen' }]);

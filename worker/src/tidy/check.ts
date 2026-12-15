@@ -54,7 +54,7 @@ function words(paragraphs: readonly string[]): Word[] {
 const set = (list: string) => new Set(list.split(' '));
 
 /** Words that turn a sentence around: never put in, taken out or swapped. */
-const NOT = set('niet geen nooit niemand nergens niets niks noch zonder not no never none nobody nothing nowhere without cannot cant dont doesnt didnt isnt arent wasnt werent wont wouldnt shouldnt couldnt havent hasnt hadnt');
+const NOT = set('niet geen nooit niemand nergens niets niks zonder not no never none nobody nothing nowhere without cannot cant dont doesnt didnt isnt arent wasnt werent wont wouldnt shouldnt couldnt havent hasnt hadnt');
 /** Days: a message on the wrong day is worse than a word spelled wrong. */
 const DAY = set(
   'maandag dinsdag woensdag donderdag vrijdag zaterdag zondag gisteren vandaag morgen overmorgen eergisteren monday tuesday wednesday thursday friday saturday sunday yesterday today tomorrow',
@@ -74,12 +74,13 @@ const numbersIn = (list: readonly { core: string }[]) =>
 
 /** Words in groups, by which group they are in. */
 const groups = (...lists: string[]) => new Map(lists.flatMap((list, i) => list.split(' ').map((w) => [w, i] as [string, number])));
-/** Who it is about: "ik" for "je" tells another story. */
+/** Who or what it is about: "ik" for "je" tells another story. */
 const PERSON = groups(
   'ik mij me mijn mn mezelf mijzelf i my myself mine',
   'jij je jou jouw jezelf u uw you your yours yourself',
   'hij hem zijn zn zij ze haar hun hen he him his she her they them their',
   'wij we ons onze us our ours',
+  'het dat dit die deze it that this those these',
 );
 /** What he has to, wants to or can: "moet" for "mocht" does too. */
 const MODE = groups(
@@ -158,16 +159,17 @@ function accepts(heard: readonly Word[], meant: readonly Word[], before: readonl
     if (heard.every((w) => isHesitation(w.core))) return true;
     // Said twice, or started over: the same words stand right next to it.
     const n = heard.length;
-    const exact = heard.some((w) => NOT.has(w.core) || DAY.has(w.core) || isNumber(w.core)); // "geen een" is not "een een"
+    const exact = n === 1 || heard.some((w) => NOT.has(w.core) || DAY.has(w.core) || isNumber(w.core)); // "geen een" is not "een een"
     const twin = [before.slice(-n), after.slice(0, n)].some((next) => next.length === n && (exact ? was === joined(next) : alike(was, joined(next), 0.2)));
     return twin && n <= 6;
   }
   if (only(heard, (c) => NOT.has(c)) !== only(meant, (c) => NOT.has(c)) || only(heard, (c) => DAY.has(c)) !== only(meant, (c) => DAY.has(c))) return false;
   if (!heard.length) return meant.length <= 2 && meant.every((w) => FILLS.has(w.core));
   if (heard.length > MAX_SPOT || meant.length > MAX_SPOT) return false;
-  // A number he said stays; one that was misheard ("free nights") may come back when it sounds alike.
+  // A number he said stays. One that was misheard ("free nights") may come back when it sounds
+  // alike, but a little word is never a number ("een" is not "tien").
   const numbers = numbersIn(heard);
-  if (numbers && numbers !== numbersIn(meant)) return false;
+  if (numbers ? numbers !== numbersIn(meant) : numbersIn(meant) && heard.some((w) => FILLS.has(w.core))) return false;
   // One name for another is a guess, unless the new one is a name the app knows.
   const named = meant.filter((w, i) => capital(w.text) && (i > 0 || midSentence));
   if (heard.some((w) => capital(w.text)) && named.some((w) => !names.has(w.core) && !heard.some((h) => h.core === w.core))) return false;
@@ -247,6 +249,18 @@ const MAX_REFUSED = 0.15;
 /** And this share may be put right at most. */
 const MAX_FIXED = 0.35;
 
+/** A place where the two texts differ: the words `i` up to `toI` as heard, against `j` up to `toJ` of the model's. */
+interface Spot {
+  i: number;
+  toI: number;
+  j: number;
+  toJ: number;
+  /** The change may stay. */
+  ok: boolean;
+  /** Only spaces or hyphens differ. */
+  sure: boolean;
+}
+
 /** Checks the model's text against the words as heard, and puts back what it should not have changed. */
 export function checked(heard: string, paragraphs: readonly string[], names: readonly string[] = []): Checked {
   const a = words([heard]);
@@ -307,19 +321,28 @@ export function checked(heard: string, paragraphs: readonly string[], names: rea
       if (now.length && n === 0) text = lead(now[0]!.text) + text.slice(lead(text).length);
       if (n === was.length - 1 && close) text = text.slice(0, text.length - tail(text).length) + close;
       const opens = n === 0 && (now[0]?.opens ?? false);
-      put(n === 0 && (ended() || opens || opensNext) ? capitalizeFirst(text) : text, opens, first + n);
+      const big = n === 0 && (ended() || opens || opensNext || (now.length > 0 && capital(now[0]!.text)));
+      put(big ? text.replace(/\p{L}/u, (c) => c.toUpperCase()) : text, opens, first + n);
     });
   };
 
-  // The places where the two differ. Places close together belong together: "daar moet in
-  // staan" and "daarin moet staan" differ twice, and half of that change makes no sense.
-  interface Spot { i: number; j: number; toI: number; toJ: number; ok: boolean }
+  // The places where the two differ.
   const spots: Spot[] = [];
+  const judge = (i: number, j: number, toI: number, toJ: number): Spot => {
+    const [was, now] = [a.slice(i, toI), b.slice(j, toJ)];
+    const ok = accepts(was, now, a.slice(Math.max(0, i - 6), i), a.slice(toI, toI + 6), j < b.length && !opensSentence(j), known);
+    return { i, j, toI, toJ, ok, sure: joined(was) === joined(now) };
+  };
   let [i, j] = [0, 0];
   for (const [nextI, nextJ] of [...pairs, [a.length, b.length] as const]) {
     if (nextI > i || nextJ > j) {
-      const ok = accepts(a.slice(i, nextI), b.slice(j, nextJ), a.slice(Math.max(0, i - 6), i), a.slice(nextI, nextI + 6), j < b.length && !opensSentence(j), known);
-      spots.push({ i, j, toI: nextI, toJ: nextJ, ok });
+      const spot = judge(i, j, nextI, nextJ);
+      // "water schade en" for "waterschade.": the word is put right, but "en" was left out with it.
+      const [first, last] = [a[i], a[nextI - 1]];
+      const more = !spot.sure && nextJ > j && nextI - i > 1;
+      if (more && OPENS.has(last!.core) && judge(i, j, nextI - 1, nextJ).ok) spots.push(judge(i, j, nextI - 1, nextJ), judge(nextI - 1, nextJ, nextI, nextJ));
+      else if (more && OPENS.has(first!.core) && judge(i + 1, j, nextI, nextJ).ok) spots.push(judge(i, j, i + 1, j), judge(i + 1, j, nextI, nextJ));
+      else spots.push(spot);
     }
     [i, j] = [nextI + 1, nextJ + 1];
   }
@@ -329,8 +352,12 @@ export function checked(heard: string, paragraphs: readonly string[], names: rea
   const say = (list: readonly Word[]) => list.map((w) => w.text).join(' ');
   [i, j] = [0, 0];
   for (let n = 0; n < spots.length; ) {
+    // Places close together belong together: "daar moet in staan" and "daarin moet staan" differ
+    // twice, and half of that change makes no sense. A word that was only cut in two stands on its
+    // own, and so does "en" at the end of a sentence.
+    const alone = (s: Spot) => s.sure || (s.toJ === s.j && s.toI - s.i === 1 && OPENS.has(a[s.i]!.core));
     let m = n + 1;
-    while (m < spots.length && spots[m]!.i - spots[m - 1]!.toI <= 2) m++;
+    while (m < spots.length && !alone(spots[m - 1]!) && !alone(spots[m]!) && spots[m]!.i - spots[m - 1]!.toI <= 2) m++;
     const group = spots.slice(n, m);
     const [first, last] = [group[0]!, group[group.length - 1]!];
     for (; i < first.i; i++, j++) keep(j, i, a[i]); // the same in both
@@ -342,8 +369,6 @@ export function checked(heard: string, paragraphs: readonly string[], names: rea
       if (!group.every((s) => s.ok)) fixed.push([say(was), say(now)]);
       fixedWords += group.reduce((sum, s) => sum + size(s), 0);
       now.forEach((_, k) => keep(first.j + k, Math.min(first.i + k, a.length - 1)));
-      // Words left out take their capital along: the next one may open the sentence now.
-      if (last.toJ === last.j) seam = true;
     } else {
       refused.push([say(was), say(now)]);
       refusedWords += group.reduce((sum, s) => sum + size(s), 0);

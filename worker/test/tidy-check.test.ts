@@ -43,6 +43,7 @@ describe('words put right', () => {
     ['a word cut in two', 'de test omgeving ligt eruit', 'de testomgeving ligt eruit', 'test omgeving → testomgeving'],
     ['two words written as one', 'ik heb erg enoeg van', 'ik heb er genoeg van', 'erg enoeg → er genoeg'],
     ['a little word that was swallowed', 'ik weet dat je niks kan doen', 'ik weet dat je er niks aan kan doen', ' → er'],
+    ['two little words that were swallowed', 'hij zei dat druk was', 'hij zei dat het er druk was', ' → het er'],
     ['a little word for another', 'we hebben er over de telefoon en gesproken', 'we hebben er over de telefoon in gesproken', 'en → in'],
     ['the wrong article', 'we wonen nu op de nieuwe adres', 'we wonen nu op het nieuwe adres', 'de → het'],
     ['a number cut in two', 'dat kost zes honderd euro', 'dat kost zeshonderd euro', 'zes honderd → zeshonderd'],
@@ -76,20 +77,31 @@ describe('what goes back to the words as heard', () => {
     ['none for one', 'ik heb een idee', 'ik heb geen idee'],
     ['none for one, said twice', 'ik heb geen een idee', 'ik heb een idee'],
     ['another number', 'we komen om vier uur', 'we komen om vijf uur'],
+    ['a number for a little word', 'ik neem er een mee', 'ik neem er tien mee'],
+    ['a word left out next to one that looks like it', 'dat was wat ik dacht', 'dat wat ik dacht'],
     ['another number, cut in two', 'dat kost zes honderd euro', 'dat kost zevenhonderd euro'],
     ['that for the', 'we begonnen met dat idee', 'we begonnen met het idee'],
     ['a number in digits', 'het nummer is 4471920 volgens haar', 'het nummer is 4471820 volgens haar'],
     ['another day', 'ik kan dinsdag wel', 'ik kan donderdag wel'],
     ['somebody else', 'dat heb ik gezegd', 'dat heb jij gezegd'],
+    ['something for somebody', 'mijn rug is niet meer wat hij geweest is', 'mijn rug is niet meer wat het geweest is'],
     ['somebody who was never mentioned', 'anders kan de buurvrouw de sleutel geven', 'anders kan ik de buurvrouw de sleutel geven'],
     ['may for must', 'dat moet ik zelf doen', 'dat mocht ik zelf doen'],
     ['a little word that was said', 'de sleutel ligt bij hem en zijn vrouw is thuis', 'de sleutel ligt bij hem zijn vrouw is thuis'],
     ['another word that sounds nothing like it', 'ik was boos op hem', 'ik was teleurgesteld op hem'],
     ['a word that says something and was never said', 'ik ga er naartoe', 'ik ga er graag naartoe'],
     ['another order of words', 'dat wil ik gelijk even zeggen', 'dat wil ik even gelijk zeggen'],
+    ['a word left out along with a sound', 'ik wilde uhm eigenlijk nog iets zeggen', 'ik wilde nog iets zeggen'],
+    ['a detail he never gave', 'we nemen fiets mee', 'we nemen de rode fiets mee'],
     ['a translation', 'de meeting is verplaatst', 'de vergadering is verplaatst'],
   ])('%s', (_, heard, written) => {
     expect(tidy(`${heard} ${AROUND}`, `${written} ${AROUND}`).text?.toLowerCase()).toBe(`${heard} ${AROUND}`);
+  });
+
+  it('a stretch in other words', () => {
+    const more = `${AROUND} maar ik bleef nog even op de bank zitten met een boek over vogels`;
+    const heard = `toen zijn we maar weer vertrokken richting huis ${more}`;
+    expect(tidy(heard, `Daarna gingen wij allemaal weg richting huis ${more}`).text?.toLowerCase()).toBe(heard);
   });
 
   it('a sentence the model skipped comes back, as a sentence', () => {
@@ -116,16 +128,26 @@ describe('what goes back to the words as heard', () => {
     expect(back('hoor', 'Het was druk. Gezellig ook.')).toBe('Het was druk hoor. Gezellig ook. …');
     expect(back('en', 'Het was druk. Gezellig ook.')).toBe('Het was druk. En gezellig ook. …');
     expect(back('de buren waren er', 'Het was druk.\n\nGezellig ook.')).toBe('Het was druk. De buren waren er.\n\nGezellig ook. …');
+    // A name keeps its capital behind the word that came back.
+    expect(tidy(`het was druk en Bram was er ook ${AROUND}`, `Het was druk. Bram was er ook. ${later}`).text).toBe(`Het was druk. En Bram was er ook. ${later}`);
+    // Made up between two sentences, and a word of his own at the start of a paragraph or in quotation marks.
+    expect(tidy(`het was druk iedereen lachte ${AROUND}`, `Het was druk. Echt heerlijk! Iedereen lachte. ${later}`).text).toBe(`Het was druk. Iedereen lachte. ${later}`);
+    expect(tidy(`het was druk dinsdag gaan we weer ${AROUND}`, `Het was druk.\n\nDonderdag gaan we weer. ${later}`).text).toBe(`Het was druk.\n\nDinsdag gaan we weer. ${later}`);
+    expect(tidy(`ze vroeg dinsdag weer om vier uur ${AROUND}`, `Ze vroeg: "Donderdag weer om vijf uur?" ${later}`).text).toBe(`Ze vroeg: "Dinsdag weer om vier uur?" ${later}`);
     // Left out at the very end.
     const long = `Het was een mooie dag in de stad en we hebben van alles gezien ${AROUND}`;
     expect(tidy(`${long} en dat was het hoor`, `${long}.`).text).toBe(`${long}. En dat was het hoor.`);
     expect(tidy(`${AROUND} toch`, `${AROUND}.`).text).toBe(`${AROUND} toch.`);
+    expect(tidy(`${AROUND} en`, `${AROUND}.`).text).toBe(`${AROUND} en.`);
   });
 
   it('a change that only makes sense together with one it can’t accept goes back too', () => {
     const { text, refused } = tidy(`we hebben maar een stoel nodig ${AROUND}`, `We hebben nog een extra stoelen nodig ${AROUND}`);
     expect(text).toBe(`We hebben maar een stoel nodig ${AROUND}`);
     expect(refused).toEqual([['maar een stoel', 'nog een extra stoelen']]);
+    // Two words apart still belongs together, three words apart does not.
+    expect(spots(`we hebben maar een hele stoel nodig ${AROUND}`, `We hebben nog een hele stoelen nodig ${AROUND}`)).toEqual({ fixed: [], refused: ['maar een hele stoel → nog een hele stoelen'] });
+    expect(spots(`we hebben maar een hele grote stoel nodig ${AROUND}`, `We hebben nog een hele grote stoelen nodig ${AROUND}`)).toEqual({ fixed: ['stoel → stoelen'], refused: ['maar → nog'] });
   });
 
   it('a word that moved to another place in the sentence is there once', () => {
@@ -134,10 +156,19 @@ describe('what goes back to the words as heard', () => {
     expect(text?.toLowerCase()).toBe(heard);
   });
 
+  it('a word put right stays right when “en” was left out next to it, and “en” comes back', () => {
+    const back = (heard: string, written: string) => tidy(`${heard} ${AROUND}`, `${written} ${AROUND}`).text;
+    expect(back('ik belde over de water schade en ik heb een vrouw gesproken', 'Ik belde over de waterschade. Ik heb een vrouw gesproken')).toContain('Ik belde over de waterschade. En ik heb een vrouw');
+    expect(back('hij zei wie de bal pak en de volgende les is dinsdag', 'Hij zei wie de bal pakt. De volgende les is dinsdag')).toContain('wie de bal pakt. En de volgende les');
+    expect(back('het dossier nummer is 4471920 en ze zei dat het klaar is', 'Het dossiernummer is 4471920. Ze zei dat het klaar is')).toContain('Het dossiernummer is 4471920. En ze zei');
+    expect(back('we gaan zo maar Toon moest nog eten', 'We gaan zo, toen moest nog eten')).toContain('We gaan zo, maar toen moest');
+  });
+
   it('another order is fine where the model starts a sentence, or cuts words at other places', () => {
     expect(tidy(`ik kon haar niet bijhouden onderweg vertelde ze over vroeger ${AROUND}`, `Ik kon haar niet bijhouden onderweg. Ze vertelde over vroeger ${AROUND}`).text).toContain('onderweg. Ze vertelde over');
     expect(tidy(`een brief en daar moet in staan dat het klaar is ${AROUND}`, `Een brief, en daarin moet staan dat het klaar is ${AROUND}`).text).toContain('daarin moet staan');
     expect(tidy(`ik vind niet dat het moet ${AROUND}`, `Ik vind dat het niet moet ${AROUND}`).text).toContain('Ik vind niet dat het moet');
+    expect(tidy(`we gingen weg niet iedereen was blij ${AROUND}`, `We gingen weg. Iedereen was niet blij ${AROUND}`).text).toContain('We gingen weg. Niet iedereen was blij');
   });
 });
 

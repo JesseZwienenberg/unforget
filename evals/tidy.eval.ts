@@ -87,7 +87,7 @@ it('tidy eval set against the real model', { timeout: 600_000 }, async () => {
     '',
   ].join('\n');
   console.log(report);
-  for (const r of results) console.log(`TEXT ${JSON.stringify({ case: r.case.name, text: r.done?.text ?? null })}`);
+  for (const r of results) console.log(`TEXT ${JSON.stringify({ case: r.case.name, calls: r.done?.calls, ms: r.ms, usd: r.usd, text: r.done?.text ?? null })}`);
   mkdirSync('evals/out', { recursive: true });
   writeFileSync('evals/out/tidy.md', report);
   writeFileSync('evals/out/tidy.json', JSON.stringify(results.map((r) => ({ ...r, case: r.case.name })), null, 2));

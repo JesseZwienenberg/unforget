@@ -73,10 +73,23 @@ the story make no reminder. Only a message that is nothing but a list (groceries
 is split, up to 60 items; when that would lose words, the message itself is kept too
 (`worker/src/sort/whole.ts`). The longest text is 50,000 characters, about an hour of talking.
 
+A long message told with the mic is also tidied up, in a call of its own (`worker/src/tidy/`):
+misheard words put right from the context ("een soort knop in mijn maag" becomes "knoop"),
+sentences and paragraphs made, nothing left out and nothing added. This is the one thing Claude
+Sonnet does instead of Haiku. The item is on the phone at once, with the words as heard; the
+tidied text follows some ten seconds later (a minute or more when the message is longer than about
+five minutes, which goes in parts). Code compares the two texts word for word
+(`worker/src/tidy/check.ts`): a change stays only where the new words sound like what was heard;
+"not", numbers, days, names and who it is about never change; anything else goes back to the words
+as heard. The tidied text is stored next to them (`items.tidied`; `items.title` still holds what
+was heard), so **Show what was heard** always works, and a text you change yourself is yours: it is
+not tidied again.
+
 Spoken captures (the app's mic) are marked `spoken`; for those the sorter first lists the words
 the speech recognition misheard, with the word you meant (`worker/src/sort/misheard.ts`). Code
 applies those swaps only when they are few, spelled alike and never a capitalised word (a name);
-the capture is then filed from the words put right. Typed captures get the same request as before.
+the capture is then filed from the words put right. A long one keeps the words as heard here: the
+step above puts them right. Typed captures get the same request as before.
 
 Learning from your fixes (Settings → Smart sorting → "Learn from my fixes", on by default): the
 server keeps what the sorter decided for each item (`items.sorted_list`, `items.sorted_topic`).
@@ -110,9 +123,10 @@ item's text (the house turns rose while it does); it switches off by itself when
 to the background, and it is always off when the app starts.
 
 To tune the prompts (`worker/src/sort/prompt.ts`, `worker/src/headline/prompt.ts`,
-`worker/src/cover/prompt.ts`, `worker/src/message/prompt.ts`): run the **Eval sorting** workflow from the Actions tab, or put
-the label `eval` on a pull request. It runs `evals/cases.ts`, `evals/titles.ts` and
-`evals/covers.ts` and `evals/messages.ts` against the real API and lists the results in the run summary (and, for a
+`worker/src/cover/prompt.ts`, `worker/src/message/prompt.ts`, `worker/src/tidy/prompt.ts`): run the
+**Eval sorting** workflow from the Actions tab, or put the label `eval` on a pull request. It runs
+`evals/cases.ts`, `evals/titles.ts`, `evals/covers.ts`, `evals/messages.ts` and `evals/tidy.ts`
+against the real API (about 20 cents a run) and lists the results in the run summary (and, for a
 pull request, in a comment on it).
 
 ## Self-cleaning and the morning digest
@@ -194,8 +208,10 @@ The app stores the token on the device and removes it from the address bar.
   stays on. Leaving the app saves what you said so far. If it ever stops by itself (no
   connection for half a minute, or five minutes without a word), what you said is saved, the
   toast says why and the phone buzzes three times.
-- Something you said with the mic keeps the words as they were heard: once the text is changed,
-  **Show what was heard** in its full view shows them.
+- A long message is tidied up by itself, seconds after it was saved: misheard words are put right
+  and it gets sentences and paragraphs. Until then its full view says "Tidying up the text…".
+- Something you said with the mic keeps the words as they were heard: once its text says something
+  else (tidied up, or changed by you), **Show what was heard** in its full view shows them.
 - Search: tap the magnifier in the top right, or start the box with `?` ("?parkeer"). The box
   becomes the search field and finds open items, ticked-off ones and the archive, by any word
   (capitals and accents don't matter, "park" also finds "Parkeercode"). It runs on the phone,
@@ -245,6 +261,7 @@ device. The one deploy-time setting is the list of allowed browser origins:
 | GitHub Pages         | €0                                                          |
 | Cloudflare Worker+D1 | €0 (free plan: 100,000 requests/day; the app uses a tiny fraction) |
 | Claude Haiku         | About $0.0003 per capture; capped at 300 calls/day (≈ $0.10). Short titles and cover titles are one more small call each, within the same cap |
+| Claude Sonnet        | Only for tidying up a long recording: about $0.007 a minute of talking, so ten minutes a week is about $0.30 a month. At most 40 calls a day (≈ $1.30) |
 | Speaking a capture   | €0 (Chrome's built-in speech recognition)                   |
 
 The app shows the running total: tap the dot in the top right → **Spending** (today, this
