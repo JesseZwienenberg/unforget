@@ -20,11 +20,12 @@ const HAIKU: Variant['price'] = [0.1, 0.5, 0.125, 0.01];
 const SONNET: Variant['price'] = [2, 10, 2.5, 0.2];
 const auto = { tool_choice: { type: 'auto' } };
 const VARIANTS: Variant[] = [
-  { name: 'haiku, no thinking', change: { thinking: { type: 'disabled' } }, price: HAIKU },
-  { name: 'haiku, medium', change: {}, price: HAIKU },
   { name: 'haiku, high', change: { output_config: { effort: 'high' } }, price: HAIKU },
-  { name: 'sonnet, no thinking', change: { model: 'claude-sonnet-5-5', thinking: { type: 'between_tools' }, output_config: { effort: 'medium' }, ...auto }, price: SONNET },
+  { name: 'haiku, high (2)', change: { output_config: { effort: 'high' } }, price: HAIKU },
+  { name: 'haiku, xhigh', change: { output_config: { effort: 'xhigh' } }, price: HAIKU },
+  { name: 'haiku, max', change: { output_config: { effort: 'max' } }, price: HAIKU },
   { name: 'sonnet, low', change: { model: 'claude-sonnet-5-5', output_config: { effort: 'low' }, ...auto }, price: SONNET },
+  { name: 'sonnet, medium', change: { model: 'claude-sonnet-5-5', output_config: { effort: 'medium' }, ...auto }, price: SONNET },
 ];
 
 const flat = (text: string) =>

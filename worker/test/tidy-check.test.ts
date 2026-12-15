@@ -76,6 +76,9 @@ describe('what goes back to the words as heard', () => {
     ['a number in digits', 'het nummer is 4471920 volgens haar', 'het nummer is 4471820 volgens haar'],
     ['another day', 'ik kan dinsdag wel', 'ik kan donderdag wel'],
     ['somebody else', 'dat heb ik gezegd', 'dat heb jij gezegd'],
+    ['somebody who was never mentioned', 'anders kan de buurvrouw de sleutel geven', 'anders kan ik de buurvrouw de sleutel geven'],
+    ['may for must', 'dat moet ik zelf doen', 'dat mocht ik zelf doen'],
+    ['a little word that was said', 'de sleutel ligt bij hem en zijn vrouw is thuis', 'de sleutel ligt bij hem zijn vrouw is thuis'],
     ['another word that sounds nothing like it', 'ik was boos op hem', 'ik was teleurgesteld op hem'],
     ['a word that says something and was never said', 'ik ga er naartoe', 'ik ga er graag naartoe'],
     ['another order of words', 'dat wil ik gelijk even zeggen', 'dat wil ik even gelijk zeggen'],
@@ -96,9 +99,34 @@ describe('what goes back to the words as heard', () => {
   });
 
   it('words taken out or put back leave the sentence around them whole', () => {
-    expect(tidy(`we gaan naar huis ${AROUND}`, `We gaan graag samen naar huis, hoor. En daarna${AROUND.slice(9)}`).text).toBe(`We gaan naar huis. En daarna${AROUND.slice(9)}`);
-    expect(tidy(`volgens mij gaan we naar huis ${AROUND}`, `Gaan we naar huis? ${AROUND}`).text).toBe(`Volgens mij gaan we naar huis? ${AROUND}`);
-    expect(tidy(`het was druk eigenlijk best wel gezellig ook ${AROUND}`, `Het was druk.\n\nGezellig ook. ${AROUND}`).text).toBe(`Het was druk. Eigenlijk best wel.\n\nGezellig ook. ${AROUND}`);
+    const later = `En daarna${AROUND.slice(9)}`;
+    const heard = `het was druk WORDS gezellig ook ${AROUND}`;
+    const back = (words: string, written: string) => tidy(heard.replace('WORDS', words), `${written} ${later}`).text?.replace(later, '…');
+    // Made up, at the end of a sentence: its full stop stays.
+    expect(tidy(`we gaan naar huis ${AROUND}`, `We gaan graag samen naar huis, hoor. ${later}`).text).toBe(`We gaan naar huis. ${later}`);
+    // Left out at the start of the text.
+    expect(tidy(`volgens mij gaan we naar huis ${AROUND}`, `Gaan we naar huis? ${later}`).text).toBe(`Volgens mij gaan we naar huis? ${later}`);
+    // Left out inside a sentence, between two sentences, in front of the next one, and a whole sentence.
+    expect(back('maar ook wel', 'Het was druk, gezellig ook.')).toBe('Het was druk, maar ook wel gezellig ook. …');
+    expect(back('hoor', 'Het was druk. Gezellig ook.')).toBe('Het was druk hoor. Gezellig ook. …');
+    expect(back('en', 'Het was druk. Gezellig ook.')).toBe('Het was druk. En gezellig ook. …');
+    expect(back('de buren waren er', 'Het was druk.\n\nGezellig ook.')).toBe('Het was druk. De buren waren er.\n\nGezellig ook. …');
+    // Left out at the very end.
+    const long = `Het was een mooie dag in de stad en we hebben van alles gezien ${AROUND}`;
+    expect(tidy(`${long} en dat was het hoor`, `${long}.`).text).toBe(`${long}. En dat was het hoor.`);
+    expect(tidy(`${AROUND} toch`, `${AROUND}.`).text).toBe(`${AROUND} toch.`);
+  });
+
+  it('a change that only makes sense together with one it can’t accept goes back too', () => {
+    const { text, refused } = tidy(`we hebben maar een stoel nodig ${AROUND}`, `We hebben nog een extra stoelen nodig ${AROUND}`);
+    expect(text).toBe(`We hebben maar een stoel nodig ${AROUND}`);
+    expect(refused).toEqual([['maar een stoel', 'nog een extra stoelen']]);
+  });
+
+  it('another order is fine where the model starts a sentence, or cuts words at other places', () => {
+    expect(tidy(`ik kon haar niet bijhouden onderweg vertelde ze over vroeger ${AROUND}`, `Ik kon haar niet bijhouden onderweg. Ze vertelde over vroeger ${AROUND}`).text).toContain('onderweg. Ze vertelde over');
+    expect(tidy(`een brief en daar moet in staan dat het klaar is ${AROUND}`, `Een brief, en daarin moet staan dat het klaar is ${AROUND}`).text).toContain('daarin moet staan');
+    expect(tidy(`ik vind niet dat het moet ${AROUND}`, `Ik vind dat het niet moet ${AROUND}`).text).toContain('Ik vind niet dat het moet');
   });
 });
 

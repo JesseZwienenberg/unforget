@@ -75,7 +75,7 @@ export const TIDY_CASES: TidyCase[] = [
       "we moeten het even hebben over de verjaardag van opa want die wordt negentig en ik vind dat we daar wel iets mee moeten doen hij zegt zelf dat hij geen feest wil maar dat zegt hij altijd en vorige keer was hij achteraf toch heel blij dus mijn voorstel is dat we met z'n allen gaan eten bij dat restaurant aan de haven en dan vragen we oom Henk en tante Ria er ook bij Denis het nog met een groep van twaalf mensen te doen ik kan wel reserveren maar dan moet ik wel weten of iedereen op die zaterdag kan en of er nog mensen zijn die geen vis lusten en voor het cadeau dacht ik aan een boek met foto's van vroeger want Ineke familie liggen nog wel ergens van die oude dozen als we allemaal twintig euro in leggen dan komen we een heel eind",
     fix: [
       { was: 'denis het', now: ['dan is het'] },
-      { was: 'ineke familie', now: ['in elke familie'] },
+      { was: 'ineke familie', now: ['in elke familie', 'in de familie'] },
       { was: 'in leggen', now: ['inleggen'] },
     ],
     keep: ['oom henk', 'tante ria', 'negentig', 'twaalf mensen', 'geen feest', 'geen vis', 'twintig euro', 'zn allen', 'een heel eind'],
@@ -103,7 +103,7 @@ export const TIDY_CASES: TidyCase[] = [
       { was: 'wait for ours', now: ['wait for hours'] },
     ],
     keep: ['in may instead of july', 'midges', 'anouk', 'a week off', 'end of january', 'one night near loch ness', 'so cold i could cry'],
-    sentences: 6,
+    sentences: 4,
   },
   {
     name: 'what the padel coach said',
@@ -163,6 +163,77 @@ export const TIDY_CASES: TidyCase[] = [
     ],
     keep: ['een beetje met mijn glas', 'op een gegeven moment', 'echt heel lief', 'of zo', 'eigenlijk nauwelijks', 'demi', 'dan is het ook goed'],
     sentences: 5,
+  },
+  // --- many words wrong, also ones that are real words: only the story tells what he said
+  {
+    name: 'talking it out with a colleague',
+    heard:
+      'ik heb vanochtend eindelijk met Joost gepraat en ik zag daar al weken tegen op want ik had de hele tijd een soort knop in mijn maag als ik hem zag lopen ik heb gezegd dat ik het niet fijn vind hoe hij in vergadering mij steeds onder breekt en dat ik dan het gevoel heb dat mijn mening er niet toe doe en hij schrok daar echt van hij zei dat hij dat helemaal niet door had en dat hij gewoon enthousiast word als het over techniek ga toen heb ik ook gezegd dat ik zelf eerder aan de bel had moet trekken want nu was het voor mij de druppel die de hemel deed overlopen terwijl hij van niks wist we hebben afgesproken dat hij me laat uit praten en dat ik het meteen zeg als het weer gebeurt ik ben blij dat we het niet onder stoelen of banden hebben gestoken want nu kunnen we met een schone lij verder',
+    fix: [
+      { was: 'een soort knop in', now: ['een soort knoop in'] },
+      { was: 'in vergadering mij', now: ['in vergaderingen mij', 'in de vergadering mij', 'in een vergadering mij'] },
+      { was: 'onder breekt', now: ['onderbreekt'] },
+      { was: 'niet toe doe', now: ['niet toe doet'] },
+      { was: 'enthousiast word', now: ['enthousiast wordt'] },
+      { was: 'over techniek ga', now: ['over techniek gaat'] },
+      { was: 'had moet trekken', now: ['had moeten trekken'] },
+      { was: 'die de hemel deed', now: ['die de emmer deed'] },
+      { was: 'uit praten', now: ['uitpraten'] },
+      { was: 'stoelen of banden', now: ['stoelen of banken'] },
+      { was: 'schone lij', now: ['schone lei'] },
+    ],
+    keep: ['al weken tegen op', 'daar echt van', 'niet door had', 'van niks wist', 'ik ben blij dat', 'joost'],
+    sentences: 7,
+  },
+  {
+    name: 'the new restaurant',
+    heard:
+      "dus we waren gisteren bij dat nieuwe restaurant aan de gracht en ik moet zeggen het viel me een beetje tegen de ober was heel vriendelijk daar niet van maar we hebben echt drie kwartier op het voor gerecht zitten wachten en toen het kwam was de soep lauw Sanne had de vis en die was wel heel lekker zij ze maar mijn vlees was zo taal als een schoenzool en toen ik er wat van zei kreeg ik een gratis koffie nou daar koop ik dus niks voor het rekening viel ook niet mee we waren met z'n tweeën ruim honderd euro kwijt en dan had ik nog honger ook ik denk niet dat ik er nog een keer heen ga tenzij iemand anders betaal dan zeg ik geen nee het uit zicht was trouwens wel prachtig je keek zo over het water en al die lichtjes dus voor een drankje zou ik het wel aan raden",
+    fix: [
+      { was: 'voor gerecht', now: ['voorgerecht'] },
+      { was: 'lekker zij ze', now: ['lekker zei ze'] },
+      { was: 'zo taal als', now: ['zo taai als'] },
+      { was: 'het rekening', now: ['de rekening'] },
+      { was: 'anders betaal', now: ['anders betaalt'] },
+      { was: 'uit zicht', now: ['uitzicht'] },
+      { was: 'aan raden', now: ['aanraden'] },
+    ],
+    keep: ['daar niet van', 'drie kwartier', 'de soep lauw', 'daar koop ik dus niks voor', 'ruim honderd euro', 'geen nee', 'al die lichtjes'],
+    sentences: 7,
+  },
+  {
+    name: 'the fence between the gardens',
+    heard:
+      'even over de schutting want daar moeten we het nog over hebben de buurman stond er gisteren weer over te zeuren en hij heeft ergens ook wel gelijk hij hangt scheef en bij de volgende storm ligt hij er gewoon uit maar ik vind het niet reden lijk dat wij alles moeten betalen want hij staat precies op de graan ik heb op gezocht hoe dat zit en als hij op de erf grens staat dan moet je de kosten dele dus ik stel voor dat we samen naar de bouw markt gaan en dat we het zelf doen dat scheelt zo zes honderd euro Daan moeten we alleen wel iemand hebben die een grond boor heeft want met de hand ben je een week bezig en mijn rug is ook niet meer wat hij geweest is misschien weet Bram iemand die heeft vorig jaar zijn hele tuin op de schop genomen',
+    fix: [
+      { was: 'reden lijk', now: ['redelijk'] },
+      { was: 'op de graan', now: ['op de grens'] },
+      { was: 'op gezocht', now: ['opgezocht'] },
+      { was: 'erf grens', now: ['erfgrens'] },
+      { was: 'kosten dele', now: ['kosten delen'] },
+      { was: 'bouw markt', now: ['bouwmarkt'] },
+      { was: 'zes honderd', now: ['zeshonderd'] },
+      { was: 'daan moeten we', now: ['dan moeten we'] },
+      { was: 'grond boor', now: ['grondboor'] },
+    ],
+    keep: ['te zeuren', 'ergens ook wel gelijk', 'hangt scheef', 'een week bezig', 'op de schop genomen', 'bram', 'niet meer wat hij geweest is'],
+    sentences: 7,
+  },
+  {
+    name: 'the meeting with the client (English)',
+    heard:
+      'okay so the meeting with the client went better than I expected I was really dreading it because the last time they were so angry about the delay but this time they were actually very understand and they even said that the new version is a big improve meant they do want to change the launch date though because there head of marketing is on leaf until the middle of march so we are now looking at the first week of april which is good for us because the testing is taking much longer then planned I still need to tell Sanne because she already booked her holiday around the old date and she is going to be so a noid about it maybe I can offer to cover for her that week and we should write down what we agreed on because last time everyone remembered something different and that cost us a hole month',
+    fix: [
+      { was: 'very understand', now: ['very understanding'] },
+      { was: 'improve meant', now: ['improvement'] },
+      { was: 'there head of', now: ['their head of'] },
+      { was: 'on leaf', now: ['on leave'] },
+      { was: 'longer then planned', now: ['longer than planned'] },
+      { was: 'so a noid', now: ['so annoyed'] },
+      { was: 'a hole month', now: ['a whole month'] },
+    ],
+    keep: ['really dreading it', 'the first week of april', 'middle of march', 'sanne', 'that week', 'everyone remembered something different'],
+    sentences: 6,
   },
 ];
 

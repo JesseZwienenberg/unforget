@@ -63,18 +63,36 @@ const NUMBER = set(
 );
 const isNumber = (core: string) => NUMBER.has(core) || /\p{N}/u.test(core);
 
+/** Words in groups, by which group they are in. */
+const groups = (...lists: string[]) => new Map(lists.flatMap((list, i) => list.split(' ').map((w) => [w, i] as [string, number])));
 /** Who it is about: "ik" for "je" tells another story. */
-const PERSON = new Map<string, number>(
-  ['ik mij me mijn mn mezelf mijzelf i my myself mine', 'jij je jou jouw jezelf u uw you your yours yourself', 'hij hem zijn zn zij ze haar hun hen he him his she her they them their', 'wij we ons onze us our ours'].flatMap((list, i) =>
-    list.split(' ').map((w) => [w, i] as [string, number]),
-  ),
+const PERSON = groups(
+  'ik mij me mijn mn mezelf mijzelf i my myself mine',
+  'jij je jou jouw jezelf u uw you your yours yourself',
+  'hij hem zijn zn zij ze haar hun hen he him his she her they them their',
+  'wij we ons onze us our ours',
+);
+/** What he has to, wants to or can: "moet" for "mocht" does too. */
+const MODE = groups(
+  'wil wilt willen wilde wilden wou wouden',
+  'moet moeten moest moesten must',
+  'mag mogen mocht mochten may might',
+  'kan kun kunt kunnen kon konden can could',
+  'zal zult zullen zou zouden shall should will would',
+  'hoef hoeft hoeven hoefde hoefden need needs',
 );
 
-/** Little words speech recognition swallows or adds. Only what grammar asks for: "wel", "ook" and "nog" say something. */
-const SMALL = set(
-  'de het een t n en of maar want dus als dan dat die dit deze er hier daar ik je jij jou jouw u hij hem ze zij haar we wij ons onze jullie hun hen me mij mijn mn zn zich is was ben bent zijn waren wordt worden word heb hebt heeft had hebben kan kun kunt kon wil wilt wou zou zal zullen moet moeten mag ga gaat gaan doe doet in op aan bij met van voor over om te tot uit naar door na tegen hoe wat wie waar wanneer omdat zodat toen nu ' +
-    'the a an and or but so if then that this these those there here i you he she we they it is are was were be been am do does did have has had can could will would should may might to of at on by for with from as up out about into my your his her our their its me him us them',
+/** Little words that speech recognition swallows. Only what grammar asks for: "wel", "ook", "moet" and "ik" say something, and are never added. */
+const FILLS = set(
+  'de het een t er in op aan bij met van voor over om te tot uit naar door dat die als en of is was ben bent zijn waren wordt word heb hebt heeft had the a an to of at on for with from and that is are was were be been am have has it there',
 );
+/** Little words that get mixed up. */
+const SMALL = set(
+  [...FILLS, 'maar want dus dan dit deze hier daar ik je jij jou jouw u hij hem ze zij haar we wij ons onze jullie hun hen me mij mijn mn zn zich hebben kan kun kunt kon wil wilt wou zou zal zullen moet moeten mag ga gaat gaan doe doet na tegen hoe wat wie waar wanneer omdat zodat toen nu',
+    'but or so if then this these those here i you he she we they do does did can could will would should may might by as up out about into my your his her our their its me him us them'].join(' '),
+);
+/** Words a sentence starts with when something goes on from the one before. */
+const OPENS = set('en maar dus want of dan toen and but so or then because');
 
 /** Sounds, not words. */
 const isHesitation = (core: string) => /^(?:e+h+m*|u+h+m*|u+m+|h+m+)$/.test(core);
@@ -137,10 +155,10 @@ function accepts(heard: readonly Word[], meant: readonly Word[], before: readonl
     const n = heard.length;
     const exact = heard.some((w) => NOT.has(w.core) || DAY.has(w.core) || isNumber(w.core)); // "geen een" is not "een een"
     const twin = [before.slice(-n), after.slice(0, n)].some((next) => next.length === n && (exact ? was === joined(next) : alike(was, joined(next), 0.2)));
-    return (twin && n <= 6) || (n === 1 && SMALL.has(was));
+    return twin && n <= 6;
   }
   if (only(heard, (c) => NOT.has(c)) !== only(meant, (c) => NOT.has(c)) || only(heard, (c) => DAY.has(c)) !== only(meant, (c) => DAY.has(c))) return false;
-  if (!heard.length) return meant.length <= 2 && meant.every((w) => SMALL.has(w.core));
+  if (!heard.length) return meant.length <= 2 && meant.every((w) => FILLS.has(w.core));
   if (heard.length > MAX_SPOT || meant.length > MAX_SPOT) return false;
   // A number he said stays; one that was misheard ("free nights") may come back when it sounds alike.
   const numbers = only(heard, isNumber);
@@ -148,12 +166,26 @@ function accepts(heard: readonly Word[], meant: readonly Word[], before: readonl
   // One name for another is a guess, unless the new one is a name the app knows.
   const named = meant.filter((w, i) => capital(w.text) && (i > 0 || midSentence));
   if (heard.some((w) => capital(w.text)) && named.some((w) => !names.has(w.core) && !heard.some((h) => h.core === w.core))) return false;
-  const who = (list: readonly Word[]) => new Set(list.map((w) => PERSON.get(w.core)).filter((p) => p !== undefined));
-  const [was1, now1] = [who(heard), who(meant)];
-  if (was1.size && now1.size && [...now1].some((p) => !was1.has(p))) return false;
+  if ([PERSON, MODE].some((group) => {
+    const [was1, now1] = [heard, meant].map((list) => new Set(list.map((w) => group.get(w.core)).filter((g) => g !== undefined))) as [Set<number>, Set<number>];
+    return was1.size && [...now1].some((g) => !was1.has(g));
+  })) return false;
   if (heard.length === 1 && meant.length === 1 && SMALL.has(was) && SMALL.has(now)) return true;
   if (meant.every((w) => names.has(w.core)) && alike(was, now, 0.65)) return true;
   return alike(was, now);
+}
+
+/**
+ * Whether two stretches hold the same letters, in words cut at other places ("daar moet in staan"
+ * and "daarin moet staan") or, around the start of a sentence (`opens`), in another order
+ * ("onderweg vertelde ze" and "onderweg. Ze vertelde"). Not when a word like "niet" is among
+ * them: in another place it can say something else.
+ */
+function shuffled(heard: readonly Word[], meant: readonly Word[], opens: boolean): boolean {
+  if (heard.length > 6 || meant.length > 6 || heard.some((w) => NOT.has(w.core) || isNumber(w.core))) return false;
+  const letters = (list: readonly Word[]) => [...joined(list)].sort().join('');
+  const sorted = (list: readonly Word[]) => only(list, () => true);
+  return letters(heard) === letters(meant) && (opens || sorted(heard) !== sorted(meant));
 }
 
 /** The words two texts have in common, in order, as pairs of positions (Myers' diff). Null when more than `max` words differ. */
@@ -242,45 +274,74 @@ export function checked(heard: string, paragraphs: readonly string[], names: rea
     seam = false;
   };
 
+  /** Puts words as heard in the place of the model's words `from` up to `to`, with its marks around them. */
+  const putBack = (was: readonly Word[], first: number, from: number, to: number) => {
+    const now = b.slice(from, to);
+    const last = now[now.length - 1]?.text ?? '';
+    if (!was.length) {
+      // Words he never said. When they closed a sentence, the word before them closes it now.
+      if (ends(last) && !ended()) out[out.length - 1]!.text = out[out.length - 1]!.text.replace(/[,;:\s–—-]+$/, '') + tail(last);
+      opensNext ||= now[0]!.opens;
+      return;
+    }
+    // Words the model left out between two sentences: many are a sentence of their own, a few
+    // go with the next one ("en dan") or belong to the one before.
+    const between = !now.length && out.length > 0 && ended() && (from >= b.length || opensSentence(from));
+    const alone = between && was.length > 3;
+    let close = now.length ? tail(last) : alone ? '.' : '';
+    if (between && !alone && (from >= b.length || !OPENS.has(was[0]!.core))) {
+      const before = out[out.length - 1]!;
+      close = tail(before.text);
+      before.text = before.text.slice(0, before.text.length - close.length);
+    }
+    was.forEach((w, n) => {
+      let text = w.text;
+      if (now.length && n === 0) text = lead(now[0]!.text) + text.slice(lead(text).length);
+      if (n === was.length - 1 && close) text = text.slice(0, text.length - tail(text).length) + close;
+      const opens = n === 0 && (now[0]?.opens ?? false);
+      put(n === 0 && (ended() || opens || opensNext) ? capitalizeFirst(text) : text, opens, first + n);
+    });
+  };
+
+  // The places where the two differ. Places close together belong together: "daar moet in
+  // staan" and "daarin moet staan" differ twice, and half of that change makes no sense.
+  interface Spot { i: number; j: number; toI: number; toJ: number; ok: boolean }
+  const spots: Spot[] = [];
   let [i, j] = [0, 0];
   for (const [nextI, nextJ] of [...pairs, [a.length, b.length] as const]) {
     if (nextI > i || nextJ > j) {
-      const was = a.slice(i, nextI);
-      const now = b.slice(j, nextJ);
-      const spot: [string, string] = [was.map((w) => w.text).join(' '), now.map((w) => w.text).join(' ')];
-      const size = Math.max(was.length, now.length);
-      if (accepts(was, now, a.slice(Math.max(0, i - 6), i), a.slice(nextI, nextI + 6), j < b.length && !opensSentence(j), known)) {
-        fixed.push(spot);
-        fixedWords += size;
-        now.forEach((_, n) => keep(j + n, Math.min(i + n, a.length - 1), false));
-        // Words left out take their capital along: the next one may open the sentence now.
-        if (!now.length) seam = true;
-      } else {
-        refused.push(spot);
-        refusedWords += size;
-        const opens = now[0]?.opens ?? false;
-        const last = now[now.length - 1]?.text ?? '';
-        if (!was.length) {
-          // Words he never said. When they closed a sentence, the word before them closes it now.
-          if (ends(last) && !ended()) out[out.length - 1]!.text = out[out.length - 1]!.text.replace(/[,;:\s–—-]+$/, '') + tail(last);
-          opensNext ||= opens;
-        } else {
-          // Words that were left out of a sentence go back into it; a whole sentence gets its full stop.
-          const alone = !now.length && out.length > 0 && ended() && (j >= b.length || opensSentence(j));
-          was.forEach((w, n) => {
-            let text = w.text;
-            if (now.length && n === 0) text = lead(now[0]!.text) + text.slice(lead(text).length);
-            if (n === was.length - 1 && (now.length || alone)) text = text.slice(0, text.length - tail(text).length) + (now.length ? tail(last) : '.');
-            put(n === 0 && (ended() || opens || opensNext) ? capitalizeFirst(text) : text, n === 0 && opens, i + n);
-          });
-        }
-        seam = true;
-      }
+      const ok = accepts(a.slice(i, nextI), b.slice(j, nextJ), a.slice(Math.max(0, i - 6), i), a.slice(nextI, nextI + 6), j < b.length && !opensSentence(j), known);
+      spots.push({ i, j, toI: nextI, toJ: nextJ, ok });
     }
-    if (nextI >= a.length || nextJ >= b.length) break;
-    keep(nextJ, nextI, capital(a[nextI]!.text)); // the same word in both, as the model writes it
     [i, j] = [nextI + 1, nextJ + 1];
   }
+  const say = (list: readonly Word[]) => list.map((w) => w.text).join(' ');
+  [i, j] = [0, 0];
+  for (let n = 0; n < spots.length; ) {
+    let m = n + 1;
+    while (m < spots.length && spots[m]!.i - spots[m - 1]!.toI <= 2) m++;
+    const group = spots.slice(n, m);
+    const [first, last] = [group[0]!, group[group.length - 1]!];
+    for (; i < first.i; i++, j++) keep(j, i, capital(a[i]!.text)); // the same in both
+    const was = a.slice(first.i, last.toI);
+    const now = b.slice(first.j, last.toJ);
+    const size = (s: Spot) => Math.max(s.toI - s.i, s.toJ - s.j);
+    if (group.every((s) => s.ok) || shuffled(was, now, now.some((_, k) => opensSentence(first.j + k)))) {
+      for (const s of group) if (s.ok) fixed.push([say(a.slice(s.i, s.toI)), say(b.slice(s.j, s.toJ))]);
+      if (!group.every((s) => s.ok)) fixed.push([say(was), say(now)]);
+      fixedWords += group.reduce((sum, s) => sum + size(s), 0);
+      now.forEach((_, k) => keep(first.j + k, Math.min(first.i + k, a.length - 1), false));
+      // Words left out take their capital along: the next one may open the sentence now.
+      if (last.toJ === last.j) seam = true;
+    } else {
+      refused.push([say(was), say(now)]);
+      refusedWords += group.reduce((sum, s) => sum + size(s), 0);
+      putBack(was, first.i, first.j, last.toJ);
+      seam = true;
+    }
+    [i, j, n] = [last.toI, last.toJ, m];
+  }
+  for (; i < a.length; i++, j++) keep(j, i, capital(a[i]!.text));
 
   if (refusedWords > Math.max(3, a.length * MAX_REFUSED) || fixedWords > Math.max(4, a.length * MAX_FIXED)) return { ...nothing, fixed, refused };
   const starts: Checked['starts'] = [];
