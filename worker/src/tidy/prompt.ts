@@ -3,8 +3,8 @@
 
 /**
  * Claude Sonnet, not the Haiku that does everything else: on the eval set (made-up messages full
- * of misheard words, 15 Dec) it put 89 of 94 spots right, Haiku 81 to 84, and it kept more to his
- * own words. About 0.6 dollar cents for a minute of talking (shared/src/cost.ts).
+ * of misheard words, 15 Dec) it put 85 to 89 of 94 spots right, Haiku 81 to 84, and it kept more to his
+ * own words. About 0.8 dollar cents for a minute of talking (shared/src/cost.ts).
  */
 export const TIDY_MODEL = 'claude-sonnet-5-5';
 

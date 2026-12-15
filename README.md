@@ -261,7 +261,7 @@ device. The one deploy-time setting is the list of allowed browser origins:
 | GitHub Pages         | €0                                                          |
 | Cloudflare Worker+D1 | €0 (free plan: 100,000 requests/day; the app uses a tiny fraction) |
 | Claude Haiku         | About $0.0003 per capture; capped at 300 calls/day (≈ $0.10). Short titles and cover titles are one more small call each, within the same cap |
-| Claude Sonnet        | Only for tidying up a long recording: about $0.007 a minute of talking, so ten minutes a week is about $0.30 a month. At most 40 calls a day (≈ $1.30) |
+| Claude Sonnet        | Only for tidying up a long recording: about $0.008 a minute of talking, so ten minutes a week is about $0.35 a month. At most 40 calls a day (≈ $1.30) |
 | Speaking a capture   | €0 (Chrome's built-in speech recognition)                   |
 
 The app shows the running total: tap the dot in the top right → **Spending** (today, this
@@ -271,7 +271,7 @@ month, all time). It is calculated from the tokens each capture used, at the pri
 ## Performance
 
 Budget: typing within about a second of tapping the icon, and under 80 KB of JavaScript
-(gzipped). The app uses about 59 KB: before the box appears it loads about 48 KB; the
+(gzipped). The app uses about 60 KB: before the box appears it loads about 48 KB; the
 database code and the sheets (about 11 KB) load right after. The database code is the app's
 own (plain IndexedDB, about 2 KB) rather than a library. CI measures start-up on every push
 with the CPU slowed four times: about 220 ms. On the phone, the More sheet shows "Ready to
