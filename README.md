@@ -189,6 +189,11 @@ The app stores the token on the device and removes it from the address bar.
   pauses and saves once you have been quiet for 4 seconds (or tap the square), with the
   usual Undo. Chrome sends the audio to Google, so this needs a connection; one language per
   recording.
+- A long message: tap the mic, then **Long**. Take all the time you need: pauses don't end it,
+  only the square does. The box opens up so you can read back what you said, and the screen
+  stays on. Leaving the app saves what you said so far. If it ever stops by itself (no
+  connection for half a minute, or five minutes without a word), what you said is saved, the
+  toast says why and the phone buzzes three times.
 - Search: tap the magnifier in the top right, or start the box with `?` ("?parkeer"). The box
   becomes the search field and finds open items, ticked-off ones and the archive, by any word
   (capitals and accents don't matter, "park" also finds "Parkeercode"). It runs on the phone,
@@ -247,8 +252,8 @@ month, all time). It is calculated from the tokens each capture used, at the pri
 ## Performance
 
 Budget: typing within about a second of tapping the icon, and under 80 KB of JavaScript
-(gzipped). The app uses about 52 KB: before the box appears it loads about 40 KB; the
-database code and the sheets (about 12 KB) load right after. The database code is the app's
+(gzipped). The app uses about 59 KB: before the box appears it loads about 48 KB; the
+database code and the sheets (about 11 KB) load right after. The database code is the app's
 own (plain IndexedDB, about 2 KB) rather than a library. CI measures start-up on every push
 with the CPU slowed four times: about 220 ms. On the phone, the More sheet shows "Ready to
 type in … ms" for the current launch.
@@ -266,6 +271,7 @@ type in … ms" for the current launch.
 | An item vanished | It faded or was ticked off. Search for a word of it (the magnifier), or tap the dot → **Open archive**, and restore it. |
 | The Deploy run is red | Open it in the Actions tab and give Claude the red line. |
 | A new version does not show | Close the app and open it again (twice after a deploy). |
+| "Listening was cut off" or "Listening stopped" | What was heard is saved. Tap the mic to go on in a new item. |
 | "Microphone blocked" | In Chrome: ⋮ → Settings → Site settings → Microphone → allow jessezwienenberg.github.io. |
 
 Everything you ever typed is in the export: Settings → **Export everything (JSON)**.

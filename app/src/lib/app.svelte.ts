@@ -12,7 +12,7 @@ import { knownTopics, topicKey } from '$shared/topics';
 import { LIST_NAMES, LISTS, MAX_TEXT_LENGTH, type CaptureSource, type Item, type VisibleList } from '$shared/types';
 import { BackStack } from './back';
 import { downloadJson } from './export';
-import { feel, SAVED, SAVED_WITH_TIME } from './feel';
+import { CUT_OFF, feel, SAVED, SAVED_WITH_TIME } from './feel';
 import { cleanUrl, parseOpenItem, parseSetupLink, parseShare } from './launch';
 import { currentPushState, sendTest, subscribe, type PushState } from './push';
 import { textTestNotification } from './texttest';
@@ -47,6 +47,8 @@ const SYNC_EVERY_MS = 60_000;
 /** Search reads at most this many faded items from the database: in practice all of them. */
 const SEARCH_ARCHIVE_LIMIT = 10_000;
 const newId = (): string => crypto.randomUUID();
+/** Where the words being spoken are kept until they are saved. The origin is shared, so the name says whose it is. */
+const SPOKEN_KEY = 'unforget-spoken';
 
 class App {
   ready = $state(false);
@@ -105,6 +107,8 @@ class App {
   snoozingId = $state<string | null>(null);
   /** Set by the capture box, so a tap anywhere can open the keyboard. */
   focusBox: () => void = () => {};
+  /** Set by the capture box: ends listening and saves what was heard. True when it was listening. */
+  endSpeech: () => boolean = () => false;
   private wantedItemId: string | null = null;
 
   /**
@@ -229,6 +233,7 @@ class App {
 
     if (setup) this.showToast({ text: 'Connected. Syncing…', itemId: null, undo: null });
     if (shared) void this.capture(shared, 'share');
+    this.saveCutOffSpeech();
 
     window.addEventListener('online', () => {
       this.online = true;
@@ -375,8 +380,9 @@ class App {
   // ---- capture -----------------------------------------------------------
 
   /** The single entry point for every capture input (text box, share sheet, later a widget).
-   *  spoken: said with the app's mic, so the sorter also puts right misheard words. */
-  async capture(text: string, source: CaptureSource, { spoken = false, apart = false }: { spoken?: boolean; apart?: boolean } = {}): Promise<void> {
+   *  spoken: said with the app's mic, so the sorter also puts right misheard words.
+   *  warning: listening ended without the stop button; the toast says why, and the phone buzzes. */
+  async capture(text: string, source: CaptureSource, { spoken = false, apart = false, warning }: { spoken?: boolean; apart?: boolean; warning?: string } = {}): Promise<void> {
     const typedAt = new Date(); // before any waiting: relative times count from here
     if (!text.trim()) return;
     try {
@@ -410,12 +416,12 @@ class App {
     this.now = typedAt;
     // Feel: one tick for saved, two when the phone already understood a time. A time the
     // sorter finds a moment later gives its tick then (stopWaiting).
-    feel(item.remindAt ? SAVED_WITH_TIME : SAVED);
+    feel(warning ? CUT_OFF : item.remindAt ? SAVED_WITH_TIME : SAVED);
     if (awaitSort && !item.remindAt) this.untimed.add(item.id);
     this.showToast({
       text: this.savedText(item),
       hint: awaitSort ? 'Sorting… · Tap to fix' : undefined,
-      warning: item.remindAt ? this.offlineWarning() : null,
+      warning: warning ?? (item.remindAt ? this.offlineWarning() : null),
       itemId: item.id,
       captureId: capture.id,
       undo: () => void this.undoCapture(capture.id),
@@ -432,6 +438,27 @@ class App {
       return;
     }
     this.afterWrite();
+  }
+
+  /** Keeps the words being spoken on the device, so a crash or a reload never loses a long message. Empty once they are safe. */
+  keepSpeech(text: string): void {
+    try {
+      if (text) localStorage.setItem(SPOKEN_KEY, text);
+      else localStorage.removeItem(SPOKEN_KEY);
+    } catch {
+      // This browser stores nothing here: the words are still on the screen.
+    }
+  }
+
+  /** At the start: words that were being spoken when the app was cut off last time are saved now. */
+  private saveCutOffSpeech(): void {
+    let text: string | null = null;
+    try {
+      text = localStorage.getItem(SPOKEN_KEY);
+    } catch {
+      // nothing was kept either
+    }
+    if (text) void this.capture(text, 'typed', { spoken: true, warning: 'Listening was cut off. This is what was heard.' }).then(() => this.keepSpeech(''));
   }
 
   /**
@@ -650,7 +677,8 @@ class App {
    */
   openSearch(query?: string): void {
     if (!this.searching) {
-      this.draftBeforeSearch = query === undefined ? this.boxText : '';
+      // Search needs the box. Words being spoken are saved, so they don't come back to it later.
+      this.draftBeforeSearch = query === undefined && !this.endSpeech() ? this.boxText : '';
       this.searching = true;
       this.dismissToast();
       void this.loadSearchArchive();
