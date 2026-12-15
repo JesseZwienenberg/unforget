@@ -5,7 +5,7 @@
 import type { Settings } from '../../../shared/src/settings';
 import { splitPrefix } from '../../../shared/src/parse';
 import { splitPrivate } from '../../../shared/src/private';
-import { differences, isFixed, lettersOf, sameName, soundsLike, type Known } from './check';
+import { differences, isFixed, isLittle, lettersOf, sameName, soundsLike, type Known } from './check';
 
 const MAX_NAMES = 60;
 const MAX_CORRECTED = 25;
@@ -30,21 +30,24 @@ export function namesIn(text: string): string[] {
   return names;
 }
 
+/** What Dutch and English put behind a word to make another form of it. */
+const ENDINGS = new Set(['', ...'e en n t te ten d de den s es je jes tje tjes er ers st ste ed ing ly'.split(' ')]);
+
 /**
  * Whether a word Jesse changed by hand was misheard, and not simply another choice: the two sound
- * alike. Days, numbers and "niet" are never learned, nor another form of the same word ("gaat" and
- * "gaan" say something about that one sentence).
+ * alike. Days, numbers and "niet" are never learned, nor one little word for another, nor another
+ * form of the same word ("gaat" and "gaan" say something about that one sentence).
  */
 function misheard([heard, meant]: readonly [string, string]): boolean {
   const [was, now] = [lettersOf(heard), lettersOf(meant)];
-  if (was === now || was.length < 3 || now.length < 3) return false;
-  const words = `${heard} ${meant}`.split(' ');
-  if (words.some(isFixed) || heard.split(' ').length > 4 || meant.split(' ').length > 4) return false;
+  const [from, to] = [heard.split(' '), meant.split(' ')];
+  if (was === now || was.length < 3 || now.length < 3 || from.length > 3 || to.length > 3) return false;
+  if ([...from, ...to].some(isFixed) || [...from, ...to].every(isLittle)) return false;
   let same = 0;
-  while (same < Math.min(was.length, now.length) && was[same] === now[same]) same++;
-  const ending = same >= 3 && was.length - same <= 2 && now.length - same <= 2;
+  while (same < was.length && was[same] === now[same]) same++;
+  const form = same >= 3 && ENDINGS.has(was.slice(same)) && ENDINGS.has(now.slice(same));
   const name = /^\P{L}*\p{Lu}/u.test(meant);
-  return (name || !ending) && soundsLike(heard, meant);
+  return (name || !form) && soundsLike(heard, meant);
 }
 
 const bare = (words: string) => words.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');

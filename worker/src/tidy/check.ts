@@ -114,6 +114,9 @@ const ARTICLE = set('de het');
 /** Words a sentence starts with when something goes on from the one before. */
 const OPENS = set('en maar dus want of dan toen and but so or then because');
 
+/** Whether this is one of the little words every sentence is full of. */
+export const isLittle = (word: string): boolean => [FILLS, OPENS, PERSON, MODE].some((list) => list.has(coreOf(word)));
+
 /** Sounds, not words. */
 const isHesitation = (core: string) => /^(?:e+h+m*|u+h+m*|u+m+|h+m+)$/.test(core);
 

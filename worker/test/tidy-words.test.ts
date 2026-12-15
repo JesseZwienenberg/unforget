@@ -37,6 +37,10 @@ describe('what he put right', () => {
       ['poel rekwest', 'pull request'],
     ]);
     expect(corrections('De vaas moet nog aan de lijn', 'De was moet nog aan de lijn')).toEqual([['vaas', 'was']]);
+    expect(corrections('De bandera ging goed, Denis het klaar', 'De bandeja ging goed, dan is het klaar')).toEqual([
+      ['bandera', 'bandeja'],
+      ['Denis', 'dan is'],
+    ]);
     expect(corrections('Anoek bellen', 'Anouk bellen')).toEqual([['Anoek', 'Anouk']]);
   });
 
@@ -46,6 +50,8 @@ describe('what he put right', () => {
     ['another number', 'Het kost vier euro', 'Het kost vijf euro'],
     ['“niet” added', 'Ik vind het leuk', 'Ik vind het niet leuk'],
     ['another form of the word', 'Hij gaat naar huis en loopt', 'Hij gaan naar huis en loop'],
+    ['one little word for another', 'Ik kan het wel doen met die fiets', 'Ik kon het wel doen met de fiets'],
+    ['a day, also when it becomes something else', 'We gaan naar Morgen toe', 'We gaan naar Morgan toe'],
     ['a sentence added or taken out', 'Ik ga naar huis. Dat was het.', 'Ik ga naar huis.'],
     ['full stops and capitals', 'ik ga naar huis dat was het', 'Ik ga naar huis. Dat was het!'],
     ['a word cut in two', 'De test omgeving ligt eruit', 'De testomgeving ligt eruit'],
@@ -113,11 +119,11 @@ async function tidy(paragraphs: string[]): Promise<TidyInput> {
 
 describe('what the app knows', () => {
   it('his topics and the names he typed, one spelling each, the most used and newest first', async () => {
-    await add('Ik wil met Bram nog iets bespreken', { list: 'thoughts', topic: 'Anouk' });
-    await add('Morgen Anoek appen');
-    await add('Naar Hyrox met Sanne');
+    await add('Ik wil nog iets bespreken', { list: 'thoughts', topic: 'Anouk' });
     await add('Cadeau voor Sanne kopen');
-    expect(await known()).toEqual({ names: ['Anouk', 'Sanne', 'Hyrox', 'Bram'], corrected: [] });
+    await add('p Naar Hyrox met Sanne');
+    await add('Morgen Anoek en Bram appen');
+    expect(await known()).toEqual({ names: ['Anouk', 'Sanne', 'Bram', 'Hyrox'], corrected: [] });
   });
 
   it('not what was spoken, Info, or what is gone', async () => {
