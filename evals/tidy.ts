@@ -15,6 +15,8 @@ export interface TidyCase {
   sentences: number;
   /** Names and words the app knows. */
   names?: string[];
+  /** Words he put right by hand before: as heard, and what he said. */
+  corrected?: [string, string][];
 }
 
 export const TIDY_CASES: TidyCase[] = [
@@ -222,7 +224,7 @@ export const TIDY_CASES: TidyCase[] = [
   {
     name: 'a message about grandma’s house',
     heard:
-      'zondag moeten we het huis van oma leeg maken en ik wil daar eigenlijk nog even iets over zeggen Want ik merk dat ik het veel moet lijker vind dan ik had gedacht ik denkt dat jij dat ook heb maar dat je het niet zo snel zeg we hebben daar als kind zo vel tijd door gebracht en als ik nu door de kamers loop dan voel ik een heel raar soort leeg te alsof er iets uit mij wordt gehaald en ik word ook een beetje boos van al die mensen die door het huis loop en zeggen wat ze er allemaal uit gaan breek Het is niet dat ik het ze kwalijk neem want zij weten natuurlijk ook niet wat daar allemaal is gebeurt ik wil alleen niet dat we het in een middag je even snel doen kunnen we niet gewoon eerst samen koffie drinken aan die oude tafel en dan pas gaan beginnen met in pakken en als er iets is dat jij graag wil hebben zeg het dan gewoon dan hoeven we daar later geen gedoe over te krijgen ik wil zelf alleen de klok uit de gang maar als jij die ook wil dan vind ik het ook goed',
+      'zondag moeten we het huis van oma leeg maken en ik wil daar eigenlijk nog even iets over zeggen Want ik merk dat ik het veel moet lijker vind dan ik had gedacht ik denkt dat jij dat ook heb maar dat je het niet zo snel zeg we hebben daar als kind zo vel tijd door gebracht en als ik nu door de kamers loop dan voel ik een heel raar soort leeg te alsof er iets uit mij wordt gehaald en ik word ook wel moe van al die mensen die door het huis loop en zeggen wat ze er allemaal uit gaan breek Ik snap het wel hoor want zij weten natuurlijk ook niet wat daar allemaal is gebeurt ik wil alleen niet dat we het in een middag je even snel doen kunnen we niet gewoon eerst samen koffie drinken aan die oude tafel en dan pas gaan beginnen met in pakken en als er iets is dat jij graag wil hebben zeg het dan gewoon dan hoeven we daar later geen gedoe over te krijgen ik wil zelf alleen de klok uit de gang maar als jij die ook wil dan vind ik het ook goed',
     fix: [
       { was: 'leeg maken', now: ['leegmaken'] },
       { was: 'moet lijker', now: ['moeilijker'] },
@@ -237,7 +239,7 @@ export const TIDY_CASES: TidyCase[] = [
       { was: 'middag je', now: ['middagje'] },
       { was: 'in pakken', now: ['inpakken'] },
     ],
-    keep: ['nog even iets over zeggen', 'uit mij wordt gehaald', 'een beetje boos', 'kwalijk neem', 'die oude tafel', 'geen gedoe', 'de klok uit de gang', 'dan vind ik het ook goed', 'niet gewoon eerst samen'],
+    keep: ['nog even iets over zeggen', 'uit mij wordt gehaald', 'wel moe van', 'ik snap het wel hoor', 'die oude tafel', 'geen gedoe', 'de klok uit de gang', 'dan vind ik het ook goed', 'niet gewoon eerst samen'],
     sentences: 8,
   },
   {
@@ -255,6 +257,42 @@ export const TIDY_CASES: TidyCase[] = [
     ],
     keep: ['really dreading it', 'the first week of april', 'middle of march', 'sanne', 'that week', 'everyone remembered something different'],
     sentences: 6,
+  },
+  // --- names and words the app knows: his topics, what he typed, what he put right by hand
+  {
+    name: 'names the app knows',
+    names: ['Anouk', 'Hyrox', 'Vattenfall', 'Hanneke', 'Bram', 'Padel'],
+    heard:
+      'oké over dat weekend ik heb Anoek gesproken en zij wil eigenlijk wel mee naar die high rocks in Utrecht maar dan moet ze eerst haar dienst bij Vattenval ruilen met Haneke en dat is nog niet zeker ik heb ook Anna gevraagd maar die heeft al iets met haar ouders en Tim is nog geblesseerd aan zijn enkel dus dan worden het waarschijnlijk alleen Bram en ik en eventueel dus Anoek als het lukt we moeten ons wel voor vrijdag inschrijven anders betaal je het volle bedrag en dat is honderdtien euro per persoon dat vind ik eerlijk gezegd best veel voor een middag zweten',
+    fix: [
+      { was: 'heb anoek gesproken', now: ['heb anouk gesproken'] },
+      { was: 'high rocks', now: ['hyrox'] },
+      { was: 'bij vattenval', now: ['bij vattenfall'] },
+      { was: 'met haneke', now: ['met hanneke'] },
+      { was: 'dus anoek als', now: ['dus anouk als'] },
+    ],
+    keep: ['anna gevraagd', 'tim is nog geblesseerd', 'alleen bram en ik', 'voor vrijdag', 'honderdtien euro', 'een middag zweten'],
+    sentences: 4,
+  },
+  {
+    name: 'words he put right before',
+    names: ['Sjaekel', 'Joost'],
+    corrected: [
+      ['poel rekwest', 'pull request'],
+      ['de sjaak al', 'Sjaekel'],
+      ['kik ten', 'GitHub'],
+    ],
+    heard:
+      'nog even voor mezelf over morgen ik heb om tien uur een gesprek met meneer de sjaak al over de offerte en die wil vooral weten wanneer het klaar is ik denk dat we eerlijk moeten zijn en moeten zeggen dat het februari wordt en niet januari daarna moet ik de poel rekwest van Joost nog na kijken die staat al sinds vorige week op kik ten en hij vraagt er elke dag naar dus dat moet echt gebeuren en dan wil ik in de middag eindelijk eens dat verslag af maken want daar kom ik steeds maar niet aan toe er komt altijd wel iets tussen',
+    fix: [
+      { was: 'meneer de sjaak al', now: ['meneer sjaekel'] },
+      { was: 'poel rekwest', now: ['pull request'] },
+      { was: 'op kik ten', now: ['op github'] },
+      { was: 'na kijken', now: ['nakijken'] },
+      { was: 'af maken', now: ['afmaken'] },
+    ],
+    keep: ['om tien uur', 'februari wordt en niet januari', 'joost', 'vorige week', 'elke dag', 'steeds maar niet aan toe', 'er komt altijd wel iets tussen'],
+    sentences: 4,
   },
 ];
 

@@ -161,7 +161,10 @@
       <input type="checkbox" bind:checked={s.llm.learnFromFixes} />
       <span>Learn from my fixes</span>
     </label>
-    <p class="muted">On: when you move an item to another list or topic, similar captures are filed that way from then on. Delete an item to drop its fix.</p>
+    <p class="muted">
+      On: when you move an item to another list or topic, similar captures are filed that way from then on, and a word you put right in something
+      you said is understood in the next long recording. Delete an item to drop its fix.
+    </p>
     <label class="wide">Most captures sorted per day <input type="number" min="0" max="5000" step="1" inputmode="numeric" bind:value={s.llm.dailyCap} /></label>
   </section>
 

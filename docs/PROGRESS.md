@@ -131,13 +131,13 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - Tidying up long recordings (Jesse, 15 Dec, after testing: the recording itself is "actually perfect", but words that the context shows to be wrong stay wrong, and there are no sentences). Why: the sorter only proposes loose word swaps, and code accepts at most three, all or nothing, and never a word with a capital; nothing made sentences. He said "go" for this plan on 15 Dec, three PRs:
   1. **What was literally heard** (PR #64, live): a "Show what was heard" button in the popup of a spoken item. Waiting for Jesse's phone test.
-  2. **The tidy step** (PR #65): a separate call after saving writes a long recording out: misheard words put right from the context, sentences and paragraphs, nothing left out; code checks every change. The tidied text shows up some ten seconds after the item. Claude Sonnet (about $0.008 a minute of talking; Haiku missed too much). Waiting for Jesse's phone test: are his words still his, is it fast enough?
-  3. **Names and learned words** (next): the step gets the names already in the app, and remembers words he puts right by hand.
+  2. **The tidy step** (PR #65, live): a separate call after saving writes a long recording out: misheard words put right from the context, sentences and paragraphs, nothing left out; code checks every change. The tidied text shows up some ten seconds after the item. Claude Sonnet (about $0.008 a minute of talking; Haiku missed too much). Waiting for Jesse's phone test: are his words still his, is it fast enough?
+  3. **Names and learned words** (PR #66): the step gets the names already in the app (topics, and names in what he typed), and the words he put right by hand in something he had spoken. The text box in the edit sheet grows with a long text. Waiting for Jesse's phone test: is a word he puts right understood the next time?
   Left out: short recordings and existing items stay as they are. Dropped from the plan: a long message that opens with a time and a name already gets its reminder, and Jesse wants it to stay a thought. Only if this is not enough: recording the sound and having Whisper write it out (changes the architecture: ask first).
 
 ## Exact next step
 
-Newest first: build step 3 of "Tidying up long recordings" above (Jesse said go for all three). Speaking a long message itself (PRs #61 and #62) works, says Jesse (15 Dec). His own example recording is private: make up texts for tests and evals.
+Newest first: Jesse tests "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps built). Fix what he reports. His own example recording is private: make up texts for tests and evals. Offered to him: tidying up the long recordings he already had (set `captures.tidy` to 1 for them in a migration), and the database fix under Known issues.
 
 0. Jesse picked nine ideas on 14 Dec (section above) and said "go" for the proposed order. Live: 1 to 6 (PRs #48 to #53), and step 1 of number 7 (PR #58, the test notification). Waiting for Jesse: his phone test of PRs #49 to #58 (the 250 ms wait before a row opens does not bother him), and above all the answer to the test in More → "Test typing into a notification": does a text field open, and what does the second notification say? If it works without a Chrome flag: build step 2 of idea 7 ("Later…" on reminders: a choice for the second button, like "Later" in PR #52; the typed text goes to the server, the phone's relative-time parser first and Haiku otherwise; a notification confirms the new time or says it was not understood and leaves the reminder as it was), then step 3 ("Add" on the digest: the typed text becomes a capture; the notification answers "Saved → …"). Jesse already said go for all three steps. If it does not work: remove the test button (`texttest.ts`, `texttest-result.ts`, the branch in `sw.ts`, the button in `More.svelte`) and move on. After 7: number 8 (Ask Unforget) and 9 (Photo to items), each with a short plan first. Open question for Jesse: the repo's history and old pull request texts still contain the real name (rewriting history cannot be undone), and are Bram, Demi, Sanne or Jeroen real people whose names should go too?
 
@@ -151,6 +151,8 @@ Newest first: build step 3 of "Tidying up long recordings" above (Jesse said go 
 - Read a run: `gh run view <id> -R JesseZwienenberg/unforget --log`
 
 ## Known issues
+
+- **Will stop the app in a few months if nothing is done** (found 15 Dec, offered to Jesse): the cron looks every minute for items that need a short title, a cover or a message, and each of those three searches reads the whole `items` table (done, archived and deleted rows too). D1's free plan allows 5 million rows read a day and refuses every query after that until midnight UTC, so sync and reminders would fail. Three times 1,440 minutes a day reaches it at about 1,150 items. Fix: a partial index per search (as `captures_to_tidy` has), in one small migration.
 
 - Real push delivery (reminders, digest) is only fully proven on the phone, and those tests are not finished.
 - Undo after a grocery merge does not lower the merged quantity again.

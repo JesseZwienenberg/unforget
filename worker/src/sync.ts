@@ -91,6 +91,8 @@ ON CONFLICT (id) DO UPDATE SET
   -- is taken, but the content stays the sorter's (${STALE}).
   capture_id = ${keep('capture_id')},
   list = ${keep('list')},
+  -- The app's own text, from before he changed it by hand for the first time (tidy/words.ts learns from it).
+  edited_from = CASE WHEN ${SAME_TITLE} THEN items.edited_from ELSE COALESCE(items.edited_from, items.tidied, items.title) END,
   -- The tidied text is the server's too. It belongs to the words as heard: a new text replaces both.
   tidied = CASE WHEN ${SAME_TITLE} THEN items.tidied ELSE NULL END,
   -- headline is the server's. A new text makes it stale: clear it, so a new one is made.

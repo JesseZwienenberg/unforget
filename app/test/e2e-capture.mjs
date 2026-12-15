@@ -175,7 +175,7 @@ try {
   await phone.context.setOffline(true);
   await phone.page.evaluate(() => window.dispatchEvent(new Event('offline')));
   await phone.capture('over 10 minuten oven uit');
-  await phone.page.getByText(/^Saved → Personal · ⏰ \d\d:\d\d · Oven uit/).waitFor({ timeout: 5000 });
+  await phone.page.getByText(/^Saved → Personal · ⏰ (tomorrow )?\d\d:\d\d · Oven uit/).waitFor({ timeout: 5000 });
   await phone.page.locator('.toast').getByText('not scheduled yet: offline').waitFor({ timeout: 5000 });
   if ((await phone.box.inputValue()) !== '') throw new Error('box was not cleared');
   if (!(await phone.box.evaluate((el) => el === document.activeElement))) throw new Error('box lost focus after saving');

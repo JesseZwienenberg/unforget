@@ -20,6 +20,7 @@ import { recordTidyCost, recordTokens, reserveTidyCall } from '../usage';
 import { parseTidyOutput } from './output';
 import { partsOf, tidyText } from './parts';
 import { buildTidyRequest, TIDY_TOOL_NAME, type TidyInput } from './prompt';
+import { knownWords } from './words';
 
 /** Sends one message, or a part of one, to the model. Throws on any failure. */
 export type Tidier = (input: TidyInput, timeoutMs: number) => Promise<ModelAnswer>;
@@ -121,7 +122,7 @@ async function tidyOne(deps: TidyDeps, id: string, text: string, timeoutMs: numb
       // Count the cost before validating: a useless answer still cost money.
       await recordTidyCost(db, settings, now, answer.tokens);
       return parseTidyOutput(answer.output);
-    });
+    }, await knownWords(db, settings, id));
     if (done.text === null) throw new Error('strayed too far from what was heard');
     if (done.text.length > MAX_TEXT_LENGTH) throw new Error('too long'); // a change to it could never be synced
     const headline = await newTitle(deps, item, done.text);

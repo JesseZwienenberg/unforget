@@ -1,5 +1,6 @@
 // The prompt that turns what speech recognition wrote down for a long recording into the text
 // Jesse meant. Fixed system part; the message itself goes in the user message.
+import type { Known } from './check';
 
 /**
  * Claude Sonnet, not the Haiku that does everything else: on the eval set (made-up messages full
@@ -54,7 +55,7 @@ export const TIDY_TOOL = {
   },
 } as const;
 
-export interface TidyInput {
+export interface TidyInput extends Partial<Known> {
   /** What speech recognition wrote down: the whole message, or the next part of a very long one. */
   text: string;
   /** The end of the part before this one, already written out. */
@@ -64,7 +65,14 @@ export interface TidyInput {
 }
 
 export function buildTidyMessage(input: TidyInput): string {
+  const { names = [], corrected = [] } = input;
   return [
+    names.length
+      ? `Names and words from his other notes, spelled right: ${names.join(' | ')}. When the message has one of these spelled another way ("Karol" for "Carol"), it is misheard: write it like this. A name that is merely a bit like one of them ("Tim" and "Tom") is somebody else, and stays.`
+      : '',
+    corrected.length
+      ? `Words speech recognition got wrong before, and what he said there:\n${corrected.map(([heard, meant]) => `- ${heard} → ${meant}`).join('\n')}\nWhen one of these wrong words turns up again and the other one fits, it is misheard again.`
+      : '',
     input.before ? `This is the next part of a longer message. The part before it, already written out, ended like this (only to follow the story; do not write it again):\n<before>\n${input.before}\n</before>` : '',
     input.more ? 'The message goes on after this part, so its last sentence may stop halfway.' : '',
     `Message:\n<message>\n${input.text}\n</message>`,

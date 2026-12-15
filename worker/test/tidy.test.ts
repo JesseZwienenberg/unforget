@@ -75,7 +75,7 @@ describe('a message in parts', () => {
   it('up to five minutes of talking goes in one call', async () => {
     const seen: TidyInput[] = [];
     const done = await tidyText(long(60).join(' '), writes(seen));
-    expect(seen).toEqual([{ text: long(60).join(' ') }]);
+    expect(seen).toEqual([{ text: long(60).join(' '), names: [], corrected: [] }]);
     expect(done).toMatchObject({ calls: 1, asHeard: 0, text: long(60).map(proper).join(' ') });
     expect(partsOf(long(60).join(' '))).toBe(1);
   });
@@ -194,7 +194,7 @@ describe('tidying a long recording', () => {
     expect(item).toMatchObject({ title: TITLE, list: 'thoughts' });
     const { cursor } = await pull();
     expect(await tidyPending(tidyDeps(), 2, 1000)).toMatchObject({ tidied: 1 });
-    expect(asked).toEqual([{ text: HEARD }]);
+    expect(asked).toEqual([{ text: HEARD, names: [], corrected: [] }]);
     expect(titled).toEqual([[TIDY, 'Schuur']]);
     // Only this item travels to the devices, and its updatedAt is the same: a device's own edit keeps winning.
     const changes = await pull(cursor);
