@@ -8,6 +8,8 @@ export const SAVED = 12;
 export const SAVED_WITH_TIME = [12, 70, 12];
 /** A short tick for ticking a row off. */
 export const DONE = 10;
+/** Long buzzes nobody misses: a long message stopped listening by itself, while you may still be talking. */
+export const CUT_OFF = [250, 120, 250, 120, 250];
 
 export function feel(pattern: number | number[]): void {
   try {

@@ -1,14 +1,24 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { flushSync, onMount } from 'svelte';
   import { app } from '../lib/app.svelte';
+  import { keepAwake } from '../lib/awake';
+  import { DONE, feel } from '../lib/feel';
   import { KeyboardWatch } from '../lib/keyboard';
-  import { HOLD_MS, canListen, listen, type Outcome, type SpeechLang } from '../lib/speech';
+  import { HOLD_MS, canListen, listen, type Listening, type Outcome, type SpeechLang } from '../lib/speech';
 
   let input: HTMLInputElement;
   const speech = canListen();
   /** The language being listened to, or null when not listening. */
   let listening = $state<SpeechLang | null>(null);
-  let stopListening: (() => void) | null = null;
+  const listeningHint = $derived(`Listening (${listening === 'en-US' ? 'English' : 'Dutch'})…`);
+  let session: Listening | null = null;
+  /** A long message (the Long button while listening): pauses don't end it, only the stop button does. */
+  let long = $state(false);
+  /** How long this recording has been going, in seconds. */
+  let seconds = $state(0);
+  const clock = $derived(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`);
+  let ticking: ReturnType<typeof setInterval> | undefined;
+  let letSleep: (() => void) | undefined;
   /** The mic has been held long enough for English. */
   let held = $state(false);
   let pressedAt: number | null = null;
@@ -17,6 +27,12 @@
   // The app opens on Home without the keyboard: you read first, and tap the box to type.
   onMount(() => {
     app.focusBox = () => input.focus();
+    app.endSpeech = () => {
+      session?.stop();
+      long = false;
+      flushSync(); // the box is back right away, so search can open the keyboard
+      return listening !== null;
+    };
     app.restoreText = (value) => {
       if (!app.boxText) app.boxText = value;
     };
@@ -25,7 +41,7 @@
     // keyboard up by itself. Half-typed text keeps the box, to carry on where you were.
     const leave = () => {
       if (document.visibilityState !== 'hidden') return;
-      stopListening?.(); // leaving while speaking saves what was heard
+      session?.stop(); // leaving while speaking saves what was heard
       if (!app.boxText.trim()) input.blur();
     };
     document.addEventListener('visibilitychange', leave);
@@ -53,7 +69,7 @@
       window.removeEventListener('resize', measure);
       window.visualViewport?.removeEventListener('resize', measure);
       document.removeEventListener('pointerdown', touch, true);
-      stopListening?.();
+      session?.stop();
     };
   });
 
@@ -120,33 +136,55 @@
   }
 
   function toggle(lang: SpeechLang) {
-    if (listening) {
-      stopListening?.();
-      return;
-    }
+    if (listening) return session?.stop();
     listening = lang;
     app.boxText = '';
-    const stop = listen(
+    letSleep = keepAwake();
+    const since = performance.now();
+    ticking = setInterval(() => (seconds = Math.floor((performance.now() - since) / 1000)), 250);
+    const started = listen(
       lang,
       (heard) => {
+        app.keepSpeech(heard);
+        if (app.searching) return;
         app.boxText = heard;
         requestAnimationFrame(() => (input.scrollLeft = input.scrollWidth)); // the newest words in view
       },
       finish,
     );
-    if (listening) stopListening = stop;
+    if (listening) session = started;
+  }
+
+  function goLong() {
+    long = true;
+    feel(DONE);
+    session?.goLong();
   }
 
   function finish(result: Outcome) {
     listening = null;
-    stopListening = null;
-    app.boxText = result.keep ?? '';
-    if (result.say) app.say(result.say, result.warning);
-    if (result.save) void app.capture(result.save, 'typed', { spoken: true });
+    session = null;
+    long = false;
+    seconds = 0;
+    clearInterval(ticking);
+    letSleep?.();
+    // Search has the box now: words that would go back into it are saved instead.
+    const save = result.save ?? (app.searching ? result.keep : undefined);
+    if (!app.searching) app.boxText = result.keep ?? '';
+    // Once saved (or back in the box) the copy kept for a crash can go.
+    if (save) void app.capture(save, 'typed', { spoken: true, warning: result.save ? result.warning : result.say }).then(() => app.keepSpeech(''));
+    else {
+      app.keepSpeech('');
+      if (result.say) app.say(result.say, result.warning);
+    }
   }
 </script>
 
-<form onsubmit={submit} class:searching={app.searching} role={app.searching ? 'search' : undefined}>
+<form onsubmit={submit} class:searching={app.searching} class:long role={app.searching ? 'search' : undefined}>
+  {#if long}
+    <!-- What was said so far: grows with the message, then scrolls, with the newest words in view. -->
+    <div class="said"><p class:none={!app.boxText}>{app.boxText || listeningHint}</p></div>
+  {/if}
   <input
     bind:this={input}
     bind:value={app.boxText}
@@ -156,14 +194,21 @@
     enterkeyhint={app.searching ? 'search' : 'send'}
     autocomplete="off"
     autocapitalize={app.searching ? 'off' : 'sentences'}
-    placeholder={listening ? `Listening (${listening === 'en-US' ? 'English' : 'Dutch'})…` : app.searching ? 'Search everything' : 'Type anything, press enter'}
+    placeholder={listening ? listeningHint : app.searching ? 'Search everything' : 'Type anything, press enter'}
     readonly={!!listening}
+    hidden={long}
     aria-label={app.searching ? 'Search' : 'Capture'}
   />
   {#if app.searching}
     <!-- pointerdown is cancelled so closing search leaves the keyboard as it is -->
     <button type="button" class="close" aria-label="Close search" onpointerdown={(e) => e.preventDefault()} onclick={() => app.closeSearch()}></button>
   {:else if speech && (listening || !app.boxText.trim())}
+    {#if long}
+      <span class="clock" role="timer">{clock}</span>
+      <span class="tip">Take your time, then tap stop.</span>
+    {:else if listening}
+      <button type="button" class="longer" aria-label="Long message: keep listening through pauses" onpointerdown={(e) => e.preventDefault()} onclick={goLong}>Long</button>
+    {/if}
     <!-- one element for mic and stop, so the tap that starts listening can't also stop it -->
     <button
       type="button"
@@ -271,6 +316,59 @@
     background: currentColor;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E")
       center / contain no-repeat;
+  }
+  /* A long message: the box opens up above the stop button, which stays where it was. */
+  .long {
+    flex-wrap: wrap;
+    height: auto;
+    padding-bottom: 0.3rem;
+  }
+  .said {
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    max-height: 42dvh;
+    padding: 0.85rem 0.85rem 0.35rem 1.15rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* reversed, a scroller starts at its end and stays there while the text grows */
+    display: flex;
+    flex-direction: column-reverse;
+    /* earlier lines fade out under the top edge */
+    mask-image: linear-gradient(to bottom, transparent, #000 0.85rem);
+  }
+  .said p {
+    margin: 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .said .none {
+    color: var(--muted);
+  }
+  .clock {
+    padding-left: 1.15rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .tip {
+    flex: 1;
+    min-width: 0;
+    padding: 0 0.7rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .longer {
+    width: auto;
+    margin-right: 0.45rem;
+    padding: 0 1rem;
+    border-radius: 1.4rem;
+    background: var(--chip);
+    color: var(--chip-ink);
+    box-shadow: none;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
   }
   .mic {
     touch-action: none;

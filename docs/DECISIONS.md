@@ -673,6 +673,22 @@ Jesse wants to speak very long messages (the recording itself is the next PR). A
 - Eval: 8 new cases (a project idea, a musing in Dutch and in English, points for a talk with a manager, a phone call with its background and "herinner me hier morgen om 9 uur aan", a long message to send, 28 groceries and 8 chores in one breath). All 121 existing cases stayed right in every run. The first note to the sorter made one item of the chores; naming the two kinds (a list, or anything else) fixed it. Then 129 and 128 of 129; the miss was the English musing filed under Personal once, with every word in it.
 - Revert: clean, except for a text over 10,000 characters saved in the meantime: the previous Worker refuses a change to it.
 
+## After v1: speaking a long message (Jesse, 15 Dec)
+
+Jesse wanted to speak a very long message: the 4-second rule leaves no time to think, and after a while the recording just stopped. His idea, agreed and built: an extra button that says beforehand that it will be a long one, with other rules.
+- **Long** sits next to the stop square while listening. So the box at rest stays as it was, the language choice (tap or hold) still works, and it can be tapped at the start or halfway. The 4-second rule stays for a normal recording: there it saves a tap.
+- Only the stop button ends a long message. Four exceptions: leaving the app, 5 minutes without a word (a forgotten recording), about half a minute of sessions that keep failing, and 48,000 characters. It is always saved, never put back in the box. When it was not your tap or your leaving, the toast says why and the phone gives three long buzzes: you may still be talking.
+- Why it stopped "after a while": Chrome on Android ends speech recognition as soon as the page is hidden (seen in Chromium's source), and the screen going off counts. Talking is not touching, so the screen went off. Now the screen stays on while listening (`navigator.wakeLock`), also for a normal recording. Leaving the app still ends it: a web app cannot listen in the background on Android.
+- When that happened the words went back into the box instead of being saved, because the app took Chrome's "aborted" for an error. They are now saved, as was meant on 1 Dec.
+- Chrome 157 changed speech recognition on Android: it sends finished sentences and marks the words that may still change. Before, every result was called final and repeated the whole utterance. The rule for those (a result with half of the previous one's words replaces it) would drop a finished sentence that looks like the one before it. The app now sees which kind of Chrome it has and keeps every finished sentence. Both kinds are tested.
+- A long message carries on when Chrome ends a session, hears nothing, is busy or loses its connection: a new session starts, after 0.25 to 4 seconds when they keep failing. Nothing from Chrome for 30 seconds also starts a new one, because some Android errors never reach the page. A word said in the split second of a restart can be missed, and Android may play its listening sound then; a web app cannot turn that off.
+- The box opens up and shows what was said, up to 42% of the screen, with the newest words in view (CSS only) and the time, so you can read back where you were.
+- While speaking, the words are also kept in `localStorage` (`unforget-spoken`). After a crash or a reload they are saved at the next start, with a warning in the toast.
+- Opening search while listening saves what was said, because search needs the box.
+- Not chosen: recording the sound and having the server write it out (Whisper). No restarts, and it understands Dutch and English mixed, but it changes the architecture. Plan B if words get lost in practice.
+- Tests: unit tests for every way a recording can end, in both kinds of Chrome; the browser test turns the clock through minutes of silence, a screen that goes off, a reload and search. Once by hand: 2,000 random recordings with pauses, failures and a hanging recogniser (50,000 sentences), none lost or doubled.
+- Frontend: 59.3 KB of the 80 KB budget (+1.2 KB). Revert: clean.
+
 ## Later
 
 Nothing yet.
