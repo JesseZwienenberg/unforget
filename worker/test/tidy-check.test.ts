@@ -1,0 +1,193 @@
+// The check on the tidied text: is it still what Jesse said? Every text here is made up.
+import { describe, expect, it } from 'vitest';
+import { checked, spokenWords } from '../src/tidy/check';
+
+const tidy = (heard: string, written: string, names?: string[]) => checked(heard, written.split('\n\n'), names);
+/** Only the changes matter: what was put right and what was not accepted. */
+const spots = (heard: string, written: string, names?: string[]) => {
+  const { fixed, refused } = tidy(heard, written, names);
+  return { fixed: fixed.map((f) => f.join(' → ')), refused: refused.map((r) => r.join(' → ')) };
+};
+// Enough other words around a spot, so that one change is never "too much of the text".
+const AROUND = 'en daarna zijn we met de trein naar huis gegaan omdat het al laat was en iedereen wilde slapen';
+
+describe('full stops, capitals and paragraphs', () => {
+  it('are the model’s, and change no word', () => {
+    const heard = 'ik ben gisteren naar Utrecht geweest Het was druk maar wel gezellig morgen ga ik weer werken';
+    const written = 'Ik ben gisteren naar Utrecht geweest. Het was druk, maar wel gezellig.\n\nMorgen ga ik weer werken.';
+    expect(tidy(heard, written)).toMatchObject({ text: written, fixed: [], refused: [] });
+  });
+
+  it('dashes, quotation marks and accents too; a bullet in front of a line goes', () => {
+    const heard = 'ze zei kom je ook en ik zei een keer is genoeg of niet en toen bleef het stil';
+    const written = 'Ze zei: "Kom je ook?" En ik zei: één keer is genoeg – of niet?\n\n- En toen bleef het stil.';
+    expect(tidy(heard, written).text).toBe('Ze zei: "Kom je ook?" En ik zei: één keer is genoeg – of niet?\n\nEn toen bleef het stil.');
+  });
+
+  it('says where each sentence starts, counted in the words as heard', () => {
+    const { starts } = tidy('ik ga naar huis morgen bel ik je dan praten we verder', 'Ik ga naar huis. Morgen bel ik je.\n\nDan praten we verder.');
+    expect(starts).toEqual([
+      { at: 0, word: 0, paragraph: false },
+      { at: 17, word: 4, paragraph: false },
+      { at: 36, word: 8, paragraph: true },
+    ]);
+  });
+});
+
+describe('words put right', () => {
+  it.each([
+    ['a word that sounds like the right one', 'ik moet de vaas nog ophangen', 'ik moet de was nog ophangen', 'vaas → was'],
+    ['a wrong ending', 'ik vindt dat een goed plan', 'ik vind dat een goed plan', 'vindt → vind'],
+    ['a name that was ordinary words', 'neem een jas mee Wanda gaat het regenen', 'neem een jas mee, want dan gaat het regenen', 'Wanda → want dan'],
+    ['ordinary words that were one word', 'de nieuwe versie kunnen we morgen de plooien', 'de nieuwe versie kunnen we morgen deployen', 'de plooien → deployen'],
+    ['a word cut in two', 'de test omgeving ligt eruit', 'de testomgeving ligt eruit', 'test omgeving → testomgeving'],
+    ['two words written as one', 'ik heb erg enoeg van', 'ik heb er genoeg van', 'erg enoeg → er genoeg'],
+    ['a little word that was swallowed', 'ik weet dat je niks kan doen', 'ik weet dat je er niks aan kan doen', ' → er'],
+    ['a little word for another', 'kijken of ze dan eventueel lukt', 'kijken of het dan eventueel lukt', 'ze → het'],
+    ['a place, in English', 'we drive to the aisle of white', 'we drive to the Isle of Wight', 'aisle → Isle'],
+    ['a number that was misheard', 'we stay there for free nights', 'we stay there for three nights', 'free → three'],
+  ])('%s', (_, heard, written, spot) => {
+    const { text, fixed, refused } = tidy(`${heard} ${AROUND}`, `${written} ${AROUND}`);
+    expect(refused).toEqual([]);
+    expect(fixed.map((f) => f.join(' → '))).toContain(spot);
+    expect(text?.toLowerCase()).toBe(`${written} ${AROUND}`.toLowerCase());
+  });
+
+  it('something said twice, or started over, is written once', () => {
+    expect(spots(`dan ga ik ik morgen ${AROUND}`, `Dan ga ik morgen ${AROUND}`)).toEqual({ fixed: ['ik → '], refused: [] });
+    expect(spots(`en dan moeten we en dan moeten we eerst bellen ${AROUND}`, `En dan moeten we eerst bellen ${AROUND}`).refused).toEqual([]);
+    expect(spots(`ik wilde uhm nog iets zeggen ${AROUND}`, `Ik wilde nog iets zeggen ${AROUND}`)).toEqual({ fixed: ['uhm → '], refused: [] });
+  });
+
+  it('a name only becomes another name when the app knows that name', () => {
+    const [heard, written] = [`ik heb Anoek gesproken ${AROUND}`, `Ik heb Anouk gesproken ${AROUND}`];
+    expect(tidy(heard, written).text).toContain('Ik heb Anoek gesproken');
+    expect(tidy(heard, written, ['Padel', 'Anouk']).text).toContain('Ik heb Anouk gesproken');
+  });
+});
+
+describe('what goes back to the words as heard', () => {
+  it.each([
+    ['not', 'ik vind het niet erg', 'ik vind het erg'],
+    ['a “not” that was never said', 'ik vind het erg', 'ik vind het niet erg'],
+    ['none for one', 'ik heb een idee', 'ik heb geen idee'],
+    ['none for one, said twice', 'ik heb geen een idee', 'ik heb een idee'],
+    ['another number', 'we komen om vier uur', 'we komen om vijf uur'],
+    ['a number in digits', 'het nummer is 4471920 volgens haar', 'het nummer is 4471820 volgens haar'],
+    ['another day', 'ik kan dinsdag wel', 'ik kan donderdag wel'],
+    ['somebody else', 'dat heb ik gezegd', 'dat heb jij gezegd'],
+    ['another word that sounds nothing like it', 'ik was boos op hem', 'ik was teleurgesteld op hem'],
+    ['a word that says something and was never said', 'ik ga er naartoe', 'ik ga er graag naartoe'],
+    ['another order of words', 'dat wil ik gelijk even zeggen', 'dat wil ik even gelijk zeggen'],
+    ['a translation', 'de meeting is verplaatst', 'de vergadering is verplaatst'],
+  ])('%s', (_, heard, written) => {
+    expect(tidy(`${heard} ${AROUND}`, `${written} ${AROUND}`).text?.toLowerCase()).toBe(`${heard} ${AROUND}`);
+  });
+
+  it('a sentence the model skipped comes back, as a sentence', () => {
+    const heard = `de klant was blij met de demo de knop werkte alleen niet dat lossen we morgen op ${AROUND}`;
+    expect(tidy(heard, `De klant was blij met de demo. Dat lossen we morgen op ${AROUND}.`).text).toBe(`De klant was blij met de demo. De knop werkte alleen niet. Dat lossen we morgen op ${AROUND}.`);
+  });
+
+  it('a sentence the model made up goes, with its full stop', () => {
+    const heard = `de klant was blij met de demo dat lossen we morgen op ${AROUND}`;
+    const { text } = tidy(heard, `De klant was blij met de demo. Dat is mooi nieuws! Dat lossen we morgen op ${AROUND}.`);
+    expect(text).toBe(`De klant was blij met de demo. Dat lossen we morgen op ${AROUND}.`);
+  });
+
+  it('words taken out or put back leave the sentence around them whole', () => {
+    expect(tidy(`we gaan naar huis ${AROUND}`, `We gaan graag samen naar huis, hoor. En daarna${AROUND.slice(9)}`).text).toBe(`We gaan naar huis. En daarna${AROUND.slice(9)}`);
+    expect(tidy(`volgens mij gaan we naar huis ${AROUND}`, `Gaan we naar huis? ${AROUND}`).text).toBe(`Volgens mij gaan we naar huis? ${AROUND}`);
+    expect(tidy(`het was druk eigenlijk best wel gezellig ook ${AROUND}`, `Het was druk.\n\nGezellig ook. ${AROUND}`).text).toBe(`Het was druk. Eigenlijk best wel.\n\nGezellig ook. ${AROUND}`);
+  });
+});
+
+describe('a text the model made its own', () => {
+  const heard =
+    'ik heb gisteren met de aannemer gesproken over de keuken en hij zei dat het zeker nog drie weken duurt voordat de kastjes er zijn want de fabriek heeft vertraging dus we moeten nog even geduld hebben en tot die tijd koken we gewoon op het gasstelletje van de camping';
+  it('is not used: a summary, an answer, a translation, or nothing at all', () => {
+    for (const written of [
+      'De aannemer zegt dat de keuken nog drie weken duurt door vertraging bij de fabriek.',
+      'Hier is de uitgeschreven tekst van je bericht.',
+      'Yesterday I spoke with the contractor about the kitchen and he said it will certainly take another three weeks before the cabinets arrive because the factory is delayed.',
+      '',
+      '…',
+    ]) {
+      expect(tidy(heard, written).text).toBeNull();
+    }
+    expect(checked(heard, [])).toMatchObject({ text: null });
+    expect(checked('', ['Iets'])).toMatchObject({ text: null });
+  });
+
+  it('is not used when it is cut off halfway', () => {
+    expect(tidy(heard, 'Ik heb gisteren met de aannemer gesproken over de keuken en hij zei dat het zeker nog drie weken duurt.').text).toBeNull();
+  });
+});
+
+describe('whatever the model does', () => {
+  // A small random generator with a fixed seed, so a failure can be repeated.
+  let seed = 7;
+  const random = (n: number) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return Math.floor((seed / 2147483648) * n);
+  };
+  const VOCABULARY =
+    'huis tuin keuken boom fiets regen trein koffie gisteren mooi lang kort rood groen denken lopen praten werken slapen eten drinken water brood kaas licht donker straat winkel buurman dokter'.split(' ');
+  const word = () => VOCABULARY[random(VOCABULARY.length)]!;
+  const core = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+  /** Whether `got` is `heard` with the spots in `fixed` changed, in that order, and nothing else. */
+  function follows(heard: string[], got: string[], fixed: [string, string][]): boolean {
+    const split = (t: string) => t.split(/\s+/).map(core).filter(Boolean);
+    const spots = fixed.map(([was, now]) => [split(was), split(now)] as const);
+    const at = (list: string[], i: number, part: string[]) => part.every((w, n) => list[i + n] === w);
+    const seen = new Set<string>();
+    const todo: [number, number, number][] = [[0, 0, 0]];
+    while (todo.length) {
+      const [i, j, n] = todo.pop()!;
+      if (i === heard.length && j === got.length && n === spots.length) return true;
+      if (seen.has(`${i} ${j} ${n}`)) continue;
+      seen.add(`${i} ${j} ${n}`);
+      if (i < heard.length && core(heard[i]!) === got[j]) todo.push([i + 1, j + 1, n]);
+      const spot = spots[n];
+      if (spot && at(heard.map(core), i, spot[0]) && at(got, j, spot[1])) todo.push([i + spot[0].length, j + spot[1].length, n + 1]);
+    }
+    return false;
+  }
+
+  it('the text holds exactly the words as heard, apart from the spots it reports as put right', () => {
+    let used = 0;
+    for (let round = 0; round < 400; round++) {
+      const heard = Array.from({ length: 40 + random(80) }, word);
+      const written: string[] = [];
+      let opens = true; // the model writes proper sentences: a capital after every end
+      const write = (w: string) => {
+        written.push(opens ? w[0]!.toUpperCase() + w.slice(1) : w);
+        opens = false;
+      };
+      for (const w of heard) {
+        const dice = random(40);
+        if (dice === 0) continue; // left out
+        if (dice === 1) write(word()); // made up
+        write(dice === 2 ? word() : dice === 3 ? `${w}e` : w); // another word, another ending
+        if (random(9) === 0) {
+          const mark = ['.', ',', '?', '!', '…'][random(5)]!;
+          written[written.length - 1] += mark;
+          opens = mark !== ',';
+          if (opens && random(4) === 0) written[written.length - 1] += '\n\n';
+        }
+      }
+      const { text, fixed } = tidy(heard.join(' '), written.join(' ').replace(/\n\n /g, '\n\n'));
+      if (text === null) continue;
+      used++;
+      expect(follows(heard, text.split(/\s+/).map(core).filter(Boolean), fixed), `round ${round}: ${text}`).toBe(true);
+      // Never two marks in a row, a sentence without a capital, or an empty paragraph.
+      expect(text).not.toMatch(/[.!?…,]{2}|\n\n\n|[.!?] \p{Ll}|^\p{Ll}/u);
+    }
+    expect(used).toBeGreaterThan(300); // most of these texts are close enough to be used
+  });
+});
+
+it('counts words the same way everywhere', () => {
+  expect(spokenWords(" 's avonds – om 10:30 …  uur ")).toEqual(["'s", 'avonds', 'om', '10:30', 'uur']);
+});

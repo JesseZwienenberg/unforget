@@ -33,7 +33,7 @@ jobs:
       - name: Run the eval set
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: npx vitest run --config vitest.eval.config.ts
+        run: npx vitest run --config vitest.eval.config.ts evals/tidy.eval.ts
       - name: Keep the raw model answers
         if: always()
         uses: actions/upload-artifact@v6
