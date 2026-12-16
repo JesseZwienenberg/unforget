@@ -104,7 +104,7 @@ export function splitCode(text: string): NamedCode | null {
 
 /** Words that say the number is a code. Not "postcode": that is an address. */
 const SAYS_CODE =
-  /(?<!\p{L})(?:(?!post|zip)\p{L}*codes?|pin|puk|wachtwoord(?:en)?|passwords?|ww|wi-?fi|\p{L}*slot(?:je)?|(?:pad)?lock|\p{L}*kluis(?:je)?|locker|safe|alarm|gate|poort|\p{L}*hek|slagboom|toegang)(?!\p{L})/iu;
+  /(?<!\p{L})(?:(?!post|zip)\p{L}*codes?|pin|puk|wachtwoord(?:en)?|passwords?|ww|wi-?fi|\p{L}*slot(?:je)?|(?:pad)?lock|\p{L}*kluis(?:je)?|locker|safe|alarm|poort|\p{L}*hek|slagboom|toegang)(?!\p{L})/iu;
 /** Words that say the number is something else: a number plate, a customer number, a size, an address, a birthday. */
 const SAYS_OTHER =
   /(?<!\p{L})(?:kenteken|nummerbord|plate|\p{L}*(?:nummer|number)|nr|iban|bsn|rekening|tel|telefoon|mobiel|phone|mobile|adres|address|postcode|\p{L}*(?:straat|laan|weg|plein|gracht|street|road)|\p{L}*maat|size|verjaardag|birthday)(?!\p{L})/iu;
@@ -121,6 +121,12 @@ export function isCodeFact(text: string): boolean {
   if (SAYS_CODE.test(text)) return found !== null || (/\d{3}/.test(text) && text.length <= MAX_FACT);
   return found !== null && !SAYS_OTHER.test(text);
 }
+
+/**
+ * Filed by the sorter, without the prefix: a code only when its words say so ("deurcode schuur
+ * 1975"), because here nobody said it is one.
+ */
+export const saysCode = (text: string): boolean => SAYS_CODE.test(text) && isCodeFact(text);
 
 /**
  * "Fietsslot: 4821": whether the words before the colon name the code itself, not a group on

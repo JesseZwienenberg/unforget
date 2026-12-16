@@ -49,6 +49,7 @@ function compare(expected: ExpectedItem, got: Settled | undefined, n: number, te
   if (expected.section && !expected.section.includes(got.grocery?.section ?? '')) say('section', expected.section, got.grocery?.section);
   if (expected.quantity !== undefined && (got.grocery?.quantity ?? null) !== expected.quantity) say('quantity', expected.quantity, got.grocery?.quantity ?? null);
   if (expected.unsorted !== undefined && got.unsorted !== expected.unsorted) say('unsorted', expected.unsorted, got.unsorted);
+  if (expected.topicNot !== undefined && got.topic?.toLowerCase() === expected.topicNot.toLowerCase()) say('topic', `not ${expected.topicNot}`, got.topic);
   if (expected.topic !== undefined && (got.topic ?? null)?.toLowerCase() !== expected.topic?.toLowerCase()) say('topic', expected.topic, got.topic ?? null);
   return p;
 }
