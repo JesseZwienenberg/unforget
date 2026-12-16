@@ -43,6 +43,9 @@ if (migrate.status !== 0) {
 // so the rest of this test keeps exercising the provisional (model unavailable) path,
 // and it gives every long thought the same short title.
 const SHORT_TITLE = 'Weekend in Lissabon';
+// The message it writes for a to-do that says "appen".
+const APP_TODO = 'Sanne appen of ze zaterdag mee wil';
+const APP_MESSAGE = 'Hoi! Heb je zin om zaterdag mee te gaan?';
 // And every private item the same cover title.
 const COVER = 'Even bijpraten';
 // A long recording: what speech recognition wrote down, and how the model writes it out. The
@@ -71,6 +74,10 @@ const model = createServer((req, res) => {
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't2', name: tool, input: { title } }], usage }));
       return;
     }
+    if (tool === 'write_message') {
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't4', name: tool, input: { message: APP_MESSAGE } }], usage }));
+      return;
+    }
     if (tool === 'write_out') {
       const input = { misheard: [], paragraphs: WRITTEN };
       void released.then(() => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't3', name: tool, input }], usage })));
@@ -86,8 +93,10 @@ const model = createServer((req, res) => {
       ? [item('vraag naar weekend', { list: 'thoughts', topic: 'ANOUK' })]
       : capture.startsWith('sorteer verhaal') || capture.startsWith('sorteer opname')
         ? [item('een label van het model')] // a long message: the app keeps the words itself
-        : // Melk with a section from before 9 Dec: it must still land in Food.
-        [grocery('melk', 'milk', 'Dairy & eggs'), grocery('brood', 'bread', 'Food'), item('tandarts bellen', { remindAt: '2030-01-07T07:45:00+01:00' })];
+        : capture.startsWith('sorteer appje')
+          ? [item(APP_TODO)]
+          : // Melk with a section from before 9 Dec: it must still land in Food.
+            [grocery('melk', 'milk', 'Dairy & eggs'), grocery('brood', 'bread', 'Food'), item('tandarts bellen', { remindAt: '2030-01-07T07:45:00+01:00' })];
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't1', name: 'file_items', input: { items } }], usage }));
   });
 }).listen(8788);
@@ -466,6 +475,23 @@ try {
   await fixTodo.getByRole('button', { name: 'Delete' }).click();
   await fixTodo.waitFor({ state: 'hidden' });
 
+  step('to-dos: the message written for "appen" opens WhatsApp, and one tap copies it');
+  await phone.capture('sorteer appje');
+  const appRow = phone.page.locator('main li', { hasText: APP_TODO });
+  await appRow.waitFor({ timeout: 10000 });
+  await appRow.locator('button.body').click();
+  await todoPopup.getByText(`“${APP_MESSAGE}”`, { exact: true }).waitFor({ timeout: 15000 });
+  const openLink = await todoPopup.getByRole('link', { name: 'Open WhatsApp with this message' }).getAttribute('href');
+  if (openLink !== `whatsapp://send?text=${encodeURIComponent(APP_MESSAGE)}`) throw new Error(`the WhatsApp link is ${openLink}`);
+  await todoPopup.getByRole('button', { name: 'Copy message' }).click();
+  await todoPopup.getByRole('button', { name: 'Copied ✓' }).waitFor({ timeout: 5000 });
+  const copiedApp = await phone.page.evaluate(() => navigator.clipboard.readText());
+  if (copiedApp !== APP_MESSAGE) throw new Error(`Copy message copied: ${JSON.stringify(copiedApp)}`);
+  await todoPopup.getByText(APP_TODO, { exact: true }).click();
+  const fixApp = phone.page.getByRole('dialog', { name: 'Fix item' });
+  await fixApp.getByRole('button', { name: 'Delete' }).click();
+  await fixApp.waitFor({ state: 'hidden' });
+
   step('to-dos: a long thought moved to Work keeps its short title');
   const moveText = 'Bespreken dat de releases elke keer te laat zijn omdat de review veel te lang duurt';
   await phone.tab('Thoughts');
@@ -751,7 +777,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 25) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 26) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 

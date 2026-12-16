@@ -92,7 +92,7 @@
     {#if item.status === 'open'}<button type="button" class="aside" onclick={putAside}>Not needed anymore</button>{/if}
   {:else}
     <VerbButtons {item} />
-    <CopyMessage text={item.title} />
+    <CopyMessage {item} />
   {/if}
   {#if heard}
     <button type="button" class="aside" aria-expanded={showHeard} onclick={toggleHeard}>{showHeard ? 'Hide what was heard' : 'Show what was heard'}</button>
