@@ -154,9 +154,11 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - "Vanavond half 12" is 23:30 tonight (PR #76; Jesse's report, 16 Dec: it became 11:30 in the morning once, and 20:00 the next day once). Code now works out a clock time with a part of the day and holds the sorter to it. Server only. Sorting eval 154 of 156. Waiting for Jesse's phone test, and for his answer: should "half 12" without "vanavond", said late in the evening, be that night too (now: 11:30 the next morning)?
 
+- Snooze by one day (PR #77; Jesse's request, 16 Dec: he does that often). "+1 day" in the snooze sheet, and "Snooze 1 day" as a choice for the notification buttons; it keeps the reminder's own time. Waiting for Jesse's phone test. Offered, waiting for his go: snoozing from the app itself. The snooze sheet only opens from a notification; for a reminder he swiped away he has to open the item and set a new time.
+
 ## Exact next step
 
-Newest first: Jesse tests "vanavond half 12" (PR #76), ticking off (PR #75), short recordings (PR #72) and Copy message (PR #71), Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
+Newest first: Jesse tests "+1 day" (PR #77), "vanavond half 12" (PR #76), ticking off (PR #75), short recordings (PR #72) and Copy message (PR #71), Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
 
 Offered to him on 16 Dec, waiting for his go:
 - **Tidying up the long recordings he already had**: set `captures.tidy` to 1 for his spoken captures of more than 50 words, in a migration. Not enough by itself: before PR #65 the sorter could put up to three words right in the item's own text, and `wholeItem` in `worker/src/tidy/apply.ts` only takes an item whose text is exactly what was heard. Let it accept those too (with a test), and leave alone what Jesse changed himself.

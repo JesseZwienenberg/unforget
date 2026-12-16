@@ -18,7 +18,7 @@
 
   const presets = $derived(
     app.settings.snoozePresets
-      .map((id) => ({ id, label: snoozeLabel(id), at: resolveSnooze(id, app.now, app.settings) }))
+      .map((id) => ({ id, label: snoozeLabel(id), at: resolveSnooze(id, app.now, app.settings, item) }))
       .filter((p) => p.at !== null),
   );
 
@@ -72,6 +72,8 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+    /* the sheet (92dvh) less its header and padding: a long message shrinks to fit, the buttons don't */
+    max-height: calc(92dvh - 4.85rem - env(safe-area-inset-bottom));
   }
   p {
     margin: 0;
@@ -86,7 +88,7 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     /* a long message scrolls in its own box, so the snooze buttons stay in reach */
-    max-height: 35dvh;
+    min-height: 5rem;
     overflow-y: auto;
   }
   .muted {

@@ -214,6 +214,16 @@ describe('notification buttons', () => {
     expect(await applyAction(db.d1, work.id, `snooze:later@${shown}`, late, DEFAULT_SETTINGS)).toMatchObject({ ok: true, item: { remindAt: '2026-11-30T06:45:00.000Z' } });
   });
 
+  it("Snooze 1 day goes to the reminder's own time a day later, and stays there when it is pressed again", async () => {
+    await subscribe(PHONE);
+    const item = await add('p tomorrow again', iso(10)); // 14:10 local
+    await run(10);
+    const snoozed = { ok: true, item: { remindAt: '2026-11-28T13:10:00.000Z', notifiedAt: null, status: 'open' } };
+    expect(await applyAction(db.d1, item.id, 'snooze:1d', at(45), DEFAULT_SETTINGS)).toMatchObject(snoozed);
+    // The phone never got the answer and shows the reminder again: the same day, not one more.
+    expect(await applyAction(db.d1, item.id, 'snooze:1d', at(50), DEFAULT_SETTINGS)).toMatchObject(snoozed);
+  });
+
   it('snooze presets use the settings', async () => {
     const item = await add('p later', iso(10));
     const result = await applyAction(db.d1, item.id, 'snooze:tomorrow-morning', at(12), DEFAULT_SETTINGS);

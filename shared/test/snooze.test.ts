@@ -3,6 +3,7 @@ import { isLate, reminderPayload } from '../src/notify';
 import { DEFAULT_SETTINGS } from '../src/settings';
 import { actionLabel, atLocalTime, laterMoment, resolveSnooze, snoozeLabel } from '../src/snooze';
 import { withDefaults } from '../src/settings';
+import { localClock } from '../src/time';
 
 const S = DEFAULT_SETTINGS; // Europe/Amsterdam, morning 07:45, evening 20:00
 const at = (iso: string) => new Date(iso);
@@ -76,7 +77,7 @@ describe('the Later button picks the moment', () => {
     const preset = 'later@2026-11-27T19:00:00.000Z';
     expect(resolveSnooze(preset, at('2026-11-27T12:00:00.000Z'), S)?.toISOString()).toBe('2026-11-27T19:00:00.000Z');
     expect(resolveSnooze(preset, at('2026-11-27T21:00:00.000Z'), S)?.toISOString()).toBe('2026-11-28T06:45:00.000Z');
-    expect(resolveSnooze(preset, at('2026-11-27T21:00:00.000Z'), S, 'work')?.toISOString()).toBe('2026-11-30T06:45:00.000Z');
+    expect(resolveSnooze(preset, at('2026-11-27T21:00:00.000Z'), S, { list: 'work' })?.toISOString()).toBe('2026-11-30T06:45:00.000Z');
     expect(resolveSnooze('later', at('2026-11-27T09:40:00.000Z'), S)?.toISOString()).toBe('2026-11-27T19:00:00.000Z');
     expect(resolveSnooze('later@nonsense', at('2026-11-27T09:40:00.000Z'), S)?.toISOString()).toBe('2026-11-27T19:00:00.000Z');
   });
@@ -124,6 +125,86 @@ describe('resolveSnooze', () => {
   it('rejects unknown presets', () => {
     expect(snooze('someday', '2026-11-27T12:00:00.000Z')).toBeNull();
     expect(snooze('0m', '2026-11-27T12:00:00.000Z')).toBeNull();
+    expect(snooze('0d', '2026-11-27T12:00:00.000Z')).toBeNull();
+  });
+});
+
+describe('+1 day', () => {
+  // Amsterdam, winter time (UTC+1): 18:00 local is 17:00Z. 26 Nov 2026 is a Thursday.
+  const oneDay = (remindAt: string | null, now: string, preset = '1d') => resolveSnooze(preset, at(now), S, { remindAt })?.toISOString() ?? null;
+  const THU_1800 = '2026-11-26T17:00:00.000Z';
+  const FRI_1800 = '2026-11-27T17:00:00.000Z';
+  const SAT_1800 = '2026-11-28T17:00:00.000Z';
+
+  it("is tomorrow at the reminder's own time, however late it is pressed", () => {
+    expect(oneDay(THU_1800, '2026-11-26T17:00:05.000Z')).toBe(FRI_1800);
+    expect(oneDay(THU_1800, '2026-11-26T17:25:00.000Z')).toBe(FRI_1800);
+    expect(oneDay(THU_1800, '2026-11-26T22:55:00.000Z')).toBe(FRI_1800); // 23:55
+    // 09:00, pressed at 22:00: tomorrow morning, although that is only 11 hours away.
+    expect(oneDay('2026-11-26T08:00:00.000Z', '2026-11-26T21:00:00.000Z')).toBe('2026-11-27T08:00:00.000Z');
+  });
+
+  it('counts from the day it is pressed when the reminder is older', () => {
+    expect(oneDay(THU_1800, '2026-11-27T07:00:00.000Z')).toBe(SAT_1800); // Friday 08:00
+    expect(oneDay('2026-11-20T17:00:00.000Z', '2026-11-26T20:00:00.000Z')).toBe(FRI_1800);
+  });
+
+  it('just after midnight it is still last night', () => {
+    const THU_2330 = '2026-11-26T22:30:00.000Z';
+    expect(oneDay(THU_2330, '2026-11-26T22:31:00.000Z')).toBe('2026-11-27T22:30:00.000Z');
+    expect(oneDay(THU_2330, '2026-11-26T23:10:00.000Z')).toBe('2026-11-27T22:30:00.000Z'); // 00:10 → that same evening
+    expect(oneDay(THU_1800, '2026-11-26T23:30:00.000Z')).toBe(FRI_1800); // 00:30
+  });
+
+  it('a reminder after midnight comes back the next night, never within four hours', () => {
+    const FRI_0030 = '2026-11-26T23:30:00.000Z';
+    const SAT_0030 = '2026-11-27T23:30:00.000Z';
+    expect(oneDay(FRI_0030, '2026-11-26T23:31:00.000Z')).toBe(SAT_0030);
+    expect(oneDay(FRI_0030, '2026-11-27T11:00:00.000Z')).toBe(SAT_0030); // Friday 12:00
+    expect(oneDay(FRI_0030, '2026-11-27T22:00:00.000Z')).toBe('2026-11-28T23:30:00.000Z'); // Friday 23:00: not in an hour and a half
+  });
+
+  it('keeps the clock time across both clock changes', () => {
+    // Sat 28 Mar 2026 18:00 CET → Sun 29 Mar 18:00 CEST: 23 hours
+    expect(oneDay('2026-03-28T17:00:00.000Z', '2026-03-28T17:05:00.000Z')).toBe('2026-03-29T16:00:00.000Z');
+    // Sat 24 Oct 2026 18:00 CEST → Sun 25 Oct 18:00 CET: 25 hours
+    expect(oneDay('2026-10-24T16:00:00.000Z', '2026-10-24T16:05:00.000Z')).toBe('2026-10-25T17:00:00.000Z');
+    // 02:30 does not exist on 29 Mar: 03:30
+    expect(oneDay('2026-03-28T01:30:00.000Z', '2026-03-28T01:31:00.000Z')).toBe('2026-03-29T01:30:00.000Z');
+  });
+
+  it('pressed twice it is still one day (the first press got through, its answer did not)', () => {
+    const once = oneDay(THU_1800, '2026-11-26T17:05:00.000Z');
+    expect(oneDay(once, '2026-11-26T17:06:00.000Z')).toBe(once);
+  });
+
+  it('without a reminder time it counts from now', () => {
+    expect(oneDay(null, '2026-11-26T14:12:40.000Z')).toBe('2026-11-27T14:12:00.000Z');
+    expect(oneDay(null, '2026-11-26T23:10:00.000Z')).toBe('2026-11-27T23:10:00.000Z'); // 00:10 → the next 00:10
+    expect(snooze('1d', '2026-11-26T14:12:00.000Z')).toBe('2026-11-27T14:12:00.000Z');
+  });
+
+  it('works for more days too', () => {
+    expect(oneDay(THU_1800, '2026-11-26T17:05:00.000Z', '2d')).toBe(SAT_1800);
+    expect(oneDay(THU_1800, '2026-11-26T17:05:00.000Z', '7d')).toBe('2026-12-03T17:00:00.000Z');
+  });
+
+  it('at any moment of the year: the same clock time, 4 to 44 hours from now', () => {
+    const H = 3_600_000;
+    const start = Date.parse('2026-01-01T00:00:00.000Z');
+    for (let i = 0; i < 4000; i++) {
+      // Steps that visit every hour of the day and every day of the year, without chance.
+      const now = new Date(start + ((i * 7919) % (365 * 24 * 60)) * 60_000);
+      const remindAt = new Date(now.getTime() - ((i * 611) % (72 * 60)) * 60_000);
+      const until = resolveSnooze('1d', now, S, { remindAt: remindAt.toISOString() })!;
+      const wait = (until.getTime() - now.getTime()) / H;
+      const seen = `${remindAt.toISOString()} pressed ${now.toISOString()} → ${until.toISOString()}`;
+      // An hour of slack for the two nights on which the clocks change.
+      expect(wait, seen).toBeGreaterThanOrEqual(3);
+      expect(wait, seen).toBeLessThanOrEqual(45);
+      const clock = localClock(remindAt, S.timeZone);
+      if (!/^02:/.test(clock)) expect(localClock(until, S.timeZone), seen).toBe(clock);
+    }
   });
 });
 
@@ -132,9 +213,13 @@ describe('labels', () => {
     expect(snoozeLabel('1h')).toBe('+1 hour');
     expect(snoozeLabel('3h')).toBe('+3 hours');
     expect(snoozeLabel('15m')).toBe('+15 min');
+    expect(snoozeLabel('1d')).toBe('+1 day');
+    expect(snoozeLabel('2d')).toBe('+2 days');
     expect(snoozeLabel('tonight')).toBe('Tonight');
     expect(actionLabel('done')).toBe('Done');
     expect(actionLabel('snooze:1h')).toBe('Snooze 1h');
+    expect(actionLabel('snooze:1d')).toBe('Snooze 1 day');
+    expect(actionLabel('snooze:2d')).toBe('Snooze 2 days');
     expect(actionLabel('snooze:tomorrow-morning')).toBe('Tomorrow morning');
   });
 });
