@@ -50,16 +50,18 @@ const plusMs = (date: Date, ms: number) => new Date(date.getTime() + ms).toISOSt
 /** Long items without a headline (or one typed by hand) that may be tried now, newest first. */
 async function candidates(db: D1Database, now: Date, limit: number): Promise<Candidate[]> {
   // Counting spaces and line breaks in SQL keeps short texts out cheaply; the
-  // exact word count is checked in code.
+  // exact word count is checked in code. This runs every minute: the index items_to_title
+  // (migration 0016) holds only what can match, and fits only as long as these conditions,
+  // with their numbers written out, stay the same.
   const { results } = await db
     .prepare(
       `SELECT id, list, title, tidied, topic FROM items
-       WHERE list IN (${TITLED_LISTS.map((l) => `'${l}'`).join(', ')}) AND deleted_at IS NULL AND headline IS NULL AND short_title IS NULL AND headline_tries < ?1
-         AND (headline_next_at IS NULL OR headline_next_at <= ?2)
-         AND (length(title) - length(replace(title, ' ', ''))) + (length(title) - length(replace(title, char(10), ''))) >= ?3
-       ORDER BY created_at DESC LIMIT ?4`,
+       WHERE list IN (${TITLED_LISTS.map((l) => `'${l}'`).join(', ')}) AND deleted_at IS NULL AND headline IS NULL AND short_title IS NULL AND headline_tries < ${MAX_HEADLINE_TRIES}
+         AND (headline_next_at IS NULL OR headline_next_at <= ?1)
+         AND (length(title) - length(replace(title, ' ', ''))) + (length(title) - length(replace(title, char(10), ''))) >= ${HEADLINE_AFTER_WORDS}
+       ORDER BY created_at DESC LIMIT ?2`,
     )
-    .bind(MAX_HEADLINE_TRIES, now.toISOString(), HEADLINE_AFTER_WORDS, limit * 4)
+    .bind(now.toISOString(), limit * 4)
     .all<Candidate>();
   return results.filter((c) => needsHeadline(c.title)).slice(0, limit);
 }

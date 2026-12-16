@@ -52,19 +52,21 @@ const plusMs = (date: Date, ms: number) => new Date(date.getTime() + ms).toISOSt
 /**
  * Open Personal and Work to-dos with "app" somewhere in them and no message yet, newest first.
  * The database can only look for the letters; `wantsMessage` decides (whole word, no quoted
- * message of its own).
+ * message of its own). Runs every minute: the index items_to_message (migration 0016) holds only
+ * what can match, and fits only as long as these conditions, with the number written out, stay
+ * the same.
  */
 async function candidates(db: D1Database, now: Date, limit: number): Promise<Candidate[]> {
   const { results } = await db
     .prepare(
       `SELECT id, list, title FROM items
        WHERE private = 0 AND list IN ('personal', 'work') AND status = 'open' AND deleted_at IS NULL
-         AND message IS NULL AND message_tries < ?1 AND lower(title) LIKE '%app%'
-         AND (message_next_at IS NULL OR message_next_at <= ?2)
-         AND (provisional = 0 OR created_at <= ?3)
-       ORDER BY created_at DESC LIMIT ?4`,
+         AND message IS NULL AND message_tries < ${MAX_MESSAGE_TRIES} AND lower(title) LIKE '%app%'
+         AND (message_next_at IS NULL OR message_next_at <= ?1)
+         AND (provisional = 0 OR created_at <= ?2)
+       ORDER BY created_at DESC LIMIT ?3`,
     )
-    .bind(MAX_MESSAGE_TRIES, now.toISOString(), plusMs(now, -UNSORTED_WAIT_MS), limit)
+    .bind(now.toISOString(), plusMs(now, -UNSORTED_WAIT_MS), limit)
     .all<Candidate>();
   return results;
 }

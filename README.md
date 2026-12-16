@@ -277,7 +277,7 @@ device. The one deploy-time setting is the list of allowed browser origins:
 | What                 | Cost                                                        |
 | -------------------- | ----------------------------------------------------------- |
 | GitHub Pages         | €0                                                          |
-| Cloudflare Worker+D1 | €0 (free plan: 100,000 requests/day; the app uses a tiny fraction) |
+| Cloudflare Worker+D1 | €0 (free plan: 100,000 requests and 5 million database rows read a day; the app uses a tiny fraction, and a test keeps the every-minute job from reading whole tables) |
 | Claude Haiku         | About $0.0003 per capture; capped at 300 calls/day (≈ $0.10). Short titles and cover titles are one more small call each, within the same cap |
 | Claude Sonnet        | Only for tidying up a long recording: about $0.008 a minute of talking, so ten minutes a week is about $0.35 a month. At most 40 calls a day (≈ $1.30) |
 | Speaking a capture   | €0 (Chrome's built-in speech recognition)                   |

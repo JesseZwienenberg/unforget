@@ -758,6 +758,15 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - Eval: 6 new cases (short codes in Dutch and English, a name in front, two codes in one capture, and "nieuw fietsslot kopen", which stays a to-do). Every case now starts with the Info groups Codes and Kantoor, as on Jesse's phone, and a new check, `topicNot`, says which group an item must not get. Result: sorting 134 of 135, every code right; the miss is the known flaky English musing. Covers 18 of 18, messages 18 of 18, titles 20 of 21 (the known "Call insurer"), tidy 98 of 104 as before.
 - Revert: clean; what was filed under Codes stays there.
 
+## After v1: the every-minute job reads only what waits (Jesse, 16 Dec)
+
+- The cron looks every minute for items that still need a short title, a cover title or a message. Those three searches read the whole items table (done, archived and deleted items too). D1's free plan allows 5 million rows read a day and refuses everything after that until midnight UTC: no sync, no reminders. At about 1,150 items the three searches alone used that up (measured: 4,988,160 rows a day).
+- **One partial index per search** (migration 0016), which holds only the items that still wait. Measured with the real job and the real migrations on a local D1: 14 rows a minute instead of 3,464 at 1,150 items and instead of 30,014 at 10,000, so about 20,000 a day at both sizes.
+- Not chosen: running the searches less often (titles and messages would come later, and the limit would still be reached one day), a column or table "still to do" (has to be kept right by every write; an index keeps itself right), the paid plan (a monthly cost for something the free one can do).
+- SQLite uses such an index only when the search has the same conditions, so the numbers in them (10 words, 5 attempts) are written out in the query instead of passed along. Changing one needs a new index.
+- The test `worker/test/cron-reads.test.ts` runs the whole every-minute job and asks SQLite how it looks up every query; one that reads a whole table fails the build. So it also guards searches that are added later.
+- Revert: clean. The indexes stay, change nothing for the previous Worker and even help it.
+
 ## Later
 
 Nothing yet.
