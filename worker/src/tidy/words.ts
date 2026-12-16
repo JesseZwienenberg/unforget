@@ -60,34 +60,36 @@ export const corrections = (before: string, after: string): [string, string][] =
 
 /** `captureId`: the recording this is for. Its own topic may have been made from a misheard name, so it does not count. */
 export async function knownWords(db: D1Database, settings: Settings, captureId: string): Promise<Known> {
-  // "Learn from my fixes" in Settings: off means nothing is learned from what he changes.
-  const { results: edits } = settings.llm.learnFromFixes
-    ? await db
-        .prepare(
-          `SELECT i.edited_from AS before, i.title AS after FROM items AS i JOIN captures AS c ON c.id = i.capture_id
-           WHERE i.edited_from IS NOT NULL AND i.deleted_at IS NULL AND i.list != 'info' AND c.spoken = 1
-           ORDER BY i.updated_at DESC LIMIT 50`,
-        )
-        .all<{ before: string; after: string }>()
-    : { results: [] };
-  // SQLite returns the other columns of the row that holds MAX(): the latest spelling of a topic.
-  const { results: topics } = await db
-    .prepare(
-      `SELECT topic, MAX(updated_at) AS used FROM items
-       WHERE list = 'thoughts' AND topic IS NOT NULL AND deleted_at IS NULL AND (capture_id IS NULL OR capture_id != ?1)
-       GROUP BY lower(topic) ORDER BY used DESC LIMIT 30`,
-    )
-    .bind(captureId)
-    .all<{ topic: string }>();
-  // What he typed is spelled right. Not Info: its codes never leave the server.
-  const { results: typed } = await db
-    .prepare(
+  // In one batch: a request may ask the database 50 things, and a batch counts as one (see index.ts).
+  const answers = await db.batch([
+    // SQLite returns the other columns of the row that holds MAX(): the latest spelling of a topic.
+    db
+      .prepare(
+        `SELECT topic, MAX(updated_at) AS used FROM items
+         WHERE list = 'thoughts' AND topic IS NOT NULL AND deleted_at IS NULL AND (capture_id IS NULL OR capture_id != ?1)
+         GROUP BY lower(topic) ORDER BY used DESC LIMIT 30`,
+      )
+      .bind(captureId),
+    // What he typed is spelled right. Not Info: its codes never leave the server. Latest first by
+    // `rev`, which has an index: by time, every recording would read the whole table.
+    db.prepare(
       `SELECT c.text FROM captures AS c
        WHERE c.source = 'typed' AND c.spoken = 0 AND c.deleted_at IS NULL
          AND NOT EXISTS (SELECT 1 FROM items AS i WHERE i.capture_id = c.id AND i.list = 'info')
-       ORDER BY c.captured_at DESC LIMIT 300`,
-    )
-    .all<{ text: string }>();
+       ORDER BY c.rev DESC LIMIT 300`,
+    ),
+    // "Learn from my fixes" in Settings: off means nothing is learned from what he changes.
+    ...(settings.llm.learnFromFixes
+      ? [
+          db.prepare(
+            `SELECT i.edited_from AS before, i.title AS after FROM items AS i JOIN captures AS c ON c.id = i.capture_id
+             WHERE i.edited_from IS NOT NULL AND i.deleted_at IS NULL AND i.list != 'info' AND c.spoken = 1
+             ORDER BY i.updated_at DESC LIMIT 50`,
+          ),
+        ]
+      : []),
+  ]);
+  const [topics, typed, edits = []] = answers.map((a) => a.results) as unknown as [{ topic: string }[], { text: string }[], { before: string; after: string }[]?];
 
   const corrected = new Map<string, [string, string]>();
   for (const { before, after } of edits) {
