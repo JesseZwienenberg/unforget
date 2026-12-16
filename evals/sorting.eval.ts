@@ -11,33 +11,12 @@ import { settle } from '../worker/src/sort/apply';
 import { createSorter } from '../worker/src/sort/llm';
 import { asMeant, canBeChecked, createListener, type Listener } from '../worker/src/sort/misheard';
 import { parseSortOutput } from '../worker/src/sort/output';
-import { CAPTURED_AT, CASES as ALL, KNOWN_INFO_GROUPS, KNOWN_TOPICS, type EvalCase, type ExpectedItem } from './cases';
+import { CAPTURED_AT, CASES, KNOWN_INFO_GROUPS, KNOWN_TOPICS, type EvalCase, type ExpectedItem } from './cases';
 import { HEARD_KNOWN } from './heard';
 
 const S = DEFAULT_SETTINGS;
 const PASS_RATE_NEEDED = 0.85;
 const PARALLEL = 4;
-// TEMPORARY, gone before the merge: only the captures that get another message now, twice.
-const LATE = '2026-11-26T20:15:00.000Z'; // 21:15
-const { fixes, topics } = ALL.find((c) => c.text === 'Jeroen appen')!;
-const WITH = { fixes, topics };
-const said = { spoken: true };
-const tonight = (time: string, text: string, more: Partial<EvalCase> = {}): EvalCase => ({ text, expect: [{ list: 'personal', remindAt: `2026-11-26 ${time}` }], at: LATE, ...more });
-const from = ALL.findIndex((c) => c.text === 'vanavond half 12 de oven uitzetten');
-const NEW: EvalCase[] = [
-  ...ALL.slice(from, ALL.findIndex((c) => c.text === 'Anouk vragen of ze vanavond om 11 uur nog wakker is') + 1),
-  ...ALL.filter((c) => c.text === 'vanmiddag om 4 uur tandarts' || c.text.startsWith('vanavond om 9 uur Anouk appen') || c.text.startsWith('vanavond tegen Demi zeggen')),
-  tonight('23:30', 'vanavond om 11:30 uur oven uitzetten', said),
-  tonight('23:30', 'oven uitzetten vanavond om 11:30 uur', { ...WITH, ...said }),
-  tonight('23:30', 'vanavond om 11:30 oven uitzetten', WITH),
-  tonight('23:30', 'vanavond 11:30 uur de oven uitzetten', { ...WITH, at: CAPTURED_AT }),
-  tonight('23:00', 'vanavond 11 uur oven uitzetten', WITH),
-  // More about time in the capture, so here the hint has to do it alone.
-  tonight('23:00', 'vanavond 11 uur brood uit de vriezer halen voor morgen', WITH),
-  { text: 'vanavond half 12 de oven uitzetten en morgen om 9 uur Bram bellen', expect: [{ list: 'personal', remindAt: '2026-11-26 23:30' }, { list: 'personal', remindAt: '2026-11-27 09:00' }], at: LATE },
-  { text: 'morgenochtend Bram bellen over de borrel om 6 uur', expect: [{ list: 'personal', title: '6 uur', remindAt: '2026-11-27 07:45' }] },
-];
-const CASES = [...NEW, ...NEW];
 
 type Settled = ReturnType<typeof settle>[number];
 interface Result {

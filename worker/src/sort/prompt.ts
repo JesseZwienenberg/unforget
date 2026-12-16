@@ -247,8 +247,13 @@ export function dayPartHints(text: string, capturedAt: Date, timeZone: string): 
   const hints: string[] = [];
   let rest = text;
   for (const said of saidTimes(text, capturedAt, timeZone)) {
+    // Standing apart, the two may not belong together. Between 07:00 and 22:59 the model reads that right by itself.
+    if (!said.beside && said.minutes >= 7 * 60 && said.minutes < 23 * 60) continue;
     rest = blank(rest, said);
-    const when = !said.beside ? `if "${said.words}" belongs to "${said.partWords}", it` : said.sure ? `"${said.words}"` : `if "${said.words}" is a clock time, it`;
+    let when = `"${said.words}"`;
+    if (!said.beside) when = `if ${when} belongs to "${said.partWords}", it`;
+    else if (!said.sure) when = `if ${when} is a clock time, it`;
+    else if (said.before) when = `in ${when} the clock time`;
     if (said.at) {
       const coming = said.part === 'night' && said.days === 0 ? ', when it is about the night to come' : '';
       // The app shows a deadline under its date: "voor vanavond 12 uur" must be there today.

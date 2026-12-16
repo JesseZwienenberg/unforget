@@ -137,19 +137,25 @@ export const CASES: EvalCase[] = [
   { text: 'morgen oma bellen', expect: [{ list: 'personal', title: 'oma bellen', remindAt: '2026-11-27 07:45', dueAt: null }] },
 
   // --- late in the evening, at night and early in the morning: a clock time with a part of the day
-  // (Jesse, 16 Dec: "vanavond half 12" became 11:30 in the morning once, and 20:00 the next day once)
+  // (Jesse, 16 Dec: "vanavond half 12" became 11:30 in the morning once, and 20:00 the next day once).
   { text: 'vanavond half 12 de oven uitzetten', expect: [{ list: 'personal', title: 'oven', titleLacks: ['half', '12'], remindAt: '2026-11-26 23:30' }] },
-  { text: 'vanavond half 12 de wasmachine leeghalen', expect: [{ list: 'personal', title: 'wasmachine', remindAt: '2026-11-26 23:30' }], at: LATE },
   { text: 'herinner me vanavond half twaalf aan mijn medicijnen', expect: [{ list: 'personal', title: 'medicijnen', remindAt: '2026-11-26 23:30' }], at: LATE, spoken: true },
+  // As speech recognition may write it: this became 11:30 the next morning,
+  { text: 'de was uit de machine halen vanavond om 11:30 uur', expect: [{ list: 'personal', title: 'was', remindAt: '2026-11-26 23:30' }], at: LATE, spoken: true },
+  // this 22:59,
+  { text: 'vanavond 11 uur de vaatwasser aanzetten', expect: [{ list: 'personal', title: 'vaatwasser', remindAt: '2026-11-26 23:00' }], at: LATE },
+  // this 20:00,
   { text: 'om 11 uur vanavond Bram bellen', expect: [{ list: 'personal', title: 'bram bellen', remindAt: '2026-11-26 23:00' }] },
+  // and this 12:00 in the afternoon.
+  { text: 'vanavond 12 uur de taart uit de vriezer halen', expect: [{ list: 'personal', title: 'taart', remindAt: '2026-11-27 00:00' }] },
   { text: 'vanavond de vaatwasser aanzetten om kwart voor 12', expect: [{ list: 'personal', title: 'vaatwasser', remindAt: '2026-11-26 23:45' }], at: LATE },
   { text: 'take out the bins tonight at 11:30', expect: [{ list: 'personal', title: 'bins', remindAt: '2026-11-26 23:30' }] },
-  { text: 'vanavond 12 uur de taart uit de vriezer halen', expect: [{ list: 'personal', title: 'taart', remindAt: '2026-11-27 00:00' }] },
   { text: 'vannacht om 3 uur naar de maansverduistering kijken', expect: [{ list: 'personal', title: 'maansverduistering', remindAt: '2026-11-27 03:00' }] },
   { text: 'morgenochtend half 7 de vuilnis buiten zetten', expect: [{ list: 'personal', title: 'vuilnis', remindAt: '2026-11-27 06:30' }] },
   { text: 'zaterdagavond 11 uur Demi ophalen van het station', expect: [{ list: 'personal', title: 'demi ophalen', remindAt: '2026-11-28 23:00' }] },
+  { text: 'vanavond voor 11 uur de planten water geven', expect: [{ list: 'personal', title: 'planten', onDate: '2026-11-26' }] },
   { text: 'uiterlijk vanavond 12 uur de belastingaangifte indienen', expect: [{ list: 'personal', title: 'belastingaangifte', dueAt: '2026-11-26' }] },
-  // ...while a clock time that belongs to something else in the note is not when to be reminded.
+  // ...while a clock time that is about something else is not when to be reminded.
   { text: 'vanavond Bram bellen over de afspraak om 11 uur', expect: [{ list: 'personal', title: '11 uur', remindAt: '2026-11-26 20:00' }] },
   { text: 'Anouk vragen of ze vanavond om 11 uur nog wakker is', expect: [{ list: 'personal', title: '11 uur', remindAt: null }] },
 

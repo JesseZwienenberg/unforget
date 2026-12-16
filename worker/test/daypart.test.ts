@@ -178,9 +178,10 @@ describe('what the model is told', () => {
     expect(hints('vanavond half 12 x en morgenochtend half 7 y')).toBe('"vanavond half 12" means 2026-11-26T23:30:00+01:00; "morgenochtend half 7" means 2026-11-27T06:30:00+01:00');
   });
 
-  it('with an "if" when the two may not belong together, or it may be no clock time', () => {
+  it('with an "if" when the two may not belong together or it may be no clock time, and what a deadline is', () => {
     expect(hints('vanavond de oven uit om half 12')).toBe('if "om half 12" belongs to "vanavond", it means 2026-11-26T23:30:00+01:00');
     expect(hints('morgenochtend 5 uur x')).toBe('if "morgenochtend 5 uur" is a clock time, it means 2026-11-27T05:00:00+01:00');
+    expect(hints('vanavond voor 11 uur de was uit de machine')).toBe('in "vanavond voor 11 uur" the clock time means 2026-11-26T23:00:00+01:00');
     expect(hints('vanavond rond 11 x')).toBe('if "vanavond rond 11" is a clock time, it means 2026-11-26T23:00:00+01:00');
   });
 
@@ -195,6 +196,10 @@ describe('what the model is told', () => {
     expect(hints('half 12 de oven uit')).toBe('"half 12" means 11:30 (so 11:30 or 23:30)');
     expect(hints('om 11 uur de oven uit')).toBe('if "om 11 uur" is a clock time with no day or part of day mentioned, it means 11:00 tomorrow');
     expect(hints('Anouk appen: "Ben je vanavond half 12 thuis?"')).toBe('"half 12" means 11:30 (so 11:30 or 23:30)');
+    // Told that it could go with "vanavond", the model left "om 10 uur" out of the text (eval, 16 Dec).
+    expect(hints('vanavond tegen Demi zeggen dat we om 10 uur bij het station afspreken')).toBe('if "om 10 uur" is a clock time with no day or part of day mentioned, it means 22:00 today');
+    expect(hints('morgenochtend Bram bellen over de borrel om 6 uur')).toBe('if "om 6 uur" is a clock time with no day or part of day mentioned, it means 18:00 today');
+    expect(hints('vanavond de was doen om 9 uur')).toBe('if "om 9 uur" is a clock time with no day or part of day mentioned, it means 21:00 today');
   });
 });
 
@@ -237,6 +242,8 @@ describe('the reminder the model made', () => {
     expect(held('vanmiddag vergadering van 3 tot 5 uur', '2026-11-26 15:00', AFTERNOON)).toBe('2026-11-26 15:00');
     // The alarm is for the morning: code does not make it half past six in the evening.
     expect(held('vanavond de wekker zetten op 6:30', '2026-11-27 06:30', LATE)).toBe('2026-11-27 06:30');
+    expect(held('morgenochtend Bram bellen over de borrel om 6 uur', '2026-11-27 18:00', AFTERNOON)).toBe('2026-11-27 18:00');
+    expect(held('Bram bellen over het feest vanavond om 11 uur', evening, AFTERNOON)).toBe(evening);
     // At the end of a question the time says when to ask.
     expect(held('Anouk vragen of het gelukt is vanavond half 12', evening, AFTERNOON)).toBe('2026-11-26 23:30');
   });

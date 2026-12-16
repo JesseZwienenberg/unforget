@@ -61,7 +61,9 @@ extracted, groceries given a canonical name, quantity and section. A thought get
 reusing the topics you already have (they are sent along with the capture), and keeps your
 exact words, except the time the sorter turned into its reminder ("Om 5 uur Demi vragen …"
 becomes "Demi vragen …" at 17:00; code checks that only time words went). A
-phone-computed reminder is not forced onto a thought. The model must answer
+phone-computed reminder is not forced onto a thought. A clock time with a part of the day
+("vanavond half 12", "tonight at 11") is worked out by code (`worker/src/sort/daypart.ts`): the model
+is told what it means, and an answer that says something else is put right. The model must answer
 through a forced tool call and its answer is validated before anything is stored. Sorting
 happens inside the sync request when it is fast enough (3.5 seconds, for a recording at most 8.5);
 otherwise the phone's provisional item stays and the cron retries. A prefix (`w `, `p `, `g `, `t `) always wins, and an
@@ -217,6 +219,9 @@ The app stores the token on the device and removes it from the address bar.
   the server wrote for you.
 - "in 10 min", "over een kwartier", "in an hour", "over 2 uur" set a reminder time at once;
   "morgen om 9", "vanavond", "voor vrijdag" and the like are understood a second later.
+- A clock time with a part of the day is exact: "vanavond half 12" is 23:30 tonight,
+  "morgenochtend half 7" is 06:30. Without one ("half 12"), it is the next such moment between
+  07:00 and 22:59.
 - Several things in one line ("melk, brood en bel de tandarts") become separate items.
 - Tap the toast to fix the list, time or title; Undo removes the capture.
 - Typing a to-do that is already on Personal or Work (same words, no time) does not make a

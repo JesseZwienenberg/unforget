@@ -83,6 +83,7 @@ interface Clock extends Span {
   exact: boolean;
   /** False when it may also be how long something takes ("5 uur"), a number of things ("rond 11") or money ("11.30"). */
   sure: boolean;
+  /** "voor half 12". */
   before: boolean;
 }
 
@@ -100,7 +101,9 @@ export interface SaidTime extends Span {
   at: string | null;
   /** False when the clock time stands apart from the part of the day, and may belong to something else in the note. */
   beside: boolean;
+  /** See Clock. */
   sure: boolean;
+  before: boolean;
   /** It can only be the moment of the to-do: no deadline, no end of something, and not inside a question or news ("vragen of ze vanavond om 11 uur kan"). */
   isWhen: boolean;
 }
@@ -139,8 +142,10 @@ const BETWEEN = /^\s+(?:(?:laat|vroeg|ergens|late|early)\s+)*$/iu;
 const DEADLINE = new RegExp(String.raw`(?<!\p{L})(?:${BEFORE}|deadline)[\s:]*$`, 'iu');
 /** "van 8 tot 10 uur vanavond" starts at 8. */
 const RANGE = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:\d{1,2}|${Object.keys(HOURS).join('|')})\s*(?:[-–/]|tot|t/m|en|of|to|till|until|and|or)\s*$`, 'iu');
-/** What a question or news starts with. A time halfway it is about something else than the reminder. */
+/** What a question or news starts with. A time halfway it is part of it, and says nothing about the reminder. */
 const CLAUSE = /(?<!\p{L})(?:of|dat|hoe|wat|waar|wanneer|if|whether|that|how|what|where|when)(?!\p{L})/iu;
+/** "Bram bellen over de afspraak om 11 uur": a time after this is mostly that of the appointment. */
+const ABOUT = /(?<!\p{L})(?:over|about)(?!\p{L})/iu;
 
 /** A number of minutes from the start of a local day, as a moment. */
 function momentOf(day: string, minutes: number, timeZone: string): string {
@@ -180,6 +185,8 @@ function find(text: string, capturedAt: Date, timeZone: string): { said: SaidTim
     // Else the one before it: "vanavond de oven uit om half 12".
     const part = next ?? parts.filter((p) => p.end <= clock.start).at(-1) ?? parts[0];
     if (!part) continue;
+    const between = open.slice(part.end <= clock.start ? part.end : 0, clock.start);
+    if (!next && (CLAUSE.test(between) || ABOUT.test(between))) continue;
     const [from, to] = RUNS[part.part];
     let minutes = clock.minutes;
     while (minutes < from) minutes += clock.exact ? DAY : DAY / 2;
@@ -187,7 +194,7 @@ function find(text: string, capturedAt: Date, timeZone: string): { said: SaidTim
     const beside = next !== undefined;
     const both = { start: Math.min(clock.start, part.start), end: Math.max(clock.end, part.end) };
     const before = open.slice(0, both.start);
-    const inside = CLAUSE.test(before) && /[\p{L}\p{N}]/u.test(open.slice(both.end));
+    const inside = ABOUT.test(before) || (CLAUSE.test(before) && /[\p{L}\p{N}]/u.test(open.slice(both.end)));
     const partWords = text.slice(part.start, part.end);
     const days = daysAhead(partWords);
     said.push({
@@ -201,6 +208,7 @@ function find(text: string, capturedAt: Date, timeZone: string): { said: SaidTim
       at: ahead(part.part, days, minutes, capturedAt, timeZone),
       beside,
       sure: clock.sure,
+      before: clock.before,
       isWhen: beside && clock.sure && !clock.before && !DEADLINE.test(before) && !RANGE.test(open.slice(0, clock.start)) && !inside,
     });
   }
@@ -231,8 +239,8 @@ export function heldToWords(text: string, capturedAt: Date, settings: Settings):
   const hold = (time: string): string => {
     const [day = '', clock = ''] = toInputValue(time, timeZone).split('T');
     if (!said.isWhen) {
-      // "vanavond Bram bellen over de afspraak om 11 uur": the clock time can be about something
-      // else, so any moment in that part of the day is fine.
+      // The clock time can be about something else ("vanavond de was doen, de film is om 11 uur"),
+      // so any moment in that part of the day is fine.
       const minutes = Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
       const fits = [minutes, minutes + DAY].some((m) => m >= from && m < to && (said.days === null || addDays(today, said.days + Math.floor(m / DAY)) === day));
       if (time > now && fits) return time;

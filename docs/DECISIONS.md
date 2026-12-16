@@ -812,6 +812,20 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - Not chosen: fewer cases in the sorting set (it fits), and Anthropic's batch processing (half the price, but a run could take up to a day).
 - Revert: clean, and the limits are gone.
 
+## After v1: "vanavond half 12" is 23:30 tonight (Jesse, 16 Dec)
+
+- Jesse said "vanavond half 12" and got a reminder at 11:30 in the morning once, and at 20:00 the next day once. Played back with the real sorter: written as "half 12" it was right 54 times out of 54, but speech recognition can also write "11:30", and then 7 of 22 were wrong: 11:30 in the morning (5) or the usual evening time, 20:00 (2). "Vanavond 11 uur" became 20:00, 22:00 or 22:59 (4 of 10), and "vanavond 12 uur" always noon. How his own two recordings were written can't be seen from here.
+- Why: for a clock time on its own the prompt says "the nearest one between 07:00 and 22:59", so 23:30 could not be the answer (22:59 is that rule taken literally). On top of that came the code's own hint for "om 11:30": "11:30 tomorrow", meant for a note without a part of the day.
+- **Code works it out, not the model** (`worker/src/sort/daypart.ts`): a part of the day (vanavond, morgenochtend, zaterdagavond, 's nachts, tonight) and a clock time, in Dutch and English, also as "11:30", "kwart voor 12", "om een uur of 11". An evening and a night run on after midnight: "vanavond 12 uur" is the midnight that ends today, and as a deadline it falls on today, because there the app has to show it.
+- It is used twice. The model gets it as a hint, in place of the old ones for that clock time. And its answer is held to it: when that is all the note says about time, a reminder for any other moment is put right. No reminder is made where the model made none ("Anouk vragen of ze vanavond om 11 uur nog wakker is").
+- The prompt itself is unchanged: new wording there has upset unrelated cases before. Of the 245 captures that were in the eval sets already, 243 get exactly the message they got before.
+- Standing apart ("vanavond de oven uit om half 12") the two mostly belong together, but not always. Then the hint starts with "if", and only an answer outside that evening is put right. After "over", "dat" or "of" the clock time is about something else ("Bram bellen over de borrel om 6 uur"): everything as before. A first version told the model there too, and it made a reminder at 06:00.
+- Left to the model, as before: "vanavond 2 uur sporten" (how long), a moment that is over, and the day of "vrijdagavond", which it reads off the calendar.
+- Not changed: "half 12" without "vanavond", said late in the evening, is still 11:30 the next morning. Asked Jesse.
+- Not on the phone: its quick parser still only knows "over 10 minuten" and the like. There the settings and the day would be needed too, and this way it works without a new app version.
+- Eval: 15 new cases, and a case can now have its own moment of capture (`at`), because much of this only goes wrong late in the evening. Result on the pull request: see PROGRESS.md.
+- Revert: clean.
+
 ## Later
 
 Nothing yet.
