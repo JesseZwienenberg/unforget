@@ -4,17 +4,18 @@
 export interface HeardCase {
   text: string;
   heard?: string;
-  meant?: string;
+  /** More than one when more than one is as good. */
+  meant?: string | string[];
 }
 
 export const HEARD_CASES: HeardCase[] = [
   // One word that was two, or the other way round, or cut in the wrong place.
   { text: 'leg de sleutel onder de mat zoetegene die komt schoonmaken erin kan', heard: 'zoetegene', meant: 'zodat degene' },
-  { text: 'moedig de verzekering nog bellen over de ruitschade of is dat al geregeld', heard: 'moedig', meant: 'moet ik' },
+  { text: 'moedig de verzekering nog bellen over de ruitschade of is dat al geregeld', heard: 'moedig', meant: ['moet ik', 'moeten we'] },
   { text: 'zoek even uit wat het kost om de keuken te laten schilderen en ofdat voor de kerst nog kan', heard: 'ofdat', meant: 'of dat' },
-  { text: 'hoeven we het feest van mama gaan aanpakken daar moeten we het zondag over hebben', heard: 'hoeven we', meant: 'hoe we' },
+  { text: 'hoeven we het feest van mama gaan aanpakken daar moeten we het zondag over hebben', heard: 'hoeven we', meant: ['hoe we', 'hoe gaan we'] },
   { text: 'een cadeau kopen voor de bruine loft van Lisa en Tom', heard: 'bruine loft', meant: 'bruiloft' },
-  { text: 'de tuinstoel zit los dus neem de in bus sleutel mee uit de schuur', heard: 'in bus sleutel', meant: 'inbussleutel' },
+  { text: 'de tuinstoel zit los dus neem de in bus sleutel mee uit de schuur', heard: 'in bus sleutel', meant: ['inbussleutel', 'imbussleutel'] },
   { text: 'de kat moet vrijdag naar de dierenarts voor zijn in enting', heard: 'in enting', meant: 'inenting' },
   { text: 'het rapport moet donderdag bij de klant zijn dus woensdag alles nog een keer na lopen', heard: 'na lopen', meant: 'nalopen' },
   { text: 'vanaf volgende maand elke week honderd euro op zij zetten voor de vakantie', heard: 'op zij', meant: 'opzij' },
@@ -25,14 +26,14 @@ export const HEARD_CASES: HeardCase[] = [
   { text: 'het gesprek met de bank is ver zet naar volgende week', heard: 'ver zet', meant: 'verzet' },
   { text: 'de logeerkamer moet nog op geruimd worden voordat opa en oma komen', heard: 'op geruimd', meant: 'opgeruimd' },
   { text: 'zorg datter genoeg drinken is voor zondag', heard: 'datter', meant: 'dat er' },
-  { text: 'put the ladder back in the shed sore can find it next time', heard: 'sore', meant: 'so we' },
+  { text: 'put the ladder back in the shed sore can find it next time', heard: 'sore', meant: ['so we', 'so i', 'so you'] },
   { text: 'check if the in voice for the kitchen has been paid', heard: 'in voice', meant: 'invoice' },
   { text: 'the shelf in the bathroom is falling a part so get some wood glue', heard: 'a part', meant: 'apart' },
   // One word that was another.
   { text: 'de planten op het balken hebben ook water nodig', heard: 'balken', meant: 'balkon' },
   { text: 'de bon van de schoenen bewaren want de garandeert loopt nog twee jaar', heard: 'garandeert', meant: 'garantie' },
   { text: 'Sanne vragen of ze het recept van die so nog heeft', heard: 'so', meant: 'soep' },
-  { text: 'vraag of de monteur ook naar de kraan in de badkamer kan kijken die drubbelt de hele nacht', heard: 'drubbelt', meant: 'druppelt' },
+  { text: 'vraag of de monteur ook naar de kraan in de badkamer kan kijken die drubbelt de hele nacht', heard: 'drubbelt', meant: ['druppelt', 'drupt'] },
   { text: 'de lamp in de hal is kapot een nieuwe halen met een grote vetting', heard: 'vetting', meant: 'fitting' },
   { text: 'als het zaterdag droog is kunnen we de schuur erven en anders een week later', heard: 'erven', meant: 'verven' },
   { text: 'ask the landlord weather the rent goes up in january', heard: 'weather', meant: 'whether' },
@@ -61,4 +62,51 @@ export const HEARD_CASES: HeardCase[] = [
   { text: 'the sourdough starter needs feeding twice a day this week' },
   { text: 'ask Priya if her cello teacher has room for one more' },
   { text: 'we should get a second key made for the bike lock' },
+];
+
+/** Made after the request was chosen on the ones above, to see how it does on recordings it was not tuned on. */
+export const HEARD_FRESH: HeardCase[] = [
+  { text: 'zet de grijze bak voor acht uur aan de straat anders nemen ze hemniet mee', heard: 'hemniet', meant: 'hem niet' },
+  { text: 'de kinderen mogen zaterdag langer opblijven mitsen hun kamer hebben opgeruimd', heard: 'mitsen', meant: 'mits ze' },
+  { text: 'exact net dat de bakker maandag dicht is dus zondag brood halen', heard: 'exact', meant: 'ik zag' },
+  { text: 'we kunnen beter eerst de muur doen en dan pas de vloer anders komt erver op', heard: 'erver op', meant: 'er verf op' },
+  { text: 'een bos bloemen halen voor de buurvrouw want ze heeft op de hond ge past', heard: 'ge past', meant: 'gepast' },
+  { text: 'voor de wandeling van zondag heb ik nog nieuwe veters nodig en een regen jas', heard: 'regen jas', meant: 'regenjas' },
+  { text: 'misschien is het beter om met de pond te gaan dan hoeven we niet om te rijden', heard: 'pond', meant: 'pont' },
+  { text: 'de hond heeft iets aan zijn pood dus morgen de dierenarts bellen', heard: 'pood', meant: 'poot' },
+  { text: 'een kwast kopen want die oude is helemaal hart geworden', heard: 'hart', meant: 'hard' },
+  { text: 'de fietsband is zacht dus even op pompen voor het weekend', heard: 'op pompen', meant: 'oppompen' },
+  { text: 'bij de bakker een taart bestellen voor twaalf personen met frambozen en slag room', heard: 'slag room', meant: 'slagroom' },
+  { text: 'vergeet de bon niet mee te nemen want anders krijgen we het geld niet te rug', heard: 'te rug', meant: 'terug' },
+  { text: 'zoek een recept voor die hartige taart met prei en gijtenkaas', heard: 'gijtenkaas', meant: 'geitenkaas' },
+  { text: 'de verlichting in de tuin doet het niet misschien is het de tijd schakelaar', heard: 'tijd schakelaar', meant: 'tijdschakelaar' },
+  { text: 'denk eraan dat de klok zondag een uur ter uggaat', heard: 'ter uggaat', meant: ['teruggaat', 'terug gaat'] },
+  { text: 'vraag bij de balie of er nog een plek is voor de cursus en wat het kos', heard: 'kos', meant: 'kost' },
+  { text: 'ik heb een leuk idee voor de verjaardag van Tom we huren een boot enne men zijn vrienden mee', heard: 'enne men', meant: ['en nemen', 'nemen'] },
+  { text: 'de wasmachine staat te schudden dus even kijken of die water pas staat', heard: 'water pas', meant: 'waterpas' },
+  { text: 'de school belt als Noor ziek is dus hou je tele foon bij je', heard: 'tele foon', meant: 'telefoon' },
+  { text: 'zondag bij mama eten en de foto\'s laten zien van de wintersjord', heard: 'wintersjord', meant: 'wintersport' },
+  { text: 'remind me to cancel the gym before it ran news at the end of the month', heard: 'ran news', meant: 'renews' },
+  { text: 'the dryer is making a noise so maybe the belt is lose', heard: 'lose', meant: 'loose' },
+  { text: 'we need to order new close for the baby in a bigger size', heard: 'close', meant: 'clothes' },
+  { text: 'send the photos to grandma and ask wen she wants to visit', heard: 'wen', meant: 'when' },
+  { text: 'clean the gutters be for the first frost', heard: 'be for', meant: 'before' },
+  { text: 'the neighbours are away so we have to water there plants twice a week', heard: 'there', meant: 'their' },
+  { text: 'als de zon schijnt gaan we naar het strand en anders doen we een spelletje' },
+  { text: 'de huisbaas mailen dat de ketel te weinig druk heeft' },
+  { text: 'de wekker op half zes zetten en de tas alvast klaarzetten' },
+  { text: 'het dak lekt weer bij de schoorsteen ik denk dat het lood vervangen moet worden' },
+  { text: 'Lisa is allergisch voor noten dus geen pesto maar tomatensaus maken' },
+  { text: 'een zeis lenen van de buurman voor het hoge gras' },
+  { text: 'de mol in de tuin heeft weer toegeslagen dus een klem zetten' },
+  { text: 'Jip en Fem ophalen van scouting' },
+  { text: 'een kilo mosselen halen voor vrijdag en een fles witte wijn' },
+  { text: 'de pipowagen moet geschuurd voor we hem verven' },
+  { text: 'de bas van Daan ophalen bij de gitaarbouwer' },
+  { text: 'opa zijn nitraatspray bij de apotheek halen' },
+  { text: 'een drevel en een doosje pluggen van acht kopen' },
+  { text: 'de was ophangen voor hij gaat stinken' },
+  { text: 'order new reeds for the clarinet before the concert' },
+  { text: 'the quinoa salad needs more lime and a bit of feta' },
+  { text: 'sand the dresser and give it two coats of milk paint' },
 ];
