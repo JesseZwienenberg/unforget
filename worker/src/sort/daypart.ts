@@ -104,7 +104,9 @@ export interface SaidTime extends Span {
   /** See Clock. */
   sure: boolean;
   before: boolean;
-  /** It can only be the moment of the to-do: no deadline, no end of something, and not inside a question or news ("vragen of ze vanavond om 11 uur kan"). */
+  /** Part of a question or news: "vragen of ze vanavond om 11 uur kan". */
+  inside: boolean;
+  /** It can only be the moment of the to-do: no deadline, no end of something, and not inside a question. */
   isWhen: boolean;
 }
 
@@ -144,6 +146,8 @@ const DEADLINE = new RegExp(String.raw`(?<!\p{L})(?:${BEFORE}|deadline)[\s:]*$`,
 const RANGE = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:\d{1,2}|${Object.keys(HOURS).join('|')})\s*(?:[-–/]|tot|t/m|en|of|to|till|until|and|or)\s*$`, 'iu');
 /** What a question or news starts with. A time halfway it is part of it, and says nothing about the reminder. */
 const CLAUSE = /(?<!\p{L})(?:of|dat|hoe|wat|waar|wanneer|if|whether|that|how|what|where|when)(?!\p{L})/iu;
+/** "herinner me eraan dat ik vanavond om 11 uur …": no news, but the to-do itself. */
+const REMINDS = /(?<!\p{L})(?:herinner|remind|vergeet|vergeten|forget|zorg|zorgen|denk|make\s+sure)(?:\s+(?:me|mij|er|eraan|ervoor|aan|even))*\s+(?:dat|that)(?!\p{L})/giu;
 /** "Bram bellen over de afspraak om 11 uur": a time after this is mostly that of the appointment. */
 const ABOUT = /(?<!\p{L})(?:over|about)(?!\p{L})/iu;
 
@@ -193,7 +197,7 @@ function find(text: string, capturedAt: Date, timeZone: string): { said: SaidTim
     if (minutes >= to) continue;
     const beside = next !== undefined;
     const both = { start: Math.min(clock.start, part.start), end: Math.max(clock.end, part.end) };
-    const before = open.slice(0, both.start);
+    const before = open.slice(0, both.start).replace(REMINDS, ' ');
     const inside = ABOUT.test(before) || (CLAUSE.test(before) && /[\p{L}\p{N}]/u.test(open.slice(both.end)));
     const partWords = text.slice(part.start, part.end);
     const days = daysAhead(partWords);
@@ -209,6 +213,7 @@ function find(text: string, capturedAt: Date, timeZone: string): { said: SaidTim
       beside,
       sure: clock.sure,
       before: clock.before,
+      inside,
       isWhen: beside && clock.sure && !clock.before && !DEADLINE.test(before) && !RANGE.test(open.slice(0, clock.start)) && !inside,
     });
   }

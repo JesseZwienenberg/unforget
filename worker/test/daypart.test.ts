@@ -178,6 +178,12 @@ describe('what the model is told', () => {
     expect(hints('vanavond half 12 x en morgenochtend half 7 y')).toBe('"vanavond half 12" means 2026-11-26T23:30:00+01:00; "morgenochtend half 7" means 2026-11-27T06:30:00+01:00');
   });
 
+  it('also after a question or "remind me that": there the time says when', () => {
+    expect(hints('Anouk vragen of het gelukt is vanavond om 11 uur')).toBe('"vanavond om 11 uur" means 2026-11-26T23:00:00+01:00');
+    expect(hints('herinner me eraan dat ik vanavond om 11 uur de oven uitzet')).toBe('"vanavond om 11 uur" means 2026-11-26T23:00:00+01:00');
+    expect(hints("don't forget that tonight at 11 the oven goes off")).toBe('"tonight at 11" means 2026-11-26T23:00:00+01:00');
+  });
+
   it('with an "if" when the two may not belong together or it may be no clock time, and what a deadline is', () => {
     expect(hints('vanavond de oven uit om half 12')).toBe('if "om half 12" belongs to "vanavond", it means 2026-11-26T23:30:00+01:00');
     expect(hints('morgenochtend 5 uur x')).toBe('if "morgenochtend 5 uur" is a clock time, it means 2026-11-27T05:00:00+01:00');
@@ -196,7 +202,8 @@ describe('what the model is told', () => {
     expect(hints('half 12 de oven uit')).toBe('"half 12" means 11:30 (so 11:30 or 23:30)');
     expect(hints('om 11 uur de oven uit')).toBe('if "om 11 uur" is a clock time with no day or part of day mentioned, it means 11:00 tomorrow');
     expect(hints('Anouk appen: "Ben je vanavond half 12 thuis?"')).toBe('"half 12" means 11:30 (so 11:30 or 23:30)');
-    // Told that it could go with "vanavond", the model left "om 10 uur" out of the text (eval, 16 Dec).
+    // Inside a question or news. Told what it means, the model left the time out of the text (eval, 16 Dec).
+    expect(hints('Anouk vragen of ze vanavond om 11 uur nog wakker is')).toBe('if "om 11 uur" is a clock time with no day or part of day mentioned, it means 11:00 tomorrow');
     expect(hints('vanavond tegen Demi zeggen dat we om 10 uur bij het station afspreken')).toBe('if "om 10 uur" is a clock time with no day or part of day mentioned, it means 22:00 today');
     expect(hints('morgenochtend Bram bellen over de borrel om 6 uur')).toBe('if "om 6 uur" is a clock time with no day or part of day mentioned, it means 18:00 today');
     expect(hints('vanavond de was doen om 9 uur')).toBe('if "om 9 uur" is a clock time with no day or part of day mentioned, it means 21:00 today');

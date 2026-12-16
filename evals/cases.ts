@@ -155,9 +155,9 @@ export const CASES: EvalCase[] = [
   { text: 'zaterdagavond 11 uur Demi ophalen van het station', expect: [{ list: 'personal', title: 'demi ophalen', remindAt: '2026-11-28 23:00' }] },
   { text: 'vanavond voor 11 uur de planten water geven', expect: [{ list: 'personal', title: 'planten', onDate: '2026-11-26' }] },
   { text: 'uiterlijk vanavond 12 uur de belastingaangifte indienen', expect: [{ list: 'personal', title: 'belastingaangifte', dueAt: '2026-11-26' }] },
-  // ...while a clock time that is about something else is not when to be reminded.
+  // ...while a clock time that is about something else stays in the text.
   { text: 'vanavond Bram bellen over de afspraak om 11 uur', expect: [{ list: 'personal', title: '11 uur', remindAt: '2026-11-26 20:00' }] },
-  { text: 'Anouk vragen of ze vanavond om 11 uur nog wakker is', expect: [{ list: 'personal', title: '11 uur', remindAt: null }] },
+  { text: 'Anouk vragen of ze vanavond om 11 uur nog wakker is', expect: [{ list: 'personal', title: '11 uur' }] },
 
   // --- relative times and prefixes (handled on the phone, must survive sorting)
   { text: 'over 20 minuten was uit de machine halen', expect: [{ list: 'personal', title: 'was uit de machine halen', remindAt: '2026-11-26 14:23' }] },

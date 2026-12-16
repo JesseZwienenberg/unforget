@@ -247,6 +247,8 @@ export function dayPartHints(text: string, capturedAt: Date, timeZone: string): 
   const hints: string[] = [];
   let rest = text;
   for (const said of saidTimes(text, capturedAt, timeZone)) {
+    // Told what a time inside a question means, the model left it out of the text (eval, 16 Dec).
+    if (said.inside) continue;
     // Standing apart, the two may not belong together. Between 07:00 and 22:59 the model reads that right by itself.
     if (!said.beside && said.minutes >= 7 * 60 && said.minutes < 23 * 60) continue;
     rest = blank(rest, said);

@@ -152,7 +152,7 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - A ticked-off row leaves sooner, after 0.2 s instead of 0.3 s (PR #75; Jesse's request, 16 Dec). Waiting for Jesse's phone test: is it short enough? The number is `STROKE_MS` in `ItemRow.svelte`; the two transitions of 0.18 s go along with it.
 
-- "Vanavond half 12" is 23:30 tonight (PR #76; Jesse's report, 16 Dec: it became 11:30 in the morning once, and 20:00 the next day once). Code now works out a clock time with a part of the day and holds the sorter to it. Server only. EVALRESULT Waiting for Jesse's phone test, and for his answer: should "half 12" without "vanavond", said late in the evening, be that night too (now: 11:30 the next morning)?
+- "Vanavond half 12" is 23:30 tonight (PR #76; Jesse's report, 16 Dec: it became 11:30 in the morning once, and 20:00 the next day once). Code now works out a clock time with a part of the day and holds the sorter to it. Server only. Sorting eval 154 of 156. Waiting for Jesse's phone test, and for his answer: should "half 12" without "vanavond", said late in the evening, be that night too (now: 11:30 the next morning)?
 
 ## Exact next step
 
