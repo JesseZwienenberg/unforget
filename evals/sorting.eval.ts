@@ -11,12 +11,16 @@ import { settle } from '../worker/src/sort/apply';
 import { createSorter } from '../worker/src/sort/llm';
 import { asMeant, canBeChecked, createListener, type Listener } from '../worker/src/sort/misheard';
 import { parseSortOutput } from '../worker/src/sort/output';
-import { CAPTURED_AT, CASES, KNOWN_INFO_GROUPS, KNOWN_TOPICS, type EvalCase, type ExpectedItem } from './cases';
+import { CAPTURED_AT, CASES as ALL, KNOWN_INFO_GROUPS, KNOWN_TOPICS, type EvalCase, type ExpectedItem } from './cases';
 import { HEARD_KNOWN } from './heard';
 
 const S = DEFAULT_SETTINGS;
 const PASS_RATE_NEEDED = 0.85;
 const PARALLEL = 4;
+// TEMPORARY, gone before the merge: only the new cases, twice, with the sorter as it is on main.
+const from = ALL.findIndex((c) => c.text === 'vanavond half 12 de oven uitzetten');
+const NEW = ALL.slice(from, ALL.findIndex((c) => c.text === 'Anouk vragen of ze vanavond om 11 uur nog wakker is') + 1);
+const CASES = [...NEW, ...NEW];
 
 type Settled = ReturnType<typeof settle>[number];
 interface Result {
