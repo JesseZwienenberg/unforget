@@ -746,7 +746,7 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - Found along the way and fixed: the capital first letter changed a code that starts the text ("c Codes: lente#2024" became "Lente#2024"). An Info title that starts with the code now stays as typed, also when you edit it.
 - One tap opens, two quick taps star: that code moved to `tap.ts`, so rows and tiles do the same.
 - Left out: moving the codes that are already on Info (Jesse sets their topic himself; a revert could not undo it), a new code replacing the old one with the same name, tiles on Home and in search (normal rows there).
-- Frontend: 62.4 KB of the 80 KB budget (+2.3 KB). Revert: clean; codes filed meanwhile show as a normal group "Codes".
+- Frontend: 62.3 KB of the 80 KB budget (+2.2 KB). Revert: clean; codes filed meanwhile show as a normal group "Codes".
 
 ## Later
 

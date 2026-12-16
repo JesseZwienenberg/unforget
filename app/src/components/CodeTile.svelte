@@ -22,7 +22,6 @@
     border: 1px solid var(--panel-line);
     border-radius: 1.3rem;
     background: var(--panel);
-    overflow: hidden;
   }
   .wide {
     grid-column: 1 / -1;
@@ -41,6 +40,7 @@
     min-height: 5.2rem;
     padding: 0.77rem 0.85rem 0.7rem 1rem;
     border: 0;
+    border-radius: inherit;
     background: none;
     color: inherit;
     font: inherit;

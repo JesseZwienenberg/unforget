@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CODES, isCodes } from '$shared/codes';
+  import { CODES, isCodes, splitCode } from '$shared/codes';
   import { capitalizeFirst } from '$shared/text';
   import { formatDay, formatWhen, localDate } from '$shared/time';
   import { LIST_NAMES, LISTS } from '$shared/types';
@@ -137,7 +137,7 @@
   const viewTitle = $derived.by(() => {
     const item = app.viewing;
     if (!item || item.list === 'thoughts') return 'Thought';
-    return item.list === 'info' && isCodes(item.topic) ? CODES : LIST_NAMES[item.list];
+    return item.list === 'info' && isCodes(item.topic) && splitCode(item.title) ? CODES : LIST_NAMES[item.list];
   });
 
   // Short status next to the title. Says nothing when all is well.
@@ -845,6 +845,7 @@
     border: 0;
     border-radius: 0;
     background: none;
+    overflow: visible; /* room for the focus ring around a tile */
   }
   .codes:has(:global(li)) + ul {
     margin-top: 0.55rem;
