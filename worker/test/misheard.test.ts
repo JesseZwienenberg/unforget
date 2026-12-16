@@ -7,7 +7,7 @@ import type { Item } from '../../shared/src/types';
 import { parseSyncRequest } from '../../shared/src/validate';
 import { sortCapture, type SortDeps } from '../src/sort/apply';
 import { asMeant, buildListenRequest, canBeChecked, LISTEN_TOOL_NAME, type ListenInput } from '../src/sort/misheard';
-import { buildRequest, MODEL, TOOL, type PromptInput } from '../src/sort/prompt';
+import { buildRequest, buildUserMessage, MODEL, SPOKEN_NOTE, TOOL, type PromptInput } from '../src/sort/prompt';
 import { sync } from '../src/sync';
 import { createTestD1, type TestD1 } from './d1';
 
@@ -78,9 +78,16 @@ describe('the request', () => {
     expect(bare.messages[0]!.content).toBe(`Note:\n<note>\n${HEARD}\n</note>`);
   });
 
-  it('the sorter is asked the same for something spoken as for something typed', () => {
+  it('the sorter is told that something was spoken, away from the time lines; a typed capture gets the request it got before', () => {
     const input: PromptInput = { text: HEARD, capturedAt: at(0), settings: S, fixedList: null, deviceRemindAt: null };
-    expect((buildRequest(input) as { tools: unknown[] }).tools).toEqual([TOOL]);
+    const parts = buildUserMessage({ ...input, spoken: true }).split('\n\n');
+    expect(parts.at(-1)).toMatch(/^Capture:/);
+    expect(parts.at(-2)).toMatch(/^Clock hints:/);
+    expect(parts.at(-3)).toMatch(/^Device reminder:/);
+    expect(parts.at(-4)).toBe(SPOKEN_NOTE);
+    expect(buildUserMessage(input)).not.toContain('Spoken');
+    expect(buildRequest({ ...input, spoken: false })).toEqual(buildRequest(input));
+    expect((buildRequest({ ...input, spoken: true }) as { tools: unknown[] }).tools).toEqual([TOOL]);
   });
 });
 
@@ -127,7 +134,7 @@ describe('a short recording from the phone to the list', () => {
     expect(await items()).toEqual([expect.objectContaining({ title: `L${SAID.slice(1)}`, list: 'personal', provisional: false })]);
     expect((await state()).captures).toEqual([expect.objectContaining({ text: HEARD, spoken: true })]);
     // Asked at once with the words as heard, and again with what was said. All of it is counted.
-    expect(sorted.map((s) => s.text)).toEqual([HEARD, SAID]);
+    expect(sorted.map((s) => [s.text, s.spoken])).toEqual([[HEARD, true], [SAID, true]]);
     expect(calls()).toEqual({ calls: 3, input_tokens: 3 });
   });
 

@@ -224,10 +224,9 @@ function accepts(heard: readonly Word[], meant: readonly Word[], before: readonl
   const isNew = (w: Word) => !heard.some((h) => h.core === w.core);
   const isGone = (w: Word) => !meant.some((m) => m.core === w.core);
   const knows = (w: Word) => known.names.has(w.core);
-  // A name the app knows was heard right: it stays, also at the start, where any word has a capital.
-  if (names.some((w) => knows(w) && isGone(w))) return false;
-  // And a word made from one is no other spelling of it: "zondag padellen" is not "zondag Padel".
-  if (heard.length === 1 && meant.length === 1 && knows(meant[0]!) && !names.length && isMadeFrom(was, now)) return false;
+  // A name the app knows was heard right: it stays, also at the start, where any word has a
+  // capital. So does a word made from one: "zondag padellen" is not "zondag Padel".
+  if (names.some((w) => knows(w) && isGone(w)) || heard.some((w) => isGone(w) && [...known.names].some((name) => isMadeFrom(w.core, name)))) return false;
   if (names.length && meant.some((w, i) => isNew(w) && (knows(w) ? !names.some((n) => sameName(n.core, w.core)) : capital(w.text) && (i > 0 || midSentence)))) return false;
   if ([PERSON, MODE].some((group) => {
     const [was1, now1] = [heard, meant].map((list) => new Set(list.map((w) => group.get(w.core)).filter((g) => g !== undefined))) as [Set<number>, Set<number>];

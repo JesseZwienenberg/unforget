@@ -64,7 +64,7 @@ async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>, listene
     // As in the app: a short recording is filed from what was said, not from what was heard.
     const text = c.spoken && canBeChecked(rest) ? await asMeant(rest, async (input) => (await listener(input, 30_000)).output, HEARD_KNOWN) : rest;
     const deviceRemindAt = parseCapture(text === rest ? c.text : text, capturedAt, S.prefixes).remindAt;
-    const { output: raw } = await sorter({ text, capturedAt, settings: S, fixedList, deviceRemindAt, topics, infoTopics, fixes: c.fixes ?? [] }, 30_000);
+    const { output: raw } = await sorter({ text, capturedAt, settings: S, fixedList, deviceRemindAt, topics, infoTopics, fixes: c.fixes ?? [], spoken: c.spoken ?? false }, 30_000);
     const items = settle(parseSortOutput(raw, S, text), fixedList, deviceRemindAt, S, { text, topics, infoTopics });
     const problems = c.expect.flatMap((e, i) => compare(e, items[i], i + 1, text));
     if (items.length !== c.expect.length) problems.unshift(`expected ${c.expect.length} items, got ${items.length}: ${items.map((i) => i.title).join(' | ')}`);

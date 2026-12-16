@@ -252,7 +252,13 @@ export interface PromptInput {
   infoTopics?: readonly string[];
   /** Jesse's recent fixes, when learning from them is on. */
   fixes?: readonly Fix[];
+  /** Said out loud with the app's mic. */
+  spoken?: boolean;
 }
+
+/** Without this, a long list of tasks that was said in one breath looked like a story, and stayed one item (eval, 16 Dec). */
+export const SPOKEN_NOTE =
+  'Spoken: Jesse said this capture out loud, and speech recognition wrote it down without full stops or commas. Work out yourself where one sentence or task ends and the next begins.';
 
 export function buildUserMessage(input: PromptInput): string {
   const { settings, capturedAt } = input;
@@ -278,7 +284,9 @@ export function buildUserMessage(input: PromptInput): string {
     // capture: there it made the model misread "morgen om 9 uur" (eval, 2 Dec). Left out
     // entirely when there are none, so the message is then exactly as before.
     describeFixes(input.fixes ?? []),
-    // Only for a long message: the others get exactly the message they got before.
+    // Only for a spoken capture: a typed one gets exactly the message it got before.
+    input.spoken ? SPOKEN_NOTE : '',
+    // Only for a long message, for the same reason.
     isLong(input.text) ? LONG_NOTE : '',
     `Device reminder: ${input.deviceRemindAt ? toLocalIso(new Date(input.deviceRemindAt), tz) : 'none'}`,
     `Clock hints: ${[...dutchClockHints(input.text), ...bareHourHints(input.text, capturedAt, tz)].join('; ') || 'none'}`,

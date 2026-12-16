@@ -38,6 +38,7 @@ export const HEARD_CASES: HeardCase[] = [
   { text: 'de bon van de schoenen bewaren want de garandeert loopt nog twee jaar', heard: 'garandeert', meant: 'garantie' },
   { text: 'Sanne vragen of ze het recept van die so nog heeft', heard: 'so', meant: 'soep' },
   { text: 'vraag of de monteur ook naar de kraan in de badkamer kan kijken die drubbelt de hele nacht', heard: 'drubbelt', meant: ['druppelt', 'drupt'] },
+  { text: 'Anouk vragen hoe haar presentatie bij de klant kink', heard: 'kink', meant: 'ging' },
   { text: 'de lamp in de hal is kapot een nieuwe halen met een grote vetting', heard: 'vetting', meant: 'fitting' },
   { text: 'als het zaterdag droog is kunnen we de schuur erven en anders een week later', heard: 'erven', meant: 'verven' },
   { text: 'ask the landlord weather the rent goes up in january', heard: 'weather', meant: 'whether' },
@@ -116,6 +117,7 @@ export const HEARD_CASES: HeardCase[] = [
   { text: 'de factuur van Vattenval nakijken want die klopt niet', heard: 'Vattenval', meant: 'Vattenfall' },
   { text: 'Brian vragen of hij de ladder nog heeft' },
   { text: 'Anna bellen over het cadeau voor mama' },
+  { text: 'vragen wie er zondag zin heeft om te padellen' },
   // Written with the example of "zoetegene" in the request: words run together like that one.
   { text: 'doe de ramen dicht voordatwe weggaan want het gaat waaien', heard: 'voordatwe', meant: 'voordat we' },
   { text: 'neem zelf je sleutel mee wantik ben er vanavond niet', heard: 'wantik', meant: 'want ik' },

@@ -439,7 +439,7 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   let text = rest;
   let deviceRemindAt = parseCapture(plain.text, capturedAt, settings.prefixes).remindAt;
   const ask = async () => {
-    const answer = await deps.sorter({ text, capturedAt, settings, fixedList, deviceRemindAt, topics, infoTopics, fixes }, timeoutMs);
+    const answer = await deps.sorter({ text, capturedAt, settings, fixedList, deviceRemindAt, topics, infoTopics, fixes, spoken: capture.spoken === 1 }, timeoutMs);
     // Count the tokens before validating: a useless answer still cost money.
     await recordTokens(db, settings, now, answer.tokens);
     return answer;

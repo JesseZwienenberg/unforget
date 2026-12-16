@@ -266,12 +266,36 @@ export const CASES: EvalCase[] = [
   { text: 'huur overmaken voor de eerste van de mand', expect: [{ list: 'personal', title: 'maand' }], spoken: true },
   { text: 'fiets naar de fietsenmaker brengen want de bank is lek', expect: [{ list: 'personal', title: 'band' }], spoken: true },
   { text: 'email the landlord about the broken heather', expect: [{ list: 'personal', title: 'heater' }], spoken: true },
-  { text: 'Anouk vragen hoe haar presentatie bij de klant kink', expect: [{ list: 'personal', title: 'presentatie bij de klant ging' }], spoken: true },
+  { text: 'Anouk vragen hoe haar examen ging en of ze het erg moeilijk font', expect: [{ list: 'personal', title: 'moeilijk vond' }], spoken: true },
+  { text: 'leg de sleutel onder de mat zoetegene die komt schoonmaken erin kan', expect: [{ list: 'personal', title: 'zodat degene die komt schoonmaken' }], spoken: true },
   // ...and words that make sense stay, also unusual ones and names.
   { text: 'kaarsje aansteken in de kapel voor oma', expect: [{ list: 'personal', title: 'kapel' }], spoken: true },
   { text: 'het Kafka boek terugbrengen naar Bram', expect: [{ list: 'personal', title: 'kafka' }], spoken: true },
   { text: 'zaterdag de dakgoot schoonmaken', expect: [{ list: 'personal', title: 'dakgoot' }], spoken: true },
   { text: 'Anouk vragen of ze zin heeft om zondag te padellen', expect: [{ list: 'personal', title: 'padellen', remindAt: null }], spoken: true },
+  // Several things said in one breath, without commas (16 Dec).
+  {
+    text: 'de tandarts bellen de planten water geven en de auto wassen',
+    expect: ['tandarts', 'planten', 'auto'].map((title): ExpectedItem => ({ list: 'personal', title })),
+    spoken: true,
+  },
+  {
+    text: 'morgen om 10 uur de loodgieter bellen en de buren vragen of ze de plantjes water willen geven',
+    expect: [{ list: 'personal', title: 'loodgieter', remindAt: '2026-11-27 10:00' }, { list: 'personal', title: 'buren' }],
+    spoken: true,
+  },
+  {
+    text: 'melk eieren en brood en ik moet de was nog ophangen',
+    expect: [...['melk', 'eieren', 'brood'].map((title): ExpectedItem => ({ list: 'groceries', title })), { list: 'personal', title: 'was' }],
+    spoken: true,
+  },
+  {
+    text: 'call the landlord about the heating buy a birthday card for Priya and book the train to Utrecht',
+    expect: ['landlord', 'card', 'train'].map((title): ExpectedItem => ({ list: 'personal', title })),
+    spoken: true,
+  },
+  // ...and one thing with a reason or a detail stays one.
+  { text: 'de schuur opruimen want ik kan de fiets er niet meer in kwijt', expect: [{ list: 'personal', title: 'schuur' }], spoken: true },
 
   // --- info (7 Dec): a fact to look up later, kept character for character, never a reminder
   { text: 'deurcode schuur 1975', expect: [{ list: 'info', topic: 'Codes', titleExact: 'Deurcode schuur 1975', remindAt: null, dueAt: null }] },

@@ -92,10 +92,11 @@ describe('words put right', () => {
   it('a word made from a name the app knows is not that name', () => {
     const become = (heard: string, meant: string) => /heeft om te (\S+)/.exec(tidy(`vragen of ze zin heeft om te ${heard} ${AROUND}`, `Vragen of ze zin heeft om te ${meant} ${AROUND}`, ['Padel', 'Hyrox', 'Vattenfall']).text!)![1];
     expect(become('padellen', 'Padel')).toBe('padellen');
+    expect(become('padellen', 'padelen')).toBe('padellen');
     expect(become('padels', 'Padel')).toBe('padels');
     expect(become('paddel', 'Padel')).toBe('Padel'); // misheard
     expect(become('hyroks', 'Hyrox')).toBe('Hyrox');
-    expect(become('Vattenvallen', 'Vattenfall')).toBe('Vattenfall');
+    expect(become('Vattenval', 'Vattenfall')).toBe('Vattenfall');
   });
 
   it('what he put right by hand before is always accepted, for exactly those words', () => {

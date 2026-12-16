@@ -7,7 +7,6 @@ import { costUsd } from '../shared/src/cost';
 import { callModel } from '../worker/src/sort/llm';
 import { asMeant, createListener } from '../worker/src/sort/misheard';
 import { buildRequest, TOOL_NAME } from '../worker/src/sort/prompt';
-import { LONG_NOTE } from '../worker/src/sort/whole';
 import { CAPTURED_AT, CASES, KNOWN_INFO_GROUPS, KNOWN_TOPICS } from './cases';
 import { HEARD_KNOWN } from './heard';
 import { MISHEARD_FIELD, SPOKEN_NOTE } from './old-misheard';
@@ -16,7 +15,7 @@ type Request = { messages: { content: string }[]; tools: { input_schema: { prope
 const typed = (text: string) => buildRequest({ text, capturedAt: new Date(CAPTURED_AT), settings: DEFAULT_SETTINGS, fixedList: null, deviceRemindAt: null, topics: KNOWN_TOPICS, infoTopics: KNOWN_INFO_GROUPS, fixes: [] }) as unknown as Request;
 const withNote = (text: string, note: string) => {
   const r = JSON.parse(JSON.stringify(typed(text))) as Request;
-  r.messages[0]!.content = r.messages[0]!.content.replace(LONG_NOTE, () => `${note}\n\n${LONG_NOTE}`);
+  r.messages[0]!.content = r.messages[0]!.content.replace('Device reminder:', () => `${note}\n\nDevice reminder:`);
   return r;
 };
 const old = (text: string) => {
@@ -36,8 +35,8 @@ const VARIANTS: [string, (text: string) => Request][] = [
 it('tries', { timeout: 600_000 }, async () => {
   const env = { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY } as never;
   let usd = 0;
-  const long = CASES.filter((c) => c.spoken && isLong(c.text));
-  const short = CASES.filter((c) => c.spoken && !isLong(c.text));
+  const long = CASES.filter((c) => c.spoken && !isLong(c.text) && (c.expect.length > 1 || c.text.startsWith('de schuur opruimen')) && !c.text.startsWith('oké'));
+  const short: typeof CASES = [];
   const jobs: (() => Promise<void>)[] = [];
   for (let run = 0; run < 6; run++) {
     for (const [name, request] of VARIANTS) {
