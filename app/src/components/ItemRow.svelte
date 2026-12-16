@@ -23,8 +23,9 @@
   const tap = itemTap(() => item);
 
   // Ticking off: a tick in the hand, the circle fills in the list's colour and a stroke runs
-  // through the words; then the row leaves as before.
-  const STROKE_MS = 320;
+  // through the words; then the row leaves. The transitions below take a little less (0.18 s),
+  // so the stroke is complete by then.
+  const STROKE_MS = 200;
   let ticking = $state(false);
   function tickOff() {
     if (ticking) return;
@@ -139,14 +140,14 @@
   }
   .words {
     background: linear-gradient(currentColor, currentColor) no-repeat 0 56% / 0% 1.5px;
-    transition: background-size 0.3s ease-out;
+    transition: background-size 0.18s ease-out;
   }
   li.ticking .words {
     background-size: 100% 1.5px;
   }
   li.ticking .body {
     opacity: 0.6;
-    transition: opacity 0.3s ease;
+    transition: opacity 0.18s ease;
   }
   .body {
     /* no double-tap zoom: two taps star the row */
