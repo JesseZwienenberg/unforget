@@ -755,7 +755,7 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - A group Jesse names in front still wins ("Kantoor: pincode printer 0420"). In "Fietsslot: 4821" the words in front are the code's name and the whole text is kept, unless Info has a group by that name: the same rule as on the phone.
 - A code whose words don't give it away ("schuurtje 1975") keeps the group the model chose. Typing `c` in front settles it.
 - No capital in a code that starts the text, as on the phone.
-- EVAL_RESULT
+- Eval: 6 new cases (short codes in Dutch and English, a name in front, two codes in one capture, and "nieuw fietsslot kopen", which stays a to-do). Every case now starts with the Info groups Codes and Kantoor, as on Jesse's phone, and a new check, `topicNot`, says which group an item must not get. Result: sorting 134 of 135, every code right; the miss is the known flaky English musing. Covers 18 of 18, messages 18 of 18, titles 20 of 21 (the known "Call insurer"), tidy 98 of 104 as before.
 - Revert: clean; what was filed under Codes stays there.
 
 ## Later
