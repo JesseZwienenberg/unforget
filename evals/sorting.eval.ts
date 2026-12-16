@@ -23,27 +23,23 @@ const LATER = '2026-11-26T22:05:00.000Z'; // 23:05
 const { fixes, topics } = ALL.find((c) => c.text === 'Jeroen appen')!;
 const WITH = { fixes, topics };
 const half12 = (text: string, more: Partial<EvalCase> = {}): EvalCase => ({ text, expect: [{ list: 'personal', remindAt: '2026-11-26 23:30' }], at: LATE, ...more });
+const said = { spoken: true };
 const NEW: EvalCase[] = [
-  half12('vanavond half 12 oven uitzetten', WITH),
-  half12('vanavond half 12 oven uitzetten', { at: LATER }),
-  half12('vanavond half 12 test', WITH),
-  half12('test vanavond half 12'),
-  half12('oven uitzetten vanavond half 12', WITH),
-  half12('oven uit vanavond half 12', { at: LATER }),
-  half12('vanavond om half 12 oven uitzetten', { ...WITH, at: CAPTURED_AT }),
-  half12('om half 12 vanavond oven uitzetten'),
-  half12('half 12 vanavond oven uitzetten', WITH),
-  half12('vanavond oven uitzetten om half 12', WITH),
-  half12('vanavond 11:30 oven uitzetten'),
-  half12('vanavond 11:30 uur de oven uitzetten', { spoken: true }),
-  half12('vanavond 11:30 uur de oven uitzetten', { ...WITH, at: CAPTURED_AT }),
-  half12('herinner me om half 12 vanavond aan de oven', WITH),
-  half12('Anouk appen vanavond half 12', WITH),
-  half12('Anouk vanavond half 12 appen dat ik onderweg ben', WITH),
-  half12('vanavond half 12 Anouk vragen hoe haar avond was', WITH),
-  half12('vanavond half 12 brood uit de vriezer halen voor morgen', WITH),
-  half12('reminder vanavond half 12 tandenborstel opladen', { at: LATER }),
-  half12('vanavond half 12 naar bed', WITH),
+  half12('vanavond om 11:30 uur oven uitzetten', said),
+  half12('vanavond om 11:30 oven uitzetten', WITH),
+  half12('vanavond 11:30 uur oven uitzetten', WITH),
+  half12('vanavond 11.30 uur oven uitzetten'),
+  half12('om 11:30 uur vanavond oven uitzetten', WITH),
+  half12('oven uitzetten vanavond om 11:30 uur', { ...WITH, ...said }),
+  half12('vanavond half 12 uur oven uitzetten'),
+  half12('vanavond om half 12 uur oven uitzetten', { ...WITH, ...said }),
+  half12('herinner me vanavond om 11:30 uur aan de oven', { ...WITH, ...said }),
+  half12('herinner me eraan om vanavond half 12 de oven uit te zetten', { ...WITH, ...said }),
+  half12('ik moet vanavond half 12 nog even de oven uitzetten', said),
+  half12('p vanavond half 12 oven uitzetten', WITH),
+  half12('vanavond 11 uur oven uitzetten', WITH),
+  half12('om 11 uur vanavond Bram bellen'),
+  half12('vanavond om 11 uur de oven uitzetten', { ...WITH, ...said }),
 ];
 const CASES = [...NEW, ...NEW];
 
