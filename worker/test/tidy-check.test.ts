@@ -89,6 +89,15 @@ describe('words put right', () => {
     expect(tidy(`Daan Daan vragen of hij nog komt ${AROUND}`, `Daan vragen of hij nog komt ${AROUND}`, ['Daan']).fixed).toEqual([['Daan', '']]); // said twice
   });
 
+  it('a word made from a name the app knows is not that name', () => {
+    const become = (heard: string, meant: string) => tidy(`vragen of ze zin heeft om te ${heard} ${AROUND}`, `Vragen of ze zin heeft om te ${meant} ${AROUND}`, ['Padel', 'Hyrox', 'Vattenfall']).text?.includes(meant);
+    expect(become('padellen', 'Padel')).toBe(false);
+    expect(become('padels', 'Padel')).toBe(false);
+    expect(become('paddel', 'Padel')).toBe(true); // misheard
+    expect(become('hyroks', 'Hyrox')).toBe(true);
+    expect(become('Vattenvallen', 'Vattenfall')).toBe(true);
+  });
+
   it('what he put right by hand before is always accepted, for exactly those words', () => {
     const put = (heard: string, meant: string) => tidy(`kijk nog even naar ${heard} voor vrijdag ${AROUND}`, `Kijk nog even naar ${meant} voor vrijdag ${AROUND}`, [], [['de sjaak al', 'Sjaekel'], ['Kwak', 'Quack']]).text;
     expect(put('de sjaak al', 'Sjaekel')).toContain('naar Sjaekel voor');

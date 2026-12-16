@@ -163,6 +163,21 @@ export const soundsLike = (a: string, b: string): boolean => alike(lettersOf(a),
 /** A bit of text as one word, without spaces and marks. */
 export const lettersOf = (text: string): string => text.split(/\s+/).map(coreOf).join('');
 
+/** What Dutch and English put behind a word to make another form of it. */
+const ENDINGS = new Set(['', ...'e en n t te ten d de den s es je jes tje tjes er ers st ste ed ing ly'.split(' ')]);
+/** Whether two words (letters only) are forms of the same word: "gaat" and "gaan". */
+export function isOtherForm(a: string, b: string): boolean {
+  let same = 0;
+  while (same < a.length && a[same] === b[same]) same++;
+  return same >= 3 && ENDINGS.has(a.slice(same)) && ENDINGS.has(b.slice(same));
+}
+
+/** Whether a word is a longer one made from `name`: "padellen" from "Padel". */
+const isMadeFrom = (word: string, name: string) => {
+  const rest = word.startsWith(name) ? word.slice(name.length) : '';
+  return rest !== '' && (ENDINGS.has(rest) || (rest[0] === name.at(-1) && ENDINGS.has(rest.slice(1))));
+};
+
 const joined = (list: readonly { core: string }[]) => list.map((w) => w.core).join('');
 const only = (list: readonly { core: string }[], keep: (core: string) => boolean) =>
   list
@@ -211,6 +226,8 @@ function accepts(heard: readonly Word[], meant: readonly Word[], before: readonl
   const knows = (w: Word) => known.names.has(w.core);
   // A name the app knows was heard right: it stays, also at the start, where any word has a capital.
   if (names.some((w) => knows(w) && isGone(w))) return false;
+  // And a word made from one is no other spelling of it: "zondag padellen" is not "zondag Padel".
+  if (heard.length === 1 && meant.length === 1 && knows(meant[0]!) && !names.length && isMadeFrom(was, now)) return false;
   if (names.length && meant.some((w, i) => isNew(w) && (knows(w) ? !names.some((n) => sameName(n.core, w.core)) : capital(w.text) && (i > 0 || midSentence)))) return false;
   if ([PERSON, MODE].some((group) => {
     const [was1, now1] = [heard, meant].map((list) => new Set(list.map((w) => group.get(w.core)).filter((g) => g !== undefined))) as [Set<number>, Set<number>];
