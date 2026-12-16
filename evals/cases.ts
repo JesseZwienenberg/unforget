@@ -1,5 +1,5 @@
 // The eval set: realistic captures with what we expect back. Run against the real
-// model with the "Eval sorting" workflow; used to tune the prompt. Never run in CI.
+// model with the "Eval" workflow; used to tune the prompt. Never run in CI.
 //
 // Every case is captured at the same moment: Thursday 26 November 2026, 14:03 in
 // Amsterdam. Only the fields given in `expect` are checked.

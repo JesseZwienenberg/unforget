@@ -1,6 +1,6 @@
 // The eval set for WhatsApp messages written from a to-do ("Sanne appen of ze mee wil rijden"
-// → "Wil je mee rijden?"). Run against the real model with the "Eval sorting" workflow,
-// together with the sorting, title and cover cases. Never run in CI.
+// → "Wil je mee rijden?"). Run against the real model with the "Eval" workflow.
+// Never run in CI.
 export interface MessageCase {
   text: string;
   /** True when there is nothing to write: the message must be empty. */

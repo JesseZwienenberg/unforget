@@ -1,5 +1,5 @@
 // The eval set for cover titles of private items. Run against the real model with the
-// "Eval sorting" workflow, together with the sorting and title cases. Never run in CI.
+// "Eval" workflow. Never run in CI.
 import type { ListId } from '../shared/src/types';
 
 export interface CoverCase {

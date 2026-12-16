@@ -134,10 +134,15 @@ to the background, and it is always off when the app starts.
 
 To tune the prompts (`worker/src/sort/prompt.ts`, `worker/src/headline/prompt.ts`,
 `worker/src/cover/prompt.ts`, `worker/src/message/prompt.ts`, `worker/src/sort/misheard.ts`,
-`worker/src/tidy/prompt.ts`): run the **Eval sorting** workflow from the Actions tab, or put the
-label `eval` on a pull request. It runs `evals/cases.ts`, `evals/titles.ts`, `evals/covers.ts`,
-`evals/messages.ts`, `evals/heard.ts` and `evals/tidy.ts` against the real API (about 25 cents a
-run) and lists the results in the run summary (and, for a pull request, in a comment on it).
+`worker/src/tidy/prompt.ts`): put a label on the pull request that says which set to run against the
+real API, like `eval sorting` or `eval titles covers`. The results land in a comment on it. The sets
+are `sorting` (`evals/cases.ts`), `heard`, `titles`, `covers`, `messages` and `tidy`.
+
+These are the only tests that use the real AI and cost money: under 5 cents a run. Code holds them to
+it (`evals/budget.ts`, `scripts/eval-limit.mjs`): a run started with a label stops at 5 cents, and all
+of them together at 10 cents in 24 hours. A bigger one, such as all long recordings (20 cents), can
+only be started by hand: Actions → **Eval** → Run workflow, where you fill in what it may cost. All
+other tests (`npm run check`, the checks on a pull request, the deploy) use made-up answers.
 
 ## Self-cleaning and the morning digest
 
@@ -286,6 +291,7 @@ device. The one deploy-time setting is the list of allowed browser origins:
 | Claude Haiku         | About $0.0003 per capture, twice that for a recording; capped at 300 calls/day (≈ $0.10). Short titles and cover titles are one more small call each, within the same cap |
 | Claude Sonnet        | Only for tidying up a long recording: about $0.008 a minute of talking, so ten minutes a week is about $0.35 a month. At most 40 calls a day (≈ $1.30) |
 | Speaking a capture   | €0 (Chrome's built-in speech recognition)                   |
+| Tests                | €0; only after a change to what the AI is asked a few cents, at most 10 in 24 hours (see Sorting) |
 
 The app shows the running total: tap the dot in the top right → **Spending** (today, this
 month, all time). It is calculated from the tokens each capture used, at the prices in

@@ -800,6 +800,17 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - Not done: recordings that are already in the app, and full stops in short ones.
 - Revert: clean. Titles that were put right stay; the words as heard are still in the capture.
 
+## After v1: tests with the real AI cost a few cents (Jesse, 16 Dec)
+
+- Jesse: tests may not cost more than a few cents. The work of that morning took six runs and $1.20: every run did all sets, and 20 of its 25 cents went to the long recordings, also when nothing about those had changed.
+- The standard tests never use the real AI: the key is not even there. Only the Eval workflow does.
+- **A lock in code, not a promise.** Every request of an eval goes through `evals/budget.ts`, which adds up what the answers cost and sends nothing more once the limit would be passed, counting the ones underway. It sits around `fetch` (`evals/setup.ts`), so it also holds for a quick experiment in that folder. A model without a known price is refused.
+- **5 cents a run, 10 cents in 24 hours** for runs started with a label, which is how Claude starts them. What a run cost is in the name of its stored results, so the next one can add it up. When GitHub does not say what earlier runs cost, nothing runs.
+- A run does only the sets named in the label ("eval sorting"): about 4 cents for sorting, 3 for misheard words, under half a cent each for titles, covers and messages. Long recordings: 5 of the 20 messages (4 cents).
+- More than that only by Jesse: he starts it by hand in the Actions tab and fills in the limit. Claude asks first, with the amount.
+- Not chosen: fewer cases in the sorting set (it fits), and Anthropic's batch processing (half the price, but a run could take up to a day).
+- Revert: clean, and the limits are gone.
+
 ## Later
 
 Nothing yet.

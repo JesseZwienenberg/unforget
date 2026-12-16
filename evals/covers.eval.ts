@@ -1,5 +1,5 @@
 // Runs the cover title eval set against the real Anthropic API and reports misses.
-// Started with the sorting eval: the "Eval sorting" workflow, or the label "eval" on a pull request.
+// Started by hand, and it costs money: see .github/workflows/eval.yml (the label "eval covers" on a pull request).
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { wordCount } from '../shared/src/headline';

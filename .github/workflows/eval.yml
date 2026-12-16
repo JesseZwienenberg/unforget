@@ -1,29 +1,48 @@
-name: Eval sorting
+name: Eval
 
-# Runs the eval sets (sorting: evals/cases.ts; short titles: evals/titles.ts; cover titles
-# of private items: evals/covers.ts; WhatsApp messages: evals/messages.ts; misheard words in
-# short recordings: evals/heard.ts; long recordings: evals/tidy.ts) against the real Anthropic
-# API and reports mismatches in the run summary.
-# Costs about 25 cents, nearly all of it for the long recordings. Never runs on its own:
-# - by hand (Actions → Eval sorting → Run workflow), or
-# - by putting the label "eval" on a pull request; the report then also lands as a
-#   comment on that pull request. Pull requests from forks get no secrets, so they
-#   cannot reach the API key.
+# Tests with the real AI, which cost money. Everything else (npm run check, the checks on a pull
+# request, the deploy) uses made-up answers and costs nothing.
+#
+# The sets, and about what each costs:
+#   sorting   4 cents    evals/cases.ts
+#   heard     3 cents    evals/heard.ts     misheard words in short recordings
+#   titles, covers, messages   under half a cent each
+#   tidy      4 cents    evals/tidy.ts      five long recordings; all twenty take 20 cents
+#
+# It never runs on its own:
+# - with a label on a pull request that says which sets, like "eval sorting" or "eval titles covers".
+#   The report lands as a comment on it. Such a run stops at 5 cents, and all of them together at
+#   10 cents in 24 hours (scripts/eval-limit.mjs, evals/budget.ts). Pull requests from forks get no
+#   secrets, so they cannot reach the API key.
+# - by hand (Actions → Eval → Run workflow), where Jesse fills in what it may cost.
 on:
   workflow_dispatch:
+    inputs:
+      sets:
+        description: 'Which sets: sorting, heard, titles, covers, messages, tidy'
+        default: sorting
+      cents:
+        description: 'Stop at this many dollar cents (25 for all long recordings)'
+        default: '5'
   pull_request:
     types: [labeled]
 
 permissions:
   contents: read
 
+# One after the other, so each run sees what the ones before it cost.
+concurrency: eval
+
 jobs:
   eval:
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'eval'
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.label.name, 'eval')
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       pull-requests: write
+    env:
+      BY_HAND: ${{ github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -31,17 +50,26 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Run the eval set
+      - name: Which sets, and what they may cost
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ASKED: ${{ github.event_name == 'workflow_dispatch' && inputs.sets || github.event.label.name }}
+          CENTS: ${{ inputs.cents }}
+        run: node scripts/eval-limit.mjs plan
+      - name: Run them
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: npx vitest run --config vitest.eval.config.ts
-      - name: Keep the raw model answers
+        run: npx vitest run --config vitest.eval.config.ts $EVAL_FILES
+      - name: What it cost
+        id: cost
         if: always()
+        run: node scripts/eval-limit.mjs done
+      - name: Keep the raw answers, under a name that says what they cost
+        if: always() && steps.cost.outputs.name != ''
         uses: actions/upload-artifact@v6
         with:
-          name: eval-results
+          name: ${{ steps.cost.outputs.name }}
           path: evals/out/
-          if-no-files-found: ignore
       - name: Post the reports on the pull request
         if: always() && github.event_name == 'pull_request' && hashFiles('evals/out/*.md') != ''
         env:
