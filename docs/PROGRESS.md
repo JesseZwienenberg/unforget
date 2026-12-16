@@ -142,6 +142,8 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - The database fix (PR #70; Jesse asked what it was exactly and said "yes" on 16 Dec): the every-minute job read the whole items table three times, which would have used up D1's free day limit at about 1,150 items and stopped sync and reminders. Now it reads 14 rows a minute, with 1,150 items and with 10,000. Server only, nothing to see in the app.
 
+- Copy message for the WhatsApp message Unforget wrote (PR #71; Jesse, 16 Dec: the message "works really well" but could not easily be copied). Waiting for Jesse's phone test.
+
 ## Exact next step
 
 Newest first: Jesse tests Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).

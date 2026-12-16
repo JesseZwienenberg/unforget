@@ -206,7 +206,8 @@ The app stores the token on the device and removes it from the address bar.
   message for you ("Wil je samen naar Hyrox rijden?", `worker/src/message/`); it is shown above
   the button, and you can still change it in WhatsApp before sending.
 - A message in quotation marks ("Anouk appen: "…"") gets a **Copy message** button, in that
-  full view and in the sheet a reminder opens, so you can paste it straight into WhatsApp.
+  full view and in the sheet a reminder opens, so you can paste it anywhere. So does a message
+  the server wrote for you.
 - "in 10 min", "over een kwartier", "in an hour", "over 2 uur" set a reminder time at once;
   "morgen om 9", "vanavond", "voor vrijdag" and the like are understood a second later.
 - Several things in one line ("melk, brood en bel de tandarts") become separate items.
