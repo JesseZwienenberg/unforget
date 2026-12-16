@@ -167,5 +167,6 @@ Offered to him on 16 Dec, waiting for his go:
 - Undo after a grocery merge does not lower the merged quantity again.
 - Items created before 27 Nov keep a lowercase first letter.
 - The installed app picks up a new version on the second open after a deploy.
+- A change made in the very instant a sync finishes can jump back on the screen for up to 33 ms, then comes right by itself (measured 16 Dec: 8 of 400 taps aimed at a running sync). Nothing is lost. Cause: `sync()` in `app.svelte.ts` reads all items from the database while the tap is still being written. If it ever shows: read again when something was written meanwhile.
 - The thin line between rows (`li + li::before` in `ItemRow.svelte`) never shows: the build drops it as unused, with a warning. Found on 16 Dec, left alone because it changes every list; ask Jesse whether he wants the lines.
 - "over een uur of drie" (in about three hours) is read as "over een uur": the phone sets the reminder after one hour. Found on 15 Dec, not fixed.

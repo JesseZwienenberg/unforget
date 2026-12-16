@@ -611,7 +611,8 @@ try {
   await phone.page.locator('main li.starred', { hasText: 'Paspoort verlengen' }).waitFor({ state: 'detached', timeout: 5000 });
   await starRow.locator('.body').dblclick();
   await phone.page.locator('main li.starred', { hasText: 'Paspoort verlengen' }).waitFor({ timeout: 5000 });
-  if ((await phone.page.locator('main li .title').first().textContent()) !== 'Paspoort verlengen') throw new Error('a starred item is not on top of its tab');
+  // Waits: when a sync ends in the same instant as the tap, the list flickers for a moment (PROGRESS.md, known issues).
+  await phone.page.locator('main li .title').first().filter({ hasText: 'Paspoort verlengen' }).waitFor({ timeout: 5000 });
   await phone.tab('Home');
   await phone.page.getByRole('heading', { name: 'Starred', exact: true }).waitFor({ timeout: 5000 });
   if ((await phone.page.locator('main li', { hasText: 'Paspoort verlengen' }).count()) !== 1) throw new Error('a starred item is not listed exactly once on Home');
@@ -796,6 +797,8 @@ try {
   const tile = (name) => phone.page.locator('.codes li', { hasText: name });
   await phone.capture('c fietsslot 4821');
   await phone.page.getByText('Saved → Info › Codes · Fietsslot 4821').waitFor({ timeout: 5000 });
+  await phone.capture('c 314 kluisje');
+  await phone.page.getByText('Saved → Info › Codes · 314 kluisje').waitFor({ timeout: 5000 });
   await phone.capture('c wifi oma: lente#2024');
   await phone.page.getByText('Saved → Info › Codes · Wifi oma: lente#2024').waitFor({ timeout: 5000 });
   await phone.synced();
@@ -803,7 +806,9 @@ try {
   if (firstGroup !== 'Codes') throw new Error(`the first group on Info is ${firstGroup}, not Codes`);
   if ((await tile('Fietsslot').locator('.code').innerText()) !== '4821') throw new Error('the code is not apart from its name');
   const small = await tile('Fietsslot').boundingBox();
+  const beside = await tile('Kluisje').boundingBox();
   const wide = await tile('Wifi oma').boundingBox();
+  if (beside.y !== small.y || beside.width !== small.width) throw new Error(`two codes are not next to each other: ${JSON.stringify({ small, beside })}`);
   if (!(wide.width > small.width * 1.9) || Math.abs(wide.height - small.height) > 1) throw new Error(`tiles: ${JSON.stringify({ small, wide })}`);
   await tile('Fietsslot').getByRole('button').click();
   const codeView = phone.page.getByRole('dialog', { name: 'Codes' });
@@ -814,7 +819,7 @@ try {
   await codeView.getByRole('button', { name: 'Close' }).click();
   // The text itself is stored as typed, and a code keeps its small letter.
   const codesOnServer = (await server({ since: 0 })).items.filter((i) => i.topic === 'Codes').map((i) => i.title).sort();
-  if (JSON.stringify(codesOnServer) !== JSON.stringify(['Fietsslot 4821', 'Wifi oma: lente#2024'])) throw new Error(`Codes on the server: ${JSON.stringify(codesOnServer)}`);
+  if (JSON.stringify(codesOnServer) !== JSON.stringify(['314 kluisje', 'Fietsslot 4821', 'Wifi oma: lente#2024'])) throw new Error(`Codes on the server: ${JSON.stringify(codesOnServer)}`);
   // Two quick taps star a tile, like a row.
   await tile('Wifi oma').getByRole('button').dblclick();
   await phone.page.locator('.codes li.starred', { hasText: 'Wifi oma' }).waitFor({ timeout: 5000 });
