@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '../src/capture';
 import { digestContent, digestDue, digestPayload, nightlyDue } from '../src/digest';
 import { fadesAt, fadingSoon, ink, PALEST_INK, shouldFade } from '../src/fading';
-import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from '../src/settings';
+import { DEFAULT_SETTINGS, KNOWN_PRESETS, settingsProblems, withDefaults, type Settings } from '../src/settings';
 import type { Item } from '../src/types';
 
 const S = DEFAULT_SETTINGS; // personal 14 days, work 30, overdue 7, groceries never
@@ -272,10 +272,30 @@ describe('settings validation', () => {
     expect(s.digest).toEqual({ time: '08:00', days: [1, 5] });
     expect(s.fading).toEqual({ personalDays: 14, workDays: null, overdueDays: 3, groceriesDays: null, thoughtsDays: 30 });
     expect(s.notificationButtons).toEqual(['done', 'snooze:1h']);
-    expect(s.snoozePresets).toEqual(['2h']);
+    expect(s.snoozePresets).toEqual(['2h', '1d']);
     expect(s.prefixes).toEqual(S.prefixes);
     expect(s.grocerySections).toEqual(['Groente']);
     expect(s.llm).toEqual({ enabled: true, dailyCap: 50, learnFromFixes: true });
+  });
+
+  it('offers "+1 day" by itself, also next to snooze options saved before it existed', () => {
+    expect(S.snoozePresets).toEqual(['1h', 'tonight', 'tomorrow-morning', '1d']);
+    // As an app from before 16 Dec saved them: never changed, and chosen by hand.
+    expect(withDefaults({ snoozePresets: ['1h', 'tonight', 'tomorrow-morning'] }).snoozePresets).toEqual(['1h', 'tonight', 'tomorrow-morning', '1d']);
+    expect(withDefaults({ snoozePresets: ['15m', '30m', '1h', '3h', 'tonight', 'tomorrow-morning'] }).snoozePresets).toEqual([...KNOWN_PRESETS]);
+    expect(withDefaults({ snoozePresets: ['3h'] }).snoozePresets).toEqual(['3h', '1d']);
+  });
+
+  it('"+1 day" that was switched off stays off', () => {
+    const off = withDefaults({ ...S, snoozePresets: ['1h', 'tonight', 'tomorrow-morning'] });
+    expect(off.snoozePresets).toEqual(['1h', 'tonight', 'tomorrow-morning']);
+    // Through storage and the server, and read again there.
+    expect(withDefaults(JSON.parse(JSON.stringify(off))).snoozePresets).toEqual(['1h', 'tonight', 'tomorrow-morning']);
+  });
+
+  it('a notification button can snooze a day', () => {
+    expect(withDefaults({ notificationButtons: ['done', 'snooze:1d'] }).notificationButtons).toEqual(['done', 'snooze:1d']);
+    expect(S.notificationButtons).toEqual(['done', 'snooze:1h']);
   });
 
   it('gives settings saved before Info the Info prefix "c", keeping the other prefixes', () => {

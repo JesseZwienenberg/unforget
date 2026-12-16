@@ -71,6 +71,12 @@ export function localDate(date: Date, timeZone: string): string {
   return `${w.year}-${pad(w.month)}-${pad(w.day)}`;
 }
 
+/** HH:MM of a moment in a zone. */
+export function localClock(date: Date, timeZone: string): string {
+  const w = toWallTime(date, timeZone);
+  return `${pad(w.hour)}:${pad(w.minute)}`;
+}
+
 /** Adds whole days to a YYYY-MM-DD date. */
 export function addDays(isoDate: string, days: number): string {
   const [y = 0, m = 1, d = 1] = isoDate.split('-').map(Number);
@@ -108,8 +114,7 @@ export function formatDay(isoDate: string, today: string): string {
 /** "14:13" today, otherwise "tomorrow 07:45" / "Fri 27 Nov 07:45". */
 export function formatWhen(iso: string, timeZone: string, now: Date): string {
   const date = new Date(iso);
-  const w = toWallTime(date, timeZone);
-  const time = `${pad(w.hour)}:${pad(w.minute)}`;
+  const time = localClock(date, timeZone);
   const day = localDate(date, timeZone);
   const today = localDate(now, timeZone);
   return day === today ? time : `${formatDay(day, today)} ${time}`;

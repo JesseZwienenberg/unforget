@@ -14,8 +14,13 @@ export interface Settings {
   fading: { personalDays: number | null; workDays: number | null; overdueDays: number | null; groceriesDays: number | null; thoughtsDays: number | null };
   /** Two buttons on each reminder notification: 'done' or 'snooze:<preset>'. */
   notificationButtons: [string, string];
-  /** Presets offered in the snooze sheet: '<n>m', '<n>h', 'tonight', 'tomorrow-morning'. */
+  /** Presets offered in the snooze sheet: '<n>m', '<n>h', '<n>d', 'tonight', 'tomorrow-morning'. */
   snoozePresets: string[];
+  /**
+   * "+1 day" was on offer when snoozePresets was saved, so leaving it out was a choice. Settings
+   * from before it existed (16 Dec 2026) lack this, and get "+1 day" added: see withDefaults.
+   */
+  oneDayOffered: true;
   prefixes: Record<VisibleList, string>;
   /** Makes a capture private: alone ("x …") or joined to a list prefix ("xw …", "wx …"). */
   privatePrefix: string;
@@ -30,7 +35,8 @@ export const DEFAULT_SETTINGS: Settings = {
   digest: { time: '08:00', days: [0, 1, 2, 3, 4, 5, 6] },
   fading: { personalDays: 14, workDays: 30, overdueDays: 7, groceriesDays: null, thoughtsDays: 30 },
   notificationButtons: ['done', 'snooze:1h'],
-  snoozePresets: ['1h', 'tonight', 'tomorrow-morning'],
+  snoozePresets: ['1h', 'tonight', 'tomorrow-morning', '1d'],
+  oneDayOffered: true,
   // Info is "c" (code), not "i": an English sentence starting with "I " would be filed under Info.
   prefixes: { work: 'w', personal: 'p', groceries: 'g', thoughts: 't', info: 'c' },
   // "x" is no word in Dutch or English, and "xw", "xp", "xg", "xt", "xc" aren't either.
@@ -85,8 +91,8 @@ export function sectionFor(wanted: string | null | undefined, sections: string[]
 }
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
-export const SNOOZE_PRESET = /^(?:[1-9]\d{0,2}[mh]|tonight|tomorrow-morning)$/;
-export const KNOWN_PRESETS = ['15m', '30m', '1h', '3h', 'tonight', 'tomorrow-morning'] as const;
+export const SNOOZE_PRESET = /^(?:[1-9]\d{0,2}[mhd]|tonight|tomorrow-morning)$/;
+export const KNOWN_PRESETS = ['15m', '30m', '1h', '3h', 'tonight', 'tomorrow-morning', '1d'] as const;
 
 export function isTimeZone(value: unknown): value is string {
   if (typeof value !== 'string' || !value) return false;
@@ -125,6 +131,7 @@ export function withDefaults(stored: unknown): Settings {
   const llm = rec(s.llm);
   const buttons = Array.isArray(s.notificationButtons) && s.notificationButtons.length === 2 && s.notificationButtons.every(isAction) ? s.notificationButtons : d.notificationButtons;
   const presets = Array.isArray(s.snoozePresets) ? s.snoozePresets.filter((p): p is string => typeof p === 'string' && SNOOZE_PRESET.test(p)) : [];
+  if (presets.length && s.oneDayOffered !== true) presets.push('1d');
   const sections = Array.isArray(s.grocerySections)
     ? [...new Set(s.grocerySections.filter((x): x is string => typeof x === 'string').map((x) => x.trim()).filter((x) => x && x.length <= 40))].slice(0, 40)
     : [];
@@ -157,7 +164,8 @@ export function withDefaults(stored: unknown): Settings {
       thoughtsDays: days(fading.thoughtsDays, d.fading.thoughtsDays),
     },
     notificationButtons: [buttons[0] as string, buttons[1] as string],
-    snoozePresets: presets.length ? [...new Set(presets)].slice(0, 6) : d.snoozePresets,
+    snoozePresets: presets.length ? [...new Set(presets)].slice(0, 8) : d.snoozePresets,
+    oneDayOffered: true,
     prefixes: listPrefixes,
     privatePrefix: privateFree ? privatePrefix : d.privatePrefix,
     // The old default list, never edited, becomes the new default.

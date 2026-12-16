@@ -827,6 +827,17 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - Eval: 15 new cases, and a case can now have its own moment of capture (`at`), because much of this only goes wrong late in the evening. Result: 154 of 156, with every late and early time right in the model's own answer, before code looked at it. The misses: the known flaky English musing, and the question about Anouk above, which then went back to its old message. All of it together cost 7.5 cents, four short runs included.
 - Revert: clean.
 
+## After v1: snooze by one day (Jesse, 16 Dec)
+
+- Jesse often snoozes by one day. **+1 day** is now in the snooze sheet (the lowest of the options, nearest the thumb), among the snooze options in Settings, and a choice for the two notification buttons ("Snooze 1 day"). The buttons stay Done and Snooze 1h until he changes them: those are his settings, as with Later (14 Dec).
+- **It keeps the reminder's own time**: 18:00 comes back tomorrow at 18:00, also when it is pressed at 18:25 or at 23:00. Counting from the press, as "+1 hour" does, would make a reminder that is put off every day creep later and later. It also makes pressing twice harmless: when the answer to a notification button gets lost, the reminder is shown again and can be pressed again.
+- It counts from the day it is pressed, so a reminder from last week also comes back tomorrow. That day runs until 04:00: a reminder of 23:30, put off at 00:10, comes back that same evening, not two nights later. And it is never within four hours: one of 00:30, put off at 23:00, skips the coming night. "Tonight" and "Tomorrow morning" still go by the calendar date.
+- Settings saved before this don't hold the new option, and their list alone can't tell "never seen" from "switched off". So settings now also say that "+1 day" was on offer (`oneDayOffered`); where that is missing it is added to whatever options were saved. Nothing stored is rewritten. An older app that saves the settings brings the option back once: acceptable.
+- One more option pushed Done off the screen for a long message, whose text had a fixed share of the screen. Now the text takes what the buttons leave.
+- Along the way: the big browser test went offline before the app was stored, and then failed, when the machine was busy (the version before this too, 3 of 3 times). It now waits for that.
+- Frontend: 62.5 KB of the 80 KB budget (+0.1 KB).
+- Revert: clean. The option disappears, reminders that were snoozed keep their time, and buttons of which one was set to "Snooze 1 day" are Done and Snooze 1h again.
+
 ## Later
 
 Nothing yet.

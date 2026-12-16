@@ -365,9 +365,9 @@ class App {
     }
   }
 
-  /** Snoozes to a preset ('1h', 'tonight', …) or to an exact time. */
+  /** Snoozes to a preset ('1h', '1d', 'tonight', …) or to an exact time. */
   async snooze(id: string, to: string | Date): Promise<void> {
-    const until = typeof to === 'string' ? resolveSnooze(to, new Date(), this.settings) : to;
+    const until = typeof to === 'string' ? resolveSnooze(to, new Date(), this.settings, this.items.find((i) => i.id === id)) : to;
     this.snoozingId = null;
     if (!until) return;
     const item = await this.change(id, { remindAt: until.toISOString(), notifiedAt: null, status: 'open' });

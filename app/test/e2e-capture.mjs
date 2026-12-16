@@ -192,6 +192,7 @@ try {
   if (await phone.box.evaluate((el) => el === document.activeElement)) throw new Error('the box took focus on open: the keyboard would come up by itself');
 
   step('phone: capture offline, with a prefix and a relative time');
+  await phone.page.evaluate(async () => void (await navigator.serviceWorker.ready)); // stored, so it can open again offline
   await phone.context.setOffline(true);
   await phone.page.evaluate(() => window.dispatchEvent(new Event('offline')));
   await phone.capture('over 10 minuten oven uit');
@@ -297,6 +298,18 @@ try {
   const sheet = phone.page.getByRole('dialog', { name: 'Snooze' });
   await sheet.getByText('Oven uit').waitFor({ timeout: 10000 });
   if (phone.page.url() !== APP) throw new Error(`item parameter still in URL: ${phone.page.url()}`);
+
+  step('snooze sheet: "+1 day" is the same time a day later');
+  await sheet.getByRole('button', { name: /^\+1 day/ }).click();
+  await phone.page.getByText(/^Snoozed → ⏰ .+ · Oven uit/).waitFor({ timeout: 5000 });
+  await phone.synced();
+  const dayLater = (await server({ since: 0 })).items.find((i) => i.id === oven.id).remindAt;
+  const clock = (iso) => new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Europe/Amsterdam' });
+  const hours = (Date.parse(dayLater) - Date.parse(oven.remindAt)) / 3_600_000; // 23 or 25 when the clocks change
+  if (clock(dayLater) !== clock(oven.remindAt) || hours < 23 || hours > 25) throw new Error(`"+1 day" moved ${oven.remindAt} to ${dayLater}`);
+
+  step('snooze sheet: "Tomorrow morning" is the morning time from the settings');
+  await phone.page.goto(`${APP}?item=${oven.id}`);
   await sheet.getByRole('button', { name: /Tomorrow morning/ }).click();
   await phone.page.getByText(/^Snoozed → ⏰ tomorrow 07:45 · Oven uit/).waitFor({ timeout: 5000 });
   await phone.synced();
@@ -401,6 +414,24 @@ try {
   await laptop.capture('j vanaf de laptop');
   await laptop.page.getByText('Saved → Work · Vanaf de laptop').waitFor({ timeout: 5000 });
   await laptop.synced();
+
+  step('settings: "+1 day" can be a notification button, and stays away from the snooze sheet once switched off');
+  await phone.openSettings();
+  const oneDay = phone.settings.getByRole('checkbox', { name: '+1 day', exact: true });
+  if (!(await oneDay.isChecked())) throw new Error('"+1 day" is not on by itself');
+  await phone.settings.getByText('+1 day', { exact: true }).click();
+  await phone.settings.getByLabel('Second button').selectOption({ label: 'Snooze 1 day' });
+  await phone.saveSettings();
+  await phone.synced();
+  const kept = (await server({ since: 0 })).settings.value;
+  if (kept.notificationButtons.join() !== 'done,snooze:1d' || kept.snoozePresets.join() !== '1h,tonight,tomorrow-morning') throw new Error(`the settings on the server: ${JSON.stringify(kept)}`);
+  await phone.page.reload();
+  await phone.synced();
+  await phone.openSettings();
+  if (await oneDay.isChecked()) throw new Error('"+1 day" came back after it was switched off');
+  await phone.settings.getByText('+1 day', { exact: true }).click();
+  await phone.saveSettings();
+  await phone.synced();
 
   step('thoughts: "t Anouk: …" starts a topic, "Anouk: …" then files straight into it, without the sorter');
   const callsBefore = modelCalls.length;
@@ -574,6 +605,18 @@ try {
   const storyPopup = phone.page.getByRole('dialog', { name: 'Personal' });
   await storyPopup.getByText(whole, { exact: true }).waitFor({ timeout: 5000 });
   await storyPopup.getByRole('button', { name: 'Close' }).click();
+  // In the snooze sheet the text gives way: every option and Done are in view without scrolling,
+  // at about the height the app has on the phone (the screen less Android's own bars).
+  await phone.page.setViewportSize({ width: 412, height: 820 });
+  await phone.page.goto(`${APP}?item=${filed[0].id}`);
+  await sheet.getByText(whole, { exact: true }).waitFor({ timeout: 10000 });
+  for (const name of [/^\+1 hour/, /^\+1 day/, 'Pick a time', 'Done']) {
+    const { y, height } = await sheet.getByRole('button', { name }).boundingBox();
+    if (y + height > 820) throw new Error(`${name} is out of view in the snooze sheet of a long message: ${y} to ${y + height}`);
+  }
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await phone.page.setViewportSize({ width: 412, height: 915 });
+  await phone.tab('Personal');
   await storyRow.getByLabel(`Mark done: ${SHORT_TITLE}`).click();
   await phone.page.getByText(`Done · ${SHORT_TITLE}`).waitFor({ timeout: 5000 });
   await phone.synced();
