@@ -378,7 +378,8 @@ export function checked(heard: string, paragraphs: readonly string[], { names, c
       if (now.length && n === 0) text = lead(now[0]!.text) + text.slice(lead(text).length);
       if (n === was.length - 1 && close) text = text.slice(0, text.length - tail(text).length) + close;
       const opens = n === 0 && (now[0]?.opens ?? false);
-      const big = n === 0 && (ended() || opens || opensNext || (now.length > 0 && capital(now[0]!.text)));
+      // The capital of a name the model had here does not belong to the word that was heard.
+      const big = n === 0 && (ended() || opens || opensNext || (now.length > 0 && capital(now[0]!.text) && !known.names.has(now[0]!.core)));
       put(big ? text.replace(/\p{L}/u, (c) => c.toUpperCase()) : text, opens, first + n);
     });
   };
