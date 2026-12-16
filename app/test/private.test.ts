@@ -64,8 +64,18 @@ describe('what a private item shows', () => {
     expect(itemLabel(grocery)).toBe('Drogisterij-artikel × 2');
     expect(itemLabel(grocery, true)).toBe('Condooms × 2');
     // "c Group: value" files the value under its group, which is shown already: only dots.
-    expect(itemLabel(make('xc Wi-Fi thuis: Lente#2024').item)).toBe('••••');
+    expect(itemLabel(make('xc Wi-Fi thuis: Lente#2024', [], ['Wi-Fi thuis']).item)).toBe('••••');
     expect(itemLabel(item('c Lente#2024', { title: 'Wi-Fi: Lente#2024', private: true }))).toBe('Wi-Fi: ••••');
+  });
+
+  it('a private code shows what it is for, never the code', () => {
+    expect(itemLabel(make('xc fietsslot 4821').item)).toBe('Fietsslot: ••••');
+    expect(itemLabel(make('xc Wifi oma: Lente#2024').item)).toBe('Wifi oma: ••••');
+    expect(itemLabel(make('xc fietsslot 4821').item, true)).toBe('Fietsslot 4821');
+    // Not clear which word is the secret: dots only.
+    expect(itemLabel(make('xc wifi oma Lente#2024').item)).toBe('••••');
+    // In another group it stays as it was: dots only.
+    expect(itemLabel(make('xc Kantoor: kluis 4821').item)).toBe('••••');
   });
 
   it('a tap on a private row always opens the text first', () => {

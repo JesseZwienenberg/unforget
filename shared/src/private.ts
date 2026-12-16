@@ -1,5 +1,6 @@
 // Private items: what they show instead of their text, and the private prefix. Private
 // keeps eyes off the screen; the text itself is stored and sorted like any other.
+import { isCodes, safeCodeName } from './codes';
 import type { Item, ListId } from './types';
 
 /** Shown while a private item has no cover title yet (or the model can't be used). */
@@ -10,7 +11,7 @@ export const MAX_COVER_LENGTH = 60;
 export const COVERED_LISTS: readonly ListId[] = ['work', 'personal', 'groceries', 'thoughts'];
 /** Info shows the label before its colon and dots for the rest ("Wi-Fi: ••••"). */
 const INFO_LABEL_MAX = 30;
-const DOTS = '••••';
+export const DOTS = '••••';
 
 /**
  * Splits the private prefix off a capture: alone ("x tandarts bellen", the sorter picks the
@@ -35,20 +36,30 @@ export function splitPrivate(text: string, privatePrefix: string, prefixes: Part
   return { isPrivate: false, text: trimmed };
 }
 
-/** Info's cover: its label and dots ("Wi-Fi: ••••"), or only dots when it has no label (its group is shown already). */
-export function infoCover(title: string): string {
+/**
+ * What a private Info item may still say: the label before its colon ("Wi-Fi"). Under Codes also
+ * the name of a plain number without a colon ("Fietsslot 4821"), or you can't tell which code it
+ * is. Empty when neither is there (its group is shown already).
+ */
+export function infoLabel(title: string, topic?: string | null): string {
   const colon = title.indexOf(':');
-  const label = colon > 0 ? title.slice(0, colon).replace(/\s+/g, ' ').trim() : '';
-  return label && label.length <= INFO_LABEL_MAX ? `${label}: ${DOTS}` : DOTS;
+  const label = colon > 0 ? title.slice(0, colon).replace(/\s+/g, ' ').trim() : isCodes(topic) ? safeCodeName(title) : '';
+  return label.length <= INFO_LABEL_MAX ? label : '';
+}
+
+/** Info's cover: its label and dots ("Wi-Fi: ••••"), or only dots when it has no label. */
+export function infoCover(title: string, topic?: string | null): string {
+  const label = infoLabel(title, topic);
+  return label ? `${label}: ${DOTS}` : DOTS;
 }
 
 /**
  * What a private item shows instead of its text: the cover Jesse typed, else the model's,
  * else the placeholder; Info its label and dots. Null when the item is not private.
  */
-export function coverOf(item: Pick<Item, 'list' | 'title' | 'private' | 'cover' | 'ownCover'>): string | null {
+export function coverOf(item: Pick<Item, 'list' | 'title' | 'topic' | 'private' | 'cover' | 'ownCover'>): string | null {
   if (!item.private) return null;
   if (item.ownCover) return item.ownCover;
-  if (item.list === 'info') return infoCover(item.title);
+  if (item.list === 'info') return infoCover(item.title, item.topic);
   return item.cover || PRIVATE_PLACEHOLDER;
 }

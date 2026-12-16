@@ -4,6 +4,7 @@
   import { LIST_NAMES, type Item } from '$shared/types';
   import { app } from '../lib/app.svelte';
   import { DONE, feel, stillMotion } from '../lib/feel';
+  import { itemTap } from '../lib/tap';
   import { itemLabel } from '../lib/views';
 
   let { item, showList = false }: { item: Item; showList?: boolean } = $props();
@@ -19,23 +20,7 @@
   // Ink that fades: an untouched, undated row is drawn paler the closer it is to fading.
   const strength = $derived(ink(item, app.now, app.settings));
 
-  // One tap opens the row, two quick taps star it (or take the star off). The first tap waits
-  // a moment to see whether a second one follows.
-  const DOUBLE_TAP_MS = 250;
-  let waiting: ReturnType<typeof setTimeout> | undefined;
-  function tap() {
-    if (waiting) {
-      clearTimeout(waiting);
-      waiting = undefined;
-      feel(DONE);
-      void app.setStarred(item.id, !item.starred);
-      return;
-    }
-    waiting = setTimeout(() => {
-      waiting = undefined;
-      app.open(item);
-    }, DOUBLE_TAP_MS);
-  }
+  const tap = itemTap(() => item);
 
   // Ticking off: a tick in the hand, the circle fills in the list's colour and a stroke runs
   // through the words; then the row leaves as before.

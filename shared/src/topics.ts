@@ -1,5 +1,6 @@
 // Thoughts are grouped by topic: who or what they are about ("Anouk", "Padel").
 // Used on the device to file a thought without the sorter, and by the screens.
+import { CODES, isCodeFact, isCodes, namesCode } from './codes';
 import { splitPrefix } from './parse';
 import type { Settings } from './settings';
 import { MAX_TOPIC_LENGTH, type Item, type ListId } from './types';
@@ -64,10 +65,18 @@ export function deviceThought(text: string, prefixes: Settings['prefixes'], topi
  * Whether the device files this capture under Info by itself: only with the Info prefix
  * ("c …", or "c Office: …" to name a group, new or known). Info has no shortcut without
  * the prefix: "Office: …" alone is left to the thoughts rule and the sorter.
+ *
+ * Without a group, a code goes to Codes ("c fietsslot 4821"). In "c Fietsslot: 4821" the words
+ * before the colon are the code's own name, unless Info already has a group by that name.
  */
 export function deviceInfo(text: string, prefixes: Settings['prefixes'], topics: readonly string[]): { topic: string | null; text: string } | null {
   const { list, rest } = splitPrefix(text, prefixes);
   if (list !== 'info') return null;
   const named = splitTopic(rest);
-  return named ? { topic: matchTopic(named.topic, topics) ?? named.topic, text: named.rest } : { topic: null, text: rest };
+  if (named) {
+    const known = isCodes(named.topic) ? CODES : matchTopic(named.topic, topics);
+    if (known || !namesCode(named.topic, named.rest)) return { topic: known ?? named.topic, text: named.rest };
+    return { topic: CODES, text: rest };
+  }
+  return { topic: isCodeFact(rest) ? CODES : null, text: rest };
 }

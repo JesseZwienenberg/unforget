@@ -1,5 +1,6 @@
 // The app's state and every action the screens can take. Screens stay dumb.
 import { createCapture } from '$shared/capture';
+import { factTitle } from '$shared/codes';
 import type { UsageReport } from '$shared/cost';
 import { ink, PALED_INK } from '$shared/fading';
 import { isLong } from '$shared/long';
@@ -641,7 +642,7 @@ class App {
     if (!old) return;
     // A hand edit is the latest word on private too: a lock from the toast is not applied again.
     if (old.captureId) this.wantedPrivacy.delete(old.captureId);
-    const typed = capitalizeFirst(patch.title);
+    const typed = patch.list === 'info' ? factTitle(patch.title) : capitalizeFirst(patch.title);
     // A tidied text that was left as it is, is no change: the words as heard stay underneath it.
     const title = typed === old.tidied ? old.title : typed;
     const same = title === old.title;

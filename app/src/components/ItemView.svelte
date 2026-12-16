@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { isCodes, splitCode } from '$shared/codes';
   import { textOf } from '$shared/text';
   import { dueDate, formatDay, formatWhen, localDate, toWallTime } from '$shared/time';
   import { LIST_NAMES, type Capture, type Item } from '$shared/types';
@@ -21,8 +22,10 @@
   const due = $derived(item.dueAt ? dueDate(item.dueAt, app.timeZone) : null);
   const thought = $derived(item.list === 'thoughts');
   const info = $derived(item.list === 'info');
-  // Info: the Copy button copies the value of "label: value", or the whole text.
-  const value = $derived(infoValue(textOf(item)));
+  // Under Codes: the name small and the code very large, to read from a distance while keying it in.
+  const coded = $derived(info && isCodes(item.topic) ? splitCode(item.title) : null);
+  // Info: the Copy button copies the code, or the value of "label: value", or the whole text.
+  const value = $derived(coded?.code ?? infoValue(textOf(item)));
   let copied = $state<'idle' | 'copied' | 'failed'>('idle');
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -65,9 +68,14 @@
 <div class="view">
   <!-- One big tap target: tapping the item again opens the edit sheet. -->
   <button type="button" class="card" onclick={() => app.edit(item.id)}>
-    <span class="kicker">{thought || info ? (item.topic ?? (info ? 'Info' : 'No topic')) : LIST_NAMES[item.list]}{item.private ? ' · Private' : ''}</span>
-    {#if heading}<span class="heading">{heading}</span>{/if}
-    <span class="text" class:big={info}>{textOf(item)}</span>
+    {#if coded}
+      {#if coded.name || item.private}<span class="for">{#if item.private}<span class="lock" role="img" aria-label="Private"></span>{/if}{coded.name}</span>{/if}
+      <span class="code" style:--n={Math.max(4, coded.code.length)}>{coded.code}</span>
+    {:else}
+      <span class="kicker">{thought || info ? (item.topic ?? (info ? 'Info' : 'No topic')) : LIST_NAMES[item.list]}{item.private ? ' · Private' : ''}</span>
+      {#if heading}<span class="heading">{heading}</span>{/if}
+      <span class="text" class:big={info}>{textOf(item)}</span>
+    {/if}
     {#if tidying}<span class="tidying" role="status">Tidying up the text…</span>{/if}
     <span class="meta">
       <span>Written {written}</span>
@@ -79,7 +87,7 @@
   </button>
   {#if info}
     <button type="button" class="copy" class:copied={copied === 'copied'} aria-live="polite" onclick={copy}>
-      {copied === 'copied' ? 'Copied ✓' : copied === 'failed' ? 'Could not copy' : value.length <= 28 ? `Copy “${value}”` : 'Copy'}
+      {copied === 'copied' ? 'Copied ✓' : copied === 'failed' ? 'Could not copy' : coded ? `Copy ${value}` : value.length <= 28 ? `Copy “${value}”` : 'Copy'}
     </button>
     {#if item.status === 'open'}<button type="button" class="aside" onclick={putAside}>Not needed anymore</button>{/if}
   {:else}
@@ -99,6 +107,7 @@
     flex-direction: column;
     gap: 0.75rem;
     margin: 0.4rem 0 0.2rem;
+    container-type: inline-size;
   }
   .card {
     width: 100%;
@@ -139,6 +148,33 @@
     font-weight: 600;
     line-height: 1.35;
     letter-spacing: 0.01em;
+  }
+  .for,
+  .code {
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .for {
+    margin-top: 0.15rem;
+    font-size: 1.1rem;
+    color: var(--muted);
+  }
+  .code {
+    /* as large as fits on one line; a long password takes a second line before it gets small */
+    font-size: clamp(1.5rem, (100cqi - 2.4rem) / (var(--n) * 0.72), 5rem);
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    font-variant-numeric: tabular-nums;
+  }
+  .lock {
+    display: inline-block;
+    width: 0.85em;
+    height: 0.85em;
+    margin-right: 0.35em;
+    vertical-align: -0.06em;
+    background: currentColor;
+    mask: var(--lock) center / contain no-repeat;
   }
   .tidying {
     font-size: 0.9rem;

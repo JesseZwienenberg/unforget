@@ -1,7 +1,8 @@
 // Pure functions that decide what each screen shows. Tested without a browser.
+import { isCodes, splitCode } from '$shared/codes';
 import { firstWords, hasShortTitles, needsHeadline, shortTitleOf, wordCount } from '$shared/headline';
 import { isLong } from '$shared/long';
-import { coverOf } from '$shared/private';
+import { coverOf, DOTS, infoLabel } from '$shared/private';
 import { sectionFor, type Settings } from '$shared/settings';
 import { addDays, dueDate, localDate } from '$shared/time';
 import { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
@@ -162,16 +163,54 @@ export function thoughtsView(items: Item[]): TopicGroup[] {
     }));
 }
 
+const az = (a: string, b: string) => a.localeCompare(b, 'nl', { sensitivity: 'base', numeric: true });
+
+export interface CodeTile {
+  item: Item;
+  /** What the code is for; empty when the text is nothing but a code. */
+  name: string;
+  code: string;
+  /** A long code or name gets a whole row instead of half of one. */
+  wide: boolean;
+}
+
+/** What fits half the width of a phone: a code on one line, a name on two. */
+const TILE_CODE = 8;
+const TILE_NAME = 30;
+
 /**
- * Info grouped by topic, for looking things up: topics in alphabetical order (no topic last),
- * and within a topic the starred ones first, then alphabetical. Info is never ticked off,
- * but an item moved away or put aside ("not needed anymore") is not shown.
+ * The Codes group of Info: a tile for every item that is clearly a name and a code, and a normal
+ * row for what a tile can't show (two codes in one item, a note, a reminder set by hand).
+ * Starred first; then the small tiles before the wide ones, so there are no holes; then by name.
+ * A private one shows its cover and dots, unless `revealed`.
+ */
+export function codesView(items: Item[], revealed = false): { tiles: CodeTile[]; rows: Item[] } {
+  const tiles: CodeTile[] = [];
+  const rows: Item[] = [];
+  for (const item of items) {
+    if (!open(item) || item.list !== 'info' || !isCodes(item.topic)) continue;
+    const found = splitCode(item.title);
+    if (!found || item.remindAt || item.dueAt) {
+      rows.push(item);
+      continue;
+    }
+    const { name, code } = item.private && !revealed ? { name: item.ownCover || infoLabel(item.title, item.topic), code: DOTS } : found;
+    tiles.push({ item, name, code, wide: code.length > TILE_CODE || name.length > TILE_NAME });
+  }
+  tiles.sort((a, b) => starredFirst(a.item, b.item) || Number(a.wide) - Number(b.wide) || az(a.name, b.name) || az(a.item.title, b.item.title) || a.item.id.localeCompare(b.item.id));
+  rows.sort((a, b) => starredFirst(a, b) || az(a.title, b.title) || a.id.localeCompare(b.id));
+  return { tiles, rows };
+}
+
+/**
+ * The rest of Info grouped by topic, for looking things up: topics in alphabetical order (no
+ * topic last), and within a topic the starred ones first, then alphabetical. Info is never ticked
+ * off, but an item moved away or put aside ("not needed anymore") is not shown.
  */
 export function infoView(items: Item[]): TopicGroup[] {
-  const az = (a: string, b: string) => a.localeCompare(b, 'nl', { sensitivity: 'base', numeric: true });
   const groups = new Map<string, TopicGroup & { latest: string }>();
   for (const item of items) {
-    if (!open(item) || item.list !== 'info') continue;
+    if (!open(item) || item.list !== 'info' || isCodes(item.topic)) continue;
     const key = topicKey(item.topic);
     const group = groups.get(key) ?? { topic: null, items: [], latest: '' };
     group.items.push(item);

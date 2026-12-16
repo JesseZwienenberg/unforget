@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { CODES, isCodes } from '$shared/codes';
   import { hasShortTitles, MAX_HEADLINE_LENGTH, needsHeadline } from '$shared/headline';
   import { MAX_COVER_LENGTH } from '$shared/private';
   import { textOf } from '$shared/text';
@@ -29,8 +30,8 @@
   let cover = $state(item.ownCover ?? item.cover ?? '');
   // svelte-ignore state_referenced_locally
   const original = { remind, due };
-  // Thoughts and Info each have their own topics.
-  const topics = $derived(knownTopics(app.items, list === 'info' ? 'info' : 'thoughts'));
+  // Thoughts and Info each have their own topics. Info always has Codes.
+  const topics = $derived(list === 'info' ? [CODES, ...knownTopics(app.items, 'info').filter((t) => !isCodes(t))] : knownTopics(app.items));
   const withTopic = $derived(list === 'thoughts' || list === 'info');
   // A long text gets a multi-line box, like a thought. Decided once, so the box does not
   // change shape while you type.
@@ -69,7 +70,7 @@
       remindAt: remind === original.remind ? item.remindAt : remind ? fromInputValue(remind, app.timeZone) : null,
       dueAt: due === original.due ? item.dueAt : due || null,
       // Only the topic of a thought or Info item and a short title shown here are edited; anything else keeps what it had.
-      ...(withTopic ? { topic: cleanTopic(topic) } : {}),
+      ...(withTopic ? { topic: list === 'info' && isCodes(topic) ? CODES : cleanTopic(topic) } : {}),
       ...(withShortTitle ? { shortTitle: ownTitle() } : {}),
       private: isPrivate,
       // Info never gets one from Unforget (it shows its label and dots), but one typed here is kept.
@@ -131,7 +132,7 @@
   {#if withTopic}
     <label class="field">
       <span>Topic</span>
-      <input type="text" bind:value={topic} list="edit-topics" placeholder={list === 'info' ? 'Office, Home, Car, …' : 'Sam, Padel, …'} autocomplete="off" enterkeyhint="done" />
+      <input type="text" bind:value={topic} list="edit-topics" placeholder={list === 'info' ? 'Codes, Office, Car, …' : 'Sam, Padel, …'} autocomplete="off" enterkeyhint="done" />
       <datalist id="edit-topics">
         {#each topics as t (t)}<option value={t}></option>{/each}
       </datalist>
