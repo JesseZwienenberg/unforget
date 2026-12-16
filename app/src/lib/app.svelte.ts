@@ -384,7 +384,7 @@ class App {
   // ---- capture -----------------------------------------------------------
 
   /** The single entry point for every capture input (text box, share sheet, later a widget).
-   *  spoken: said with the app's mic, so the sorter also puts right misheard words.
+   *  spoken: said with the app's mic, so the server also puts right misheard words.
    *  warning: listening ended without the stop button; the toast says why, and the phone buzzes. */
   async capture(text: string, source: CaptureSource, { spoken = false, apart = false, warning }: { spoken?: boolean; apart?: boolean; warning?: string } = {}): Promise<void> {
     const typedAt = new Date(); // before any waiting: relative times count from here

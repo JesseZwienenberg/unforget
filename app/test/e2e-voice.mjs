@@ -81,7 +81,7 @@ try {
   if ((await box.inputValue()) !== '') throw new Error('the box was not emptied after saving');
   await mic.waitFor();
 
-  // Saved as spoken, so the sorter also puts right misheard words; a typed capture is not.
+  // Saved as spoken, so the server also puts right misheard words; a typed capture is not.
   await box.fill('p getypt');
   await box.press('Enter');
   await page.getByLabel(/^Mark done: getypt/i).waitFor();

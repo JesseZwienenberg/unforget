@@ -1,6 +1,6 @@
 // The check on the tidied text: is it still what Jesse said? Every text here is made up.
 import { describe, expect, it } from 'vitest';
-import { checked, spokenWords } from '../src/tidy/check';
+import { checked, onlyWords, spokenWords } from '../src/tidy/check';
 
 const tidy = (heard: string, written: string, names: string[] = [], corrected: [string, string][] = []) => checked(heard, written.split('\n\n'), { names, corrected });
 /** Only the changes matter: what was put right and what was not accepted. */
@@ -81,12 +81,35 @@ describe('words put right', () => {
     expect(tidy(`dat was leuk Anna was er ook ${AROUND}`, `Dat was leuk. Anouk was er ook ${AROUND}`, ['Anouk']).text).toContain('Dat was leuk. Anna was er ook');
   });
 
+  it('a name the app knows was heard right, also where every word has a capital', () => {
+    const start = (heard: string, meant: string, names: string[] = []) => tidy(`${heard} vragen of hij nog komt ${AROUND}`, `${meant} vragen of hij nog komt ${AROUND}`, names).text!.split(' ')[0];
+    expect(start('Daan', 'Dan', ['Daan'])).toBe('Daan');
+    expect(start('Bram', 'Bran', ['Padel', 'Bram'])).toBe('Bram');
+    expect(start('Moedig', 'Moet ik')).toBe('Moet'); // no name
+    expect(tidy(`Daan Daan vragen of hij nog komt ${AROUND}`, `Daan vragen of hij nog komt ${AROUND}`, ['Daan']).fixed).toEqual([['Daan', '']]); // said twice
+  });
+
   it('what he put right by hand before is always accepted, for exactly those words', () => {
     const put = (heard: string, meant: string) => tidy(`kijk nog even naar ${heard} voor vrijdag ${AROUND}`, `Kijk nog even naar ${meant} voor vrijdag ${AROUND}`, [], [['de sjaak al', 'Sjaekel'], ['Kwak', 'Quack']]).text;
     expect(put('de sjaak al', 'Sjaekel')).toContain('naar Sjaekel voor');
     expect(put('de-Sjaak al', 'Sjaekel')).toContain('naar Sjaekel voor');
     expect(put('Kwak', 'Quack')).toContain('naar Quack voor');
     expect(put('Kwik', 'Quack')).toContain('naar Kwik voor');
+  });
+});
+
+describe('only the words, for a short recording', () => {
+  it.each([
+    ['no full stops, commas or capitals of the model’s', 'leg de sleutel klaar zoetegene die komt erin kan', 'Leg de sleutel klaar, zodat degene die komt erin kan.', 'leg de sleutel klaar zodat degene die komt erin kan'],
+    ['a sentence the model began says nothing about the word', 'de ladder terugbrengen wandie is van de buren', 'De ladder terugbrengen. Want die is van de buren.', 'de ladder terugbrengen want die is van de buren'],
+    ['a name keeps its capital', 'morgen anoek bellen over zaterdag', 'Morgen Anouk bellen over zaterdag.', 'morgen Anouk bellen over zaterdag'],
+    ['also where the model began a sentence, when it had one', 'dat was leuk Anoek was er ook bij', 'Dat was leuk. Anouk was er ook bij.', 'dat was leuk Anouk was er ook bij'],
+    ['the marks and capitals that were heard stay', 'Fiets wegbrengen, want de bank, die voor, is lek.', 'fiets wegbrengen want de band die voor is lek', 'Fiets wegbrengen, want de band, die voor, is lek.'],
+    ['two words for one, and one for two', 'de test omgeving is stuk moedig iemand bellen', 'De testomgeving is stuk. Moet ik iemand bellen?', 'de testomgeving is stuk moet ik iemand bellen'],
+    ['a word that was said twice goes', 'dan ga ik ik morgen', 'Dan ga ik morgen.', 'dan ga ik morgen'],
+    ['nothing put right is nothing changed', 'melk halen bij de boer', 'Melk halen, bij de boer!', 'melk halen bij de boer'],
+  ])('%s', (_, heard, text, expected) => {
+    expect(onlyWords(heard, text)).toBe(expected);
   });
 });
 
@@ -273,6 +296,10 @@ describe('whatever the model does', () => {
       expect(follows(heard, text.split(/\s+/).map(core).filter(Boolean), fixed), `round ${round}: ${text}`).toBe(true);
       // Never two marks in a row, a sentence without a capital, or an empty paragraph.
       expect(text).not.toMatch(/[.!?…,]{2}|\n\n\n|[.!?] \p{Ll}|^\p{Ll}/u);
+      // And without its sentences it holds the same words.
+      const bare = onlyWords(heard.join(' '), text);
+      expect(bare.split(' ').map(core)).toEqual(text.split(/\s+/).map(core).filter(Boolean));
+      expect(bare.slice(1)).toMatch(/^[\p{Ll} ]*$/u);
     }
     expect(used).toBeGreaterThan(300); // most of these texts are close enough to be used
   });

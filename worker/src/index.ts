@@ -10,6 +10,7 @@ import { createSender, deleteSubscription, listSubscriptions, pushConfigured, sa
 import { deliverDueReminders } from './reminders';
 import { loadSettings } from './settings';
 import { sortCapture, sortPending } from './sort/apply';
+import { createListener } from './sort/misheard';
 import { createSorter } from './sort/llm';
 import { sync } from './sync';
 import { createTidier, tidyPending } from './tidy/apply';
@@ -57,7 +58,10 @@ async function health(env: Env): Promise<Response> {
   });
 }
 
-/** Total time a sync request may spend waiting for the sorter before answering with provisional items. */
+/**
+ * How long a sync request waits for the sorter before answering with provisional items. At most
+ * 8.5 seconds for a short recording with a misheard word in it: its words are checked first.
+ */
 const INLINE_SORT_MS = 3500;
 const INLINE_SORT_MAX = 3;
 const CRON_SORT_MS = 20_000;
@@ -103,7 +107,7 @@ async function handleSync(request: Request, env: Env, ctx: ExecutionContext | un
   // model is slow the request answers with the provisional ones and the cron finishes the job.
   const fresh = parsed.value.captures.filter((c) => !c.deletedAt).slice(0, INLINE_SORT_MAX);
   if (settings && fresh.length) {
-    const deps = { db: env.DB, sorter: createSorter(env), settings, now };
+    const deps = { db: env.DB, sorter: createSorter(env), listener: createListener(env), settings, now };
     const outcomes = await Promise.all(
       fresh.map((c) =>
         sortCapture(deps, c.id, INLINE_SORT_MS).catch((err) => {
@@ -240,7 +244,7 @@ export async function runCron(env: Env, now: Date): Promise<void> {
   }
   const ai = await modelSettings(env);
   if (ai) {
-    const tally = await sortPending({ db: env.DB, sorter: createSorter(env), settings: ai, now }, CRON_SORT_MAX, CRON_SORT_MS);
+    const tally = await sortPending({ db: env.DB, sorter: createSorter(env), listener: createListener(env), settings: ai, now }, CRON_SORT_MAX, CRON_SORT_MS);
     if (tally.sorted || tally.failed || tally.capped) console.log('sorting', JSON.stringify(tally));
     const titles = await titlePending({ db: env.DB, titler: createTitler(env), settings: ai, now }, CRON_TITLE_MAX, CRON_TITLE_MS);
     if (titles.titled || titles.failed || titles.capped) console.log('titles', JSON.stringify(titles));

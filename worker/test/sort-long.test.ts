@@ -5,9 +5,8 @@ import { createCapture } from '../../shared/src/capture';
 import { DEFAULT_SETTINGS } from '../../shared/src/settings';
 import type { Item, ListId } from '../../shared/src/types';
 import { settle, sortCapture } from '../src/sort/apply';
-import { heardAsMeant } from '../src/sort/misheard';
 import { InvalidOutput, parseSortOutput, type SortedItem } from '../src/sort/output';
-import { buildRequest, buildUserMessage, SPOKEN_TOOL, type PromptInput } from '../src/sort/prompt';
+import { buildRequest, buildUserMessage, type PromptInput } from '../src/sort/prompt';
 import { holdsMost, LONG_NOTE } from '../src/sort/whole';
 import { sync } from '../src/sync';
 import { createTestD1, type TestD1 } from './d1';
@@ -41,12 +40,11 @@ describe('what the model is asked', () => {
   const input: PromptInput = { text: STORY, capturedAt: NOW, settings: S, fixedList: null, deviceRemindAt: null };
 
   it('a long message comes with a note, away from the time lines', () => {
-    const parts = buildUserMessage({ ...input, spoken: true }).split('\n\n');
+    const parts = buildUserMessage(input).split('\n\n');
     expect(parts.at(-1)).toMatch(/^Capture:/);
     expect(parts.at(-2)).toMatch(/^Clock hints:/);
     expect(parts.at(-3)).toMatch(/^Device reminder:/);
     expect(parts.at(-4)).toBe(LONG_NOTE);
-    expect(buildRequest({ ...input, spoken: true })).toMatchObject({ tools: [SPOKEN_TOOL] });
   });
 
   it('a capture of 50 words or less gets exactly the request it got before', () => {
@@ -138,16 +136,6 @@ describe('settling a long message', () => {
   });
 });
 
-describe('a misheard word in a long message', () => {
-  it('is put right only where it is clear which one is meant', () => {
-    const misheard = [{ heard: 'vaas', meant: 'was' }];
-    const once = `${STORY} en ik moet de vaas nog ophangen`;
-    expect(heardAsMeant(once, { misheard })).toBe(once.replace('vaas', 'was'));
-    const twice = `de vaas staat op tafel ${once}`;
-    expect(heardAsMeant(twice, { misheard })).toBe(twice);
-  });
-});
-
 // ---- the full path against a real SQLite database -------------------------------
 
 describe('a long message from the phone to the list', () => {
@@ -166,7 +154,7 @@ describe('a long message from the phone to the list', () => {
     const back = await sync(db.d1, { since: 0, captures: [], items: [], settings: null }, NOW);
     return { outcome, items: back.items.filter((i) => !i.deletedAt), raw: back.captures[0]!.text };
   }
-  const one = (item: Record<string, unknown>) => ({ misheard: [], items: [{ title: 'Indeling van de app', topic: null, remindAt: null, dueAt: null, grocery: null, confidence: 0.9, ...item }] });
+  const one = (item: Record<string, unknown>) => ({ items: [{ title: 'Indeling van de app', topic: null, remindAt: null, dueAt: null, grocery: null, confidence: 0.9, ...item }] });
 
   it('ends up as one item with all its words, and no reminder from halfway the story', async () => {
     const { outcome, items, raw } = await file(STORY, one({ list: 'personal' }));

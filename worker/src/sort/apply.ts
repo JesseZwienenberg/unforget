@@ -9,10 +9,11 @@ import { localDate } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
 import { bracketedPassages, capitalizeFirst, quotedPassages } from '../../../shared/src/text';
 import { matchTopic, splitTopic } from '../../../shared/src/topics';
+import { knownWords } from '../tidy/words';
 import { recordTokens } from '../usage';
 import { recentFixes } from './fixes';
-import { heardAsMeant } from './misheard';
 import type { Sorter } from './llm';
+import { asMeant, canBeChecked, type Listener } from './misheard';
 import { parseSortOutput, type SortedItem } from './output';
 import { holdsWords, withoutTimeWords } from './timewords';
 import { holdsMost } from './whole';
@@ -36,10 +37,14 @@ const BACKOFF_MINUTES = [1, 2, 5, 15, 60, 360];
 /** While a run holds a capture, nobody else touches it for this long. */
 const LEASE_MS = 2 * 60_000;
 const SNAP_MS = 2 * 60_000;
+/** How much longer than the sorter the check of a recording's words may take: it thinks first. */
+const LISTEN_MORE_MS = 1500;
 
 export interface SortDeps {
   db: D1Database;
   sorter: Sorter;
+  /** Puts the misheard words of a short recording right. Without it they stay as they were heard. */
+  listener?: Listener;
   settings: Settings;
   now: Date;
 }
@@ -426,22 +431,32 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   const plain = splitPrivate(capture.text, settings.privatePrefix, settings.prefixes);
   const isPrivate = plain.isPrivate || provisional.private === 1;
   const { list: fixedList, rest } = splitPrefix(plain.text, settings.prefixes);
-  const deviceRemindAt = parseCapture(plain.text, capturedAt, settings.prefixes).remindAt;
   const topics = await knownTopics(db);
   const infoTopics = await knownTopics(db, 30, 'info');
   const fixes = settings.llm.learnFromFixes ? await recentFixes(db, settings.prefixes, undefined, settings.privatePrefix) : [];
-  const spoken = capture.spoken === 1;
 
   let sorted: SortedItem[];
-  // A spoken capture is filed with its misheard words put right, when code accepts the model's swaps.
   let text = rest;
-  try {
-    const answer = await deps.sorter({ text: rest, capturedAt, settings, fixedList, deviceRemindAt, topics, infoTopics, fixes, spoken }, timeoutMs);
+  let deviceRemindAt = parseCapture(plain.text, capturedAt, settings.prefixes).remindAt;
+  const ask = async () => {
+    const answer = await deps.sorter({ text, capturedAt, settings, fixedList, deviceRemindAt, topics, infoTopics, fixes }, timeoutMs);
     // Count the tokens before validating: a useless answer still cost money.
     await recordTokens(db, settings, now, answer.tokens);
-    sorted = parseSortOutput(answer.output, settings, rest);
-    // A long recording keeps the words as heard: the tidy step (tidy/) puts them right, next to them.
-    if (spoken && !isLong(rest)) text = heardAsMeant(rest, answer.output);
+    return answer;
+  };
+  try {
+    let asked = ask();
+    if (capture.spoken === 1 && canBeChecked(rest)) {
+      // The words of a short recording are checked at the same time. Most are right, and then
+      // the answer is here already; else the sorter is asked again, with what was said.
+      const [said] = await Promise.all([listen(deps, captureId, rest, timeoutMs + LISTEN_MORE_MS), asked.catch(() => null)]);
+      if (said !== rest && (await reserveCall(db, settings, now))) {
+        text = said;
+        deviceRemindAt = parseCapture(text, capturedAt, {}).remindAt;
+        asked = ask();
+      }
+    }
+    sorted = parseSortOutput((await asked).output, settings, text);
     if (!sorted.length) throw new Error('model returned no items');
   } catch (err) {
     const message = (err instanceof Error ? err.message : String(err)).slice(0, 300);
@@ -451,8 +466,33 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
     return 'failed';
   }
 
+  // Fixed by hand, ticked off or removed while the model was answering: that stands too.
+  if (!(await db.prepare("SELECT id FROM items WHERE id = ?1 AND provisional = 1 AND status = 'open' AND deleted_at IS NULL").bind(provisional.id).first())) {
+    await finish(db, captureId, 'sorted', null, null);
+    return 'skipped';
+  }
   await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text, topics, infoTopics }), isPrivate);
   return 'sorted';
+}
+
+/**
+ * The words of a short recording with the misheard ones put right. When that fails they stay as
+ * they were heard: an item in its list now is worth more than a perfect one later.
+ */
+async function listen(deps: SortDeps, captureId: string, heard: string, timeoutMs: number): Promise<string> {
+  const { db, listener, settings, now } = deps;
+  if (!listener || !(await reserveCall(db, settings, now))) return heard;
+  try {
+    const ask: Parameters<typeof asMeant>[1] = async (input) => {
+      const answer = await listener(input, timeoutMs);
+      await recordTokens(db, settings, now, answer.tokens);
+      return answer.output;
+    };
+    return await asMeant(heard, ask, await knownWords(db, settings, captureId));
+  } catch (err) {
+    console.error('listen', captureId, err instanceof Error ? err.message : 'failed');
+    return heard;
+  }
 }
 
 /** Topics on thoughts (or Info's groups), most recently used first, in their latest spelling. */
