@@ -42,7 +42,7 @@
     {#if item.remindAt}<p class="muted">⏰ {formatWhen(item.remindAt, app.timeZone, app.now)}</p>{/if}
     {#if heading}<p class="text">{textOf(item)}</p>{/if}
     <VerbButtons {item} />
-    <CopyMessage text={item.title} />
+    <CopyMessage {item} />
   {/if}
 
   <div class="options">

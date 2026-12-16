@@ -378,6 +378,12 @@ export interface VerbActions {
   draft: string | null;
 }
 
+/** The words in quotation marks are a message to send; several quoted parts go together, a blank line apart. */
+const quotedMessage = (item: Item): string => quotedPassages(item.title).join('\n\n');
+
+/** What the Copy message button copies: the words in quotation marks, else the message the popup shows. Null: no button. */
+export const messageToCopy = (item: Item): string | null => quotedMessage(item) || verbActions(item, []).draft;
+
 /** Buttons that match what a to-do says: Call for "bellen", WhatsApp for "appen". Private items get none. */
 export function verbActions(item: Item, items: Item[]): VerbActions {
   const none: VerbActions = { call: null, whatsapp: null, draft: null };
@@ -399,7 +405,7 @@ export function verbActions(item: Item, items: Item[]): VerbActions {
       }
     }
   }
-  const quoted = quotedPassages(item.title).join('\n\n');
+  const quoted = quotedMessage(item);
   const draft = !quoted && item.message ? item.message : null;
   const message = quoted || draft;
   const whatsapp = message && APP_VERB.test(item.title) ? `whatsapp://send?text=${encodeURIComponent(message)}` : null;

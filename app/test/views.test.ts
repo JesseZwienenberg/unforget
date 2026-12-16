@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '$shared/capture';
 import { DEFAULT_SETTINGS } from '$shared/settings';
 import type { Item } from '$shared/types';
-import { archiveView, codesView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isBeingTidied, isOverdue, itemLabel, listItems, literalText, nextUp, opensInFull, phoneIn, popupHeading, shownText, thoughtsView, todayView, twinOf, untilText, verbActions, wording } from '../src/lib/views';
+import { archiveView, codesView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isBeingTidied, isOverdue, itemLabel, listItems, literalText, messageToCopy, nextUp, opensInFull, phoneIn, popupHeading, shownText, thoughtsView, todayView, twinOf, untilText, verbActions, wording } from '../src/lib/views';
 
 const TZ = 'Europe/Amsterdam';
 const NOW = new Date('2026-11-26T13:00:00.000Z'); // Thu 26 Nov 14:00 local
@@ -137,6 +137,17 @@ describe('buttons that match the verb', () => {
     const own = verbActions({ ...item('p Sanne appen: "Rij je mee?"'), message: 'Wil je meerijden?' }, []);
     expect(own.whatsapp).toBe('whatsapp://send?text=Rij%20je%20mee%3F');
     expect(own.draft).toBeNull();
+  });
+
+  it('Copy message: the words in quotation marks, else the message the server wrote', () => {
+    expect(messageToCopy(item('p Sanne mailen: "Ben er om 6 uur" en "Neem wijn mee"'))).toBe('Ben er om 6 uur\n\nNeem wijn mee');
+    const todo = item('p Sanne appen of ze zaterdag mee wil');
+    expect(messageToCopy(todo)).toBeNull(); // not written yet
+    expect(messageToCopy({ ...todo, message: 'Wil je zaterdag mee?' })).toBe('Wil je zaterdag mee?');
+    expect(messageToCopy({ ...item('p Sanne appen: "Ga je mee?"'), message: 'Wil je mee?' })).toBe('Ga je mee?');
+    // Nothing to copy that the popup does not show.
+    expect(messageToCopy({ ...todo, message: 'Wil je zaterdag mee?', private: true })).toBeNull();
+    expect(messageToCopy({ ...todo, title: 'Sanne bellen of ze zaterdag mee wil', message: 'Wil je zaterdag mee?' })).toBeNull();
   });
 
   it('private items, groceries and Info get no buttons', () => {

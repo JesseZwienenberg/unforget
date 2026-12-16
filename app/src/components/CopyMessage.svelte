@@ -1,15 +1,16 @@
 <script lang="ts">
-  import { quotedPassages } from '$shared/text';
+  import type { Item } from '$shared/types';
+  import { messageToCopy } from '../lib/views';
 
-  let { text }: { text: string } = $props();
+  let { item }: { item: Item } = $props();
 
-  // The words in quotation marks are the message itself: that is what gets pasted into
-  // WhatsApp or a mail. Several quoted parts are copied together, a blank line apart.
-  const message = $derived(quotedPassages(text).join('\n\n'));
+  // The message itself, to paste into WhatsApp, a mail or anything else.
+  const message = $derived(messageToCopy(item));
   let result = $state<'idle' | 'copied' | 'failed'>('idle');
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   async function copy() {
+    if (!message) return;
     clearTimeout(timer);
     try {
       await navigator.clipboard.writeText(message);

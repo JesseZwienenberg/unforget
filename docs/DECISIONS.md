@@ -767,6 +767,11 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - The test `worker/test/cron-reads.test.ts` runs the whole every-minute job and asks SQLite how it looks up every query; one that reads a whole table fails the build. So it also guards searches that are added later.
 - Revert: clean. The indexes stay, change nothing for the previous Worker and even help it.
 
+## After v1: Copy message, also for a message Unforget wrote (Jesse, 16 Dec)
+
+- Jesse: the written message works really well, but he could only open it in WhatsApp, not easily copy it. The Copy message button, until now only for words in quotation marks, now also shows for the message the server wrote: under the WhatsApp button, in the popup and in the sheet a reminder opens.
+- It copies exactly what the popup shows between the quotation marks, and shows only when that message does: not on a private item, and not when the to-do no longer says "appen".
+
 ## Later
 
 Nothing yet.
