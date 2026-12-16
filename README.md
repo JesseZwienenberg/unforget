@@ -118,7 +118,8 @@ the sorter sees the text, and every item of that capture is private. A private i
 cover title from the model (`items.cover`, `worker/src/cover/`): a few words that remind you
 of the note but leave out what makes it private. A cover you type yourself (`items.own_cover`)
 wins and is never replaced. Reminders and the digest show only the cover. Info never goes to
-the model: a private Info item shows its label and dots (`Wi-Fi: ••••`). A private grocery is
+the model: a private Info item shows its label and dots (`Wi-Fi: ••••`), and so does a private
+code (`Fietsslot: ••••`). A private grocery is
 never merged with another line. Private is about the screen, not secrecy: the text is stored
 and sorted like any other.
 
@@ -169,12 +170,20 @@ The app stores the token on the device and removes it from the address bar.
 - Type and press enter. `w `, `p `, `g `, `t ` or `c ` at the start files it under Work, Personal,
   Groceries, Thoughts or Info; without a prefix the sorter decides (Personal if it can't).
 - **Info** is for things to look up later: a parking code, a Wi-Fi password, a number plate.
-  `c parkeercode kantoor 4821#` keeps it; `c Kantoor: wifi: Gast-2026` groups it under Kantoor.
+  `c schoenmaat Demi 38` keeps it; `c Kantoor: printer staat op 2` groups it under Kantoor.
   It is filed on the phone (never sent to the sorter), kept word for word and never fades.
   Without the prefix the sorter recognises Info too ("deurcode schuur 1975") and keeps it
   character for character, under a group it already knows when one fits.
   Tap one to see it large, with **Copy** (the part after "label: ", or all of it) and **Not
   needed anymore** (to the archive).
+- **Codes** is the first group on Info, for what you key in to get in: a bike lock, a gate, a
+  Wi-Fi password. `c fietsslot 4821` goes there by itself; `c Kantoor: pincode printer 0420` stays
+  under Kantoor, because you named that group. Every code is a tile, two next to each other, with
+  its name small and the code large, however you typed it: "fietsslot: 4821" and "4821 fietsslot"
+  look the same. Your text itself is never changed (`shared/src/codes.ts` only finds which part is
+  the code; what it can't tell, such as two codes in one item, is a normal row below the tiles).
+  Tap a tile to see the code very large, with **Copy** for just the code. An Info item you
+  already had moves there when you set its **Topic** to Codes.
 - Thoughts are things to remember for a while, grouped by topic. `t Anouk: …`
   starts a topic; after that `Anouk: …` is enough, and those never go to the sorter. Without
   that, the sorter recognises a thought too when it is written as one ("ik vraag me af hoe het
@@ -279,7 +288,7 @@ month, all time). It is calculated from the tokens each capture used, at the pri
 ## Performance
 
 Budget: typing within about a second of tapping the icon, and under 80 KB of JavaScript
-(gzipped). The app uses about 60 KB: before the box appears it loads about 48 KB; the
+(gzipped). The app uses about 62 KB: before the box appears it loads about 51 KB; the
 database code and the sheets (about 11 KB) load right after. The database code is the app's
 own (plain IndexedDB, about 2 KB) rather than a library. CI measures start-up on every push
 with the CPU slowed four times: about 220 ms. On the phone, the More sheet shows "Ready to

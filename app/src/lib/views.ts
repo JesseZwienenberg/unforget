@@ -181,8 +181,9 @@ const TILE_NAME = 30;
 /**
  * The Codes group of Info: a tile for every item that is clearly a name and a code, and a normal
  * row for what a tile can't show (two codes in one item, a note, a reminder set by hand).
- * Starred first; then the small tiles before the wide ones, so there are no holes; then by name.
- * A private one shows its cover and dots, unless `revealed`.
+ * Starred first; then the small tiles before the wide ones; then by name. A small one left over
+ * above a wide one fills its row, so there is no hole in the middle. A private one shows its
+ * cover and dots, unless `revealed`.
  */
 export function codesView(items: Item[], revealed = false): { tiles: CodeTile[]; rows: Item[] } {
   const tiles: CodeTile[] = [];
@@ -198,6 +199,8 @@ export function codesView(items: Item[], revealed = false): { tiles: CodeTile[];
     tiles.push({ item, name, code, wide: code.length > TILE_CODE || name.length > TILE_NAME });
   }
   tiles.sort((a, b) => starredFirst(a.item, b.item) || Number(a.wide) - Number(b.wide) || az(a.name, b.name) || az(a.item.title, b.item.title) || a.item.id.localeCompare(b.item.id));
+  const small = tiles.filter((t) => !t.wide);
+  if (small.length % 2 && tiles.at(-1)!.wide) small.at(-1)!.wide = true;
   rows.sort((a, b) => starredFirst(a, b) || az(a.title, b.title) || a.id.localeCompare(b.id));
   return { tiles, rows };
 }

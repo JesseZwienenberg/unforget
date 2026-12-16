@@ -491,6 +491,12 @@ describe('codesView', () => {
     expect(shown(items)).toEqual(['Berging | 12345678', 'Zolder | 4471', 'Achterdeur bovenste slot bij Bram en Sanne | 1975 | wide', 'Wifi oma | Lente#2024 | wide']);
   });
 
+  it('a small one left over above a long one fills its row; at the very end it stays small', () => {
+    const small = [info('Alarm 2580'), info('Berging 4471'), info('Zolder 1975')];
+    expect(shown(small)).toEqual(['Alarm | 2580', 'Berging | 4471', 'Zolder | 1975']);
+    expect(shown([...small, info('Wifi oma: Lente#2024')])).toEqual(['Alarm | 2580', 'Berging | 4471', 'Zolder | 1975 | wide', 'Wifi oma | Lente#2024 | wide']);
+  });
+
   it('starred ones come first, also a long one', () => {
     const items = [info('Alarm 2580'), info('Wifi oma: Lente#2024', { starred: true }), info('Zolder 4471', { starred: true })];
     expect(shown(items)).toEqual(['Zolder | 4471', 'Wifi oma | Lente#2024 | wide', 'Alarm | 2580']);
