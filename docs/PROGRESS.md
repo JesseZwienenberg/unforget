@@ -144,6 +144,8 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - Copy message for the WhatsApp message Unforget wrote (PR #71; Jesse, 16 Dec: the message "works really well" but could not easily be copied). Waiting for Jesse's phone test.
 
+- At most 50 database questions per request (PR #73; found while measuring for the next entry): several captures that arrive at once, after a while offline, no longer go over a limit of Cloudflare's free plan that made the sync fail. Server only, nothing to see in the app.
+
 ## Exact next step
 
 Newest first: Jesse tests Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).

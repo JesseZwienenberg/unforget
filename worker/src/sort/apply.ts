@@ -10,7 +10,7 @@ import type { ListId } from '../../../shared/src/types';
 import { bracketedPassages, capitalizeFirst, quotedPassages } from '../../../shared/src/text';
 import { matchTopic, splitTopic } from '../../../shared/src/topics';
 import { recordTokens } from '../usage';
-import { recentFixes } from './fixes';
+import { fixesIn, fixesQuery } from './fixes';
 import { heardAsMeant } from './misheard';
 import type { Sorter } from './llm';
 import { parseSortOutput, type SortedItem } from './output';
@@ -427,9 +427,12 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   const isPrivate = plain.isPrivate || provisional.private === 1;
   const { list: fixedList, rest } = splitPrefix(plain.text, settings.prefixes);
   const deviceRemindAt = parseCapture(plain.text, capturedAt, settings.prefixes).remindAt;
-  const topics = await knownTopics(db);
-  const infoTopics = await knownTopics(db, 30, 'info');
-  const fixes = settings.llm.learnFromFixes ? await recentFixes(db, settings.prefixes, undefined, settings.privatePrefix) : [];
+  // In one go: a request may ask the database 50 things, and a batch counts as one (see index.ts).
+  const learn = settings.llm.learnFromFixes;
+  const [ofThoughts, ofInfo, fixed] = await db.batch([topicsQuery(db), topicsQuery(db, 30, 'info'), ...(learn ? [fixesQuery(db)] : [])]);
+  const topics = topicsIn(ofThoughts!);
+  const infoTopics = topicsIn(ofInfo!);
+  const fixes = fixed ? fixesIn(fixed, settings.prefixes, undefined, settings.privatePrefix) : [];
   const spoken = capture.spoken === 1;
 
   let sorted: SortedItem[];
@@ -455,18 +458,20 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   return 'sorted';
 }
 
-/** Topics on thoughts (or Info's groups), most recently used first, in their latest spelling. */
-export async function knownTopics(db: D1Database, limit = 30, list: 'thoughts' | 'info' = 'thoughts'): Promise<string[]> {
-  // SQLite returns the other columns of the row that holds MAX(): the latest spelling.
-  const { results } = await db
+// SQLite returns the other columns of the row that holds MAX(): the latest spelling.
+const topicsQuery = (db: D1Database, limit = 30, list: 'thoughts' | 'info' = 'thoughts') =>
+  db
     .prepare(
       `SELECT topic, MAX(updated_at) AS used FROM items
        WHERE list = ?2 AND topic IS NOT NULL AND deleted_at IS NULL
        GROUP BY lower(topic) ORDER BY used DESC LIMIT ?1`,
     )
-    .bind(limit, list)
-    .all<{ topic: string }>();
-  return results.map((r) => r.topic);
+    .bind(limit, list);
+const topicsIn = (answer: D1Result) => (answer.results as unknown as { topic: string }[]).map((r) => r.topic);
+
+/** Topics on thoughts (or Info's groups), most recently used first, in their latest spelling. */
+export async function knownTopics(db: D1Database, limit = 30, list: 'thoughts' | 'info' = 'thoughts'): Promise<string[]> {
+  return topicsIn(await topicsQuery(db, limit, list).all());
 }
 
 /** The cron's share: captures the sync request could not sort in time, oldest first. */

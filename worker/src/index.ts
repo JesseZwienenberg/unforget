@@ -62,24 +62,21 @@ const INLINE_SORT_MS = 3500;
 const INLINE_SORT_MAX = 3;
 const CRON_SORT_MS = 20_000;
 const CRON_SORT_MAX = 3;
-/** Titles for long thoughts: a few inside the sync request, the rest on the cron. */
-const INLINE_TITLE_MS = 2500;
-const INLINE_TITLE_MAX = 3;
-const CRON_TITLE_MS = 15_000;
-const CRON_TITLE_MAX = 5;
-/** Cover titles for private items: the same, alongside the short titles. */
-const INLINE_COVER_MS = 2500;
-const INLINE_COVER_MAX = 3;
-const CRON_COVER_MS = 15_000;
-const CRON_COVER_MAX = 5;
-const INLINE_MESSAGE_MS = 2500;
-const INLINE_MESSAGE_MAX = 3;
-const CRON_MESSAGE_MS = 15_000;
-const CRON_MESSAGE_MAX = 5;
+/** Short titles, cover titles for private items, and messages: a few inside the sync request, the rest on the cron. */
+const INLINE_EXTRA_MS = 2500;
+const CRON_EXTRA_MS = 15_000;
 /** Long recordings. Once a sync request has been answered, Cloudflare gives what is left 30 seconds. */
 const AFTER_SYNC_TIDY_MS = 20_000;
 const CRON_TIDY_MS = 60_000;
-const CRON_TIDY_MAX = 2;
+
+/**
+ * How many titles, covers and messages (of each) are made next to the sorting of 0, 1, 2 or 3
+ * captures. Cloudflare's free plan lets one request or cron run ask the database 50 things (a batch
+ * is one thing); after that every question fails, and so does the sync. Sorting a capture takes up
+ * to 10, a title, cover or message 4, tidying up a recording about 10. So when several captures
+ * come in at once, after a while offline, the rest waits for the cron. worker/test/questions.test.ts counts.
+ */
+const EXTRAS_NEXT_TO = [2, 1, 1, 0];
 
 /** The settings, when the model may be used at all ("Sort captures automatically" on, key set). */
 async function modelSettings(env: Env): Promise<Settings | null> {
@@ -116,17 +113,18 @@ async function handleSync(request: Request, env: Env, ctx: ExecutionContext | un
   }
   // Then give a new long thought its short title and a new private item its cover title, at
   // the same time, so they arrive in the same answer.
-  if (settings) {
+  const extras = EXTRAS_NEXT_TO[fresh.length]!;
+  if (settings && extras) {
     const [titles, covers, messages] = await Promise.all([
-      titlePending({ db: env.DB, titler: createTitler(env), settings, now }, INLINE_TITLE_MAX, INLINE_TITLE_MS).catch((err) => {
+      titlePending({ db: env.DB, titler: createTitler(env), settings, now }, extras, INLINE_EXTRA_MS).catch((err) => {
         console.error('inline titles', err);
         return null;
       }),
-      coverPending({ db: env.DB, coverer: createCoverer(env), settings, now }, INLINE_COVER_MAX, INLINE_COVER_MS).catch((err) => {
+      coverPending({ db: env.DB, coverer: createCoverer(env), settings, now }, extras, INLINE_EXTRA_MS).catch((err) => {
         console.error('inline covers', err);
         return null;
       }),
-      messagePending({ db: env.DB, messenger: createMessenger(env), settings, now }, INLINE_MESSAGE_MAX, INLINE_MESSAGE_MS).catch((err) => {
+      messagePending({ db: env.DB, messenger: createMessenger(env), settings, now }, extras, INLINE_EXTRA_MS).catch((err) => {
         console.error('inline messages', err);
         return null;
       }),
@@ -134,7 +132,8 @@ async function handleSync(request: Request, env: Env, ctx: ExecutionContext | un
     changed ||= Boolean(titles?.titled) || Boolean(covers?.covered) || Boolean(messages?.written);
   }
   // A long recording is tidied up once the phone has its answer; the phone asks again for it.
-  if (settings && ctx && fresh.some((c) => c.spoken)) {
+  // Next to other captures there is no room for it: then the cron does it.
+  if (settings && ctx && fresh.length === 1 && fresh[0]!.spoken) {
     ctx.waitUntil(
       tidyPending({ db: env.DB, tidier: createTidier(env), titler: createTitler(env), settings, now: new Date() }, 1, AFTER_SYNC_TIDY_MS, true).catch((err) => console.error('tidy after sync', err)),
     );
@@ -239,15 +238,20 @@ export async function runCron(env: Env, now: Date): Promise<void> {
     if (report.due) console.log('reminders', JSON.stringify(report));
   }
   const ai = await modelSettings(env);
+  let sorted = 0;
   if (ai) {
     const tally = await sortPending({ db: env.DB, sorter: createSorter(env), settings: ai, now }, CRON_SORT_MAX, CRON_SORT_MS);
     if (tally.sorted || tally.failed || tally.capped) console.log('sorting', JSON.stringify(tally));
-    const titles = await titlePending({ db: env.DB, titler: createTitler(env), settings: ai, now }, CRON_TITLE_MAX, CRON_TITLE_MS);
-    if (titles.titled || titles.failed || titles.capped) console.log('titles', JSON.stringify(titles));
-    const covers = await coverPending({ db: env.DB, coverer: createCoverer(env), settings: ai, now }, CRON_COVER_MAX, CRON_COVER_MS);
-    if (covers.covered || covers.failed || covers.capped) console.log('covers', JSON.stringify(covers));
-    const messages = await messagePending({ db: env.DB, messenger: createMessenger(env), settings: ai, now }, CRON_MESSAGE_MAX, CRON_MESSAGE_MS);
-    if (messages.written || messages.failed || messages.capped) console.log('messages', JSON.stringify(messages));
+    sorted = Object.values(tally).reduce((sum, n) => sum + n, 0);
+    const extras = EXTRAS_NEXT_TO[sorted]!;
+    if (extras) {
+      const titles = await titlePending({ db: env.DB, titler: createTitler(env), settings: ai, now }, extras, CRON_EXTRA_MS);
+      if (titles.titled || titles.failed || titles.capped) console.log('titles', JSON.stringify(titles));
+      const covers = await coverPending({ db: env.DB, coverer: createCoverer(env), settings: ai, now }, extras, CRON_EXTRA_MS);
+      if (covers.covered || covers.failed || covers.capped) console.log('covers', JSON.stringify(covers));
+      const messages = await messagePending({ db: env.DB, messenger: createMessenger(env), settings: ai, now }, extras, CRON_EXTRA_MS);
+      if (messages.written || messages.failed || messages.capped) console.log('messages', JSON.stringify(messages));
+    }
   }
   // The two once-a-day jobs. Each is one cheap lookup on every other minute.
   const settings = await loadSettings(env.DB);
@@ -258,8 +262,8 @@ export async function runCron(env: Env, now: Date): Promise<void> {
   const archived = await nightlyIfDue(env.DB, settings, now);
   if (archived !== null) console.log('nightly clean-up archived', archived);
   // Last, because a very long recording takes a few minutes.
-  if (ai) {
-    const tidied = await tidyPending({ db: env.DB, tidier: createTidier(env), titler: createTitler(env), settings: ai, now }, CRON_TIDY_MAX, CRON_TIDY_MS);
+  if (ai && sorted <= 1) {
+    const tidied = await tidyPending({ db: env.DB, tidier: createTidier(env), titler: createTitler(env), settings: ai, now }, 1, CRON_TIDY_MS);
     if (tidied.tidied || tidied.failed || tidied.capped) console.log('tidying', JSON.stringify(tidied));
   }
 }
