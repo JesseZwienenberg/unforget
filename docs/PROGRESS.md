@@ -144,6 +144,8 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - Copy message for the WhatsApp message Unforget wrote (PR #71; Jesse, 16 Dec: the message "works really well" but could not easily be copied). Waiting for Jesse's phone test.
 
+- At most 50 database questions per request (PR #73; found while measuring for the next entry): several captures that arrive at once, after a while offline, no longer go over a limit of Cloudflare's free plan that made the sync fail. Server only, nothing to see in the app.
+
 - Misheard words in short recordings (PR #72; Jesse, 16 Dec: "zoetegene" for "zodat degene"). A separate small check before a recording is filed; finds 53 of 62 spots in the eval, where the sorter found half. Waiting for Jesse's phone test: does he still see wrong words? If so, the larger model is the next step (27 of 28, about $1.30 a month at ten recordings a day: ask first).
 
 ## Exact next step

@@ -34,15 +34,9 @@ interface Row {
 
 const norm = (topic: string | null) => (topic ?? '').trim().toLowerCase();
 
-/** Jesse's most recent fixes, newest first, one per capture and item. */
-export async function recentFixes(
-  db: D1Database,
-  prefixes: Settings['prefixes'],
-  limit = MAX_FIXES,
-  privatePrefix: string = DEFAULT_SETTINGS.privatePrefix,
-): Promise<Fix[]> {
-  // Deleted items are left out: deleting the item is the way to drop a fix.
-  const { results } = await db
+/** Items that are on another list or topic than the sorter chose. Deleted ones are left out: deleting the item is the way to drop a fix. */
+export const fixesQuery = (db: D1Database, limit = MAX_FIXES): D1PreparedStatement =>
+  db
     .prepare(
       `SELECT c.text, i.title, i.list, i.topic, i.sorted_list, i.sorted_topic
        FROM items AS i JOIN captures AS c ON c.id = i.capture_id
@@ -50,12 +44,18 @@ export async function recentFixes(
          AND (i.list != i.sorted_list OR lower(coalesce(i.topic, '')) != lower(coalesce(i.sorted_topic, '')))
        ORDER BY i.updated_at DESC LIMIT ?1`,
     )
-    .bind(limit * 2)
-    .all<Row>();
+    .bind(limit * 2);
 
+/** Jesse's most recent fixes, newest first, one per capture and item. */
+export async function recentFixes(db: D1Database, prefixes: Settings['prefixes'], limit = MAX_FIXES, privatePrefix: string = DEFAULT_SETTINGS.privatePrefix): Promise<Fix[]> {
+  return fixesIn(await fixesQuery(db, limit).all(), prefixes, limit, privatePrefix);
+}
+
+/** The same from an answer to `fixesQuery`. */
+export function fixesIn(answer: D1Result, prefixes: Settings['prefixes'], limit = MAX_FIXES, privatePrefix: string = DEFAULT_SETTINGS.privatePrefix): Fix[] {
   const fixes: Fix[] = [];
   const seen = new Set<string>();
-  for (const r of results) {
+  for (const r of answer.results as unknown as Row[]) {
     const { list: forced, rest } = splitPrefix(splitPrivate(r.text, privatePrefix, prefixes).text, prefixes);
     // A list forced by a prefix was Jesse's choice, not the sorter's: moving it teaches nothing.
     // (A Thoughts prefix never reaches the sorter, so a topic is always the sorter's choice.)

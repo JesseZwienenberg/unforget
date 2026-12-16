@@ -10,11 +10,12 @@ class Statement {
   constructor(
     private readonly db: DatabaseSync,
     private readonly sql: string,
+    private readonly count: () => void,
     private readonly params: SQLInputValue[] = [],
   ) {}
 
   bind(...params: SQLInputValue[]): Statement {
-    return new Statement(this.db, this.sql, params);
+    return new Statement(this.db, this.sql, this.count, params);
   }
 
   allSync(): { results: unknown[]; success: true; meta: object } {
@@ -22,21 +23,24 @@ class Statement {
   }
 
   async all(): Promise<{ results: unknown[]; success: true; meta: object }> {
+    this.count();
     return this.allSync();
   }
 
   async run(): Promise<{ results: unknown[]; success: true; meta: object }> {
-    return this.allSync();
+    return this.all();
   }
 
   async first<T>(): Promise<T | null> {
-    return (this.allSync().results[0] as T | undefined) ?? null;
+    return ((await this.all()).results[0] as T | undefined) ?? null;
   }
 }
 
 export interface TestD1 {
   d1: D1Database;
   raw: DatabaseSync;
+  /** How often the database was asked something since the last look, counted as Cloudflare does: a batch is once. */
+  asked: () => number;
 }
 
 /** The schema label the newest migration sets, as /health reports it. */
@@ -53,9 +57,12 @@ export function createTestD1(): TestD1 {
   for (const file of readdirSync(MIGRATIONS).sort()) {
     raw.exec(readFileSync(join(MIGRATIONS, file), 'utf8'));
   }
+  let asked = 0;
+  const count = () => void asked++;
   const d1 = {
-    prepare: (sql: string) => new Statement(raw, sql),
+    prepare: (sql: string) => new Statement(raw, sql, count),
     async batch(statements: Statement[]) {
+      count();
       raw.exec('BEGIN');
       try {
         const out = statements.map((s) => s.allSync());
@@ -67,5 +74,10 @@ export function createTestD1(): TestD1 {
       }
     },
   };
-  return { d1: d1 as unknown as D1Database, raw };
+  const look = () => {
+    const n = asked;
+    asked = 0;
+    return n;
+  };
+  return { d1: d1 as unknown as D1Database, raw, asked: look };
 }

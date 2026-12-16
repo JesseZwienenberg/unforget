@@ -773,6 +773,16 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - Jesse: the written message works really well, but he could only open it in WhatsApp, not easily copy it. The Copy message button, until now only for words in quotation marks, now also shows for the message the server wrote: under the WhatsApp button, in the popup and in the sheet a reminder opens.
 - It copies exactly what the popup shows between the quotation marks, and shows only when that message does: not on a private item, and not when the to-do no longer says "appen".
 
+## After v1: at most 50 database questions at a time (16 Dec)
+
+- Found while measuring: Cloudflare's free plan lets one request or cron run ask the database 50 things, after which every question fails (https://developers.cloudflare.com/d1/platform/limits/). One capture took 15 to 25, but several at once, after a while offline, took 53 to 75, and the every-minute job up to 102. The sync then answers with an error and the phone has to try again; nothing is lost, but it takes longer and looks broken.
+- **Reads that belong together go in one batch**, which counts as one: what the sorter needs to know (topics, Info groups, fixes), and the names and words for a recording.
+- **The more captures are sorted at once, the fewer titles, covers and messages are made along with them** (`EXTRAS_NEXT_TO` in `worker/src/index.ts`): 2 of each next to nothing, 1 next to one or two captures, none next to three. The cron does the rest, a minute later. With one capture nothing changes: its title and message still come with the same answer.
+- A long recording is tidied up right after the sync only when it came alone; else by the cron, one a minute.
+- The test database counts the way Cloudflare does, and `worker/test/questions.test.ts` runs syncs and cron minutes with a full backlog: at most 34 for a sync and 43 for a cron run now. It fails when something new goes over 50.
+- Not chosen: the paid plan (1,000 a request, a monthly cost for something the free one can do).
+- Revert: clean.
+
 ## After v1: misheard words in short recordings (Jesse, 16 Dec)
 
 - Jesse: a short recording came in with "zoetegene" where he said "zodat degene". Since 4 Dec the sorter put such words right on the side, one word for one word. On made-up short recordings that found 28 of 56 spots, and in a to-do, where nothing checked its title, it sometimes made things worse ("zoetekoe").
@@ -785,7 +795,7 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - When the check fails or takes too long the item is filed as it was heard: an item in its list now is worth more than a perfect one later. One or two words are not checked: nothing there shows that one is wrong.
 - The sorter still hears that something was spoken, in one line: without it a long list of tasks said in one breath stayed one item (0 of 6 split; with it 6 of 6). That line is shorter than the old one, and the English musing that was filed wrong for weeks now goes right.
 - Found along the way: something he fixed or ticked off while the background job was waiting for the model could be overwritten on the server. The sorter now looks again right before it writes.
-- A recording reads about 9,200 rows of the database at 1,150 items (something typed 5,600), so over 500 a day fit in the free plan. The names he typed are looked up by `rev`, which has an index: by time it read the whole table.
+- A recording reads about 9,200 rows of the database at 1,150 items (something typed 5,600), so over 500 a day fit in the free plan. It asks the database at most three things more than something typed: three recordings at once take 39 of the 50 questions a request may ask. What all calls for a capture used is stored once.
 - Eval: new set `evals/heard.ts` (104 recordings, 62 with a misheard spot): 53 put right, no right text changed. Sorting 141 of 141, with new cases for several things in one breath. Titles, covers, messages and long recordings as before.
 - Not done: recordings that are already in the app, and full stops in short ones.
 - Revert: clean. Titles that were put right stay; the words as heard are still in the capture.
