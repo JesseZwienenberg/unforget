@@ -12,6 +12,7 @@ import { bracketedPassages, capitalizeFirst, quotedPassages } from '../../../sha
 import { matchTopic, splitTopic } from '../../../shared/src/topics';
 import { knownWords } from '../tidy/words';
 import { recordTokens } from '../usage';
+import { heldToWords } from './daypart';
 import { fixesIn, fixesQuery } from './fixes';
 import type { ModelAnswer, Sorter } from './llm';
 import { asMeant, canBeChecked, type Listener } from './misheard';
@@ -145,6 +146,8 @@ export interface SettleContext {
   topics?: readonly string[];
   /** The same for Info's groups. */
   infoTopics?: readonly string[];
+  /** When it was captured: a reminder the model misread ("vanavond half 12") is put right from there. */
+  capturedAt?: Date;
 }
 
 /** Applies the user's intent on top of the model's answer. */
@@ -226,6 +229,15 @@ export function settle(
   if ((only?.list === 'personal' || only?.list === 'work') && context.text?.trim()) {
     const title = squash(only.title);
     if (quotedPassages(context.text).some((quote) => !title.includes(squash(quote)))) only.title = capitalizeFirst(context.text.trim());
+  }
+  // "vanavond half 12" says exactly when: no reminder for 11:30 or for tomorrow, whatever the model made of it.
+  if (context.text && context.capturedAt) {
+    const held = heldToWords(context.text, context.capturedAt, settings);
+    for (const item of settled) {
+      if (item.remindAt) item.remindAt = held(item.remindAt, 'reminder');
+      // A deadline that is only a day says nothing about the clock.
+      if (item.dueAt && item.dueAt.length > 10) item.dueAt = held(item.dueAt, 'deadline');
+    }
   }
   // The phone computed relative times exactly, from the moment of typing. Keep its value.
   // Not forced onto a thought: a time in a thought is usually part of what Jesse wants to say.
@@ -478,7 +490,7 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
 
   await recordTokens(db, settings, now, used);
 
-  if (await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text, topics, infoTopics }), isPrivate)) return 'sorted';
+  if (await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text, topics, infoTopics, capturedAt }), isPrivate)) return 'sorted';
   // Fixed by hand, ticked off or removed while the model was answering: that stands too.
   await finish(db, captureId, 'sorted', null, null);
   return 'skipped';

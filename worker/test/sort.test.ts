@@ -261,6 +261,15 @@ describe('sortCapture', () => {
     expect((await live())[0]).toMatchObject({ title: 'Oven uit', remindAt: item.remindAt, notifiedAt: at(13).toISOString() });
   });
 
+  it('sets "vanavond half 12" at 23:30 that evening, whatever the model made of it and whenever it is sorted', async () => {
+    for (const now of [at(4), new Date('2026-11-27T09:00:00.000Z')]) {
+      const { capture, item } = await captureText('vanavond half 12 oven uit');
+      answer = () => out({ title: 'oven uit', remindAt: '2026-11-27T11:30:00+01:00' });
+      expect(await sortCapture({ ...deps(), now }, capture.id, 1000)).toBe('sorted');
+      expect((await live()).find((i) => i.id === item.id)).toMatchObject({ title: 'Oven uit', remindAt: '2026-11-26T22:30:00.000Z', notifiedAt: null });
+    }
+  });
+
   it('puts a guess under Personal, marked unsorted', async () => {
     const { capture } = await captureText('blauw');
     answer = () => out({ title: 'blauw', list: 'work', confidence: 0.2 });

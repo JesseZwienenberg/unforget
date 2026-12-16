@@ -152,9 +152,11 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - A ticked-off row leaves sooner, after 0.2 s instead of 0.3 s (PR #75; Jesse's request, 16 Dec). Waiting for Jesse's phone test: is it short enough? The number is `STROKE_MS` in `ItemRow.svelte`; the two transitions of 0.18 s go along with it.
 
+- "Vanavond half 12" is 23:30 tonight (PR #76; Jesse's report, 16 Dec: it became 11:30 in the morning once, and 20:00 the next day once). Code now works out a clock time with a part of the day and holds the sorter to it. Server only. Sorting eval 154 of 156. Waiting for Jesse's phone test, and for his answer: should "half 12" without "vanavond", said late in the evening, be that night too (now: 11:30 the next morning)?
+
 ## Exact next step
 
-Newest first: Jesse tests ticking off (PR #75), short recordings (PR #72) and Copy message (PR #71), Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
+Newest first: Jesse tests "vanavond half 12" (PR #76), ticking off (PR #75), short recordings (PR #72) and Copy message (PR #71), Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
 
 Offered to him on 16 Dec, waiting for his go:
 - **Tidying up the long recordings he already had**: set `captures.tidy` to 1 for his spoken captures of more than 50 words, in a migration. Not enough by itself: before PR #65 the sorter could put up to three words right in the item's own text, and `wholeItem` in `worker/src/tidy/apply.ts` only takes an item whose text is exactly what was heard. Let it accept those too (with a test), and leave alone what Jesse changed himself.
@@ -179,4 +181,5 @@ Offered to him on 16 Dec, waiting for his go:
 - A change made in the very instant a sync finishes can jump back on the screen for up to 33 ms, then comes right by itself (measured 16 Dec: 8 of 400 taps aimed at a running sync). Nothing is lost. Cause: `sync()` in `app.svelte.ts` reads all items from the database while the tap is still being written. If it ever shows: read again when something was written meanwhile.
 - The thin line between rows (`li + li::before` in `ItemRow.svelte`) never shows: the build drops it as unused, with a warning. Found on 16 Dec, left alone because it changes every list; ask Jesse whether he wants the lines.
 - Sorting a capture reads the whole `items` table a few times (topics, recent fixes, groceries). Measured 16 Dec at 1,150 items: 5,600 rows for something typed and 9,200 for a recording; at 10,000 items 45,000 and 68,000. The free day limit is 5 million, so with 10,000 items about 110 typed captures or 70 recordings a day fit. Worth a few indexes before the table gets that big.
+- A time that is part of what he wants to tell someone can get lost: "vanavond tegen Demi zeggen dat we om 10 uur bij het station afspreken" comes out without "om 10 uur" in about half of the eval runs (seen on 16 Dec, also before PR #76; the eval does not check for it). Fix in code, like the words in brackets: a clock time that did not become the reminder must stay in the title. Told Jesse.
 - "over een uur of drie" (in about three hours) is read as "over een uur": the phone sets the reminder after one hour. Found on 15 Dec, not fixed.

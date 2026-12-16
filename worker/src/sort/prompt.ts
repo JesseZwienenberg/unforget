@@ -4,6 +4,7 @@ import { isLong } from '../../../shared/src/long';
 import type { Settings } from '../../../shared/src/settings';
 import { addDays, localDate, offsetMs, toWallTime } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
+import { blank, DAY, saidTimes } from './daypart';
 import { describeFixes, type Fix } from './fixes';
 import { answerRoom, LONG_NOTE } from './whole';
 
@@ -237,6 +238,39 @@ export function bareHourHints(text: string, capturedAt: Date, timeZone: string):
   return hints;
 }
 
+/**
+ * What a clock time means together with a part of the day, worked out by code ("vanavond half 12",
+ * see daypart.ts), and the text without those clock times for the hints above: they don't look at
+ * the part of the day, and said "11:30 tomorrow" for "vanavond om 11:30 uur".
+ */
+export function dayPartHints(text: string, capturedAt: Date, timeZone: string): { hints: string[]; rest: string } {
+  const hints: string[] = [];
+  let rest = text;
+  for (const said of saidTimes(text, capturedAt, timeZone)) {
+    // Told what a time inside a question means, the model left it out of the text (eval, 16 Dec).
+    if (said.inside) continue;
+    // Standing apart, the two may not belong together. Between 07:00 and 22:59 the model reads that right by itself.
+    if (!said.beside && said.minutes >= 7 * 60 && said.minutes < 23 * 60) continue;
+    rest = blank(rest, said);
+    let when = `"${said.words}"`;
+    if (!said.beside) when = `if ${when} belongs to "${said.partWords}", it`;
+    else if (!said.sure) when = `if ${when} is a clock time, it`;
+    else if (said.before) when = `in ${when} the clock time`;
+    if (said.at) {
+      const coming = said.part === 'night' && said.days === 0 ? ', when it is about the night to come' : '';
+      // The app shows a deadline under its date: "voor vanavond 12 uur" must be there today.
+      const deadline = said.minutes === DAY ? `, or as a deadline ${addDays(localDate(new Date(said.at), timeZone), -1)}` : '';
+      hints.push(`${when} means ${toLocalIso(new Date(said.at), timeZone)}${coming}${deadline}`);
+    } else {
+      const clock = `${pad(Math.floor(said.minutes / 60) % 24)}:${pad(said.minutes % 60)}`;
+      // "vrijdagavond 12 uur" is the start of Saturday. "'s nachts om 3 uur" can be either day.
+      const next = said.minutes >= DAY && (said.part === 'evening' || /dag|day/i.test(said.partWords)) ? ' in the night after that day, so on the next date' : '';
+      hints.push(`${when} means ${clock}${next}`);
+    }
+  }
+  return { hints: [...new Set(hints)], rest };
+}
+
 export interface PromptInput {
   /** The capture text without its list prefix. */
   text: string;
@@ -271,6 +305,7 @@ export function buildUserMessage(input: PromptInput): string {
     return `${weekday(day)} ${day}${i === 0 ? ' (capture day)' : i === 1 ? ' (tomorrow)' : ''}`;
   }).join('\n');
   const v = settings.vagueTimes;
+  const said = dayPartHints(input.text, capturedAt, tz);
   return [
     `Capture time: ${weekday(today)} ${today}, ${pad(w.hour)}:${pad(w.minute)} (${tz}, offset ${formatOffset(offsetMs(capturedAt, tz))})`,
     `Calendar:\n${calendar}`,
@@ -289,7 +324,7 @@ export function buildUserMessage(input: PromptInput): string {
     // Only for a long message, for the same reason.
     isLong(input.text) ? LONG_NOTE : '',
     `Device reminder: ${input.deviceRemindAt ? toLocalIso(new Date(input.deviceRemindAt), tz) : 'none'}`,
-    `Clock hints: ${[...dutchClockHints(input.text), ...bareHourHints(input.text, capturedAt, tz)].join('; ') || 'none'}`,
+    `Clock hints: ${[...said.hints, ...dutchClockHints(said.rest), ...bareHourHints(said.rest, capturedAt, tz)].join('; ') || 'none'}`,
     `Capture:\n<capture>\n${input.text}\n</capture>`,
   ]
     .filter(Boolean)

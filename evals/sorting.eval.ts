@@ -56,7 +56,7 @@ function compare(expected: ExpectedItem, got: Settled | undefined, n: number, te
 }
 
 async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>, listener: Listener): Promise<Result> {
-  const capturedAt = new Date(CAPTURED_AT);
+  const capturedAt = new Date(c.at ?? CAPTURED_AT);
   const { list: fixedList, rest } = splitPrefix(c.text, S.prefixes);
   const topics = c.topics ?? KNOWN_TOPICS;
   const infoTopics = c.infoTopics ?? KNOWN_INFO_GROUPS;
@@ -66,7 +66,7 @@ async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>, listene
     const text = c.spoken && canBeChecked(rest) ? await asMeant(rest, async (input) => (await listener(input, 30_000)).output, HEARD_KNOWN) : rest;
     const deviceRemindAt = parseCapture(text === rest ? c.text : text, capturedAt, S.prefixes).remindAt;
     const { output: raw } = await sorter({ text, capturedAt, settings: S, fixedList, deviceRemindAt, topics, infoTopics, fixes: c.fixes ?? [], spoken: c.spoken ?? false }, 30_000);
-    const items = settle(parseSortOutput(raw, S, text), fixedList, deviceRemindAt, S, { text, topics, infoTopics });
+    const items = settle(parseSortOutput(raw, S, text), fixedList, deviceRemindAt, S, { text, topics, infoTopics, capturedAt });
     const problems = c.expect.flatMap((e, i) => compare(e, items[i], i + 1, text));
     if (items.length !== c.expect.length) problems.unshift(`expected ${c.expect.length} items, got ${items.length}: ${items.map((i) => i.title).join(' | ')}`);
     return { text: c.text, ok: problems.length === 0, problems, ms: Date.now() - started, raw, items };
