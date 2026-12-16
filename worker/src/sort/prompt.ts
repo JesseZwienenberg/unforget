@@ -5,7 +5,6 @@ import type { Settings } from '../../../shared/src/settings';
 import { addDays, localDate, offsetMs, toWallTime } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
 import { describeFixes, type Fix } from './fixes';
-import { MISHEARD_FIELD, SPOKEN_NOTE } from './misheard';
 import { answerRoom, LONG_NOTE } from './whole';
 
 export const MODEL = 'claude-haiku-5-5';
@@ -169,16 +168,6 @@ export const TOOL = {
   },
 } as const;
 
-/** For a spoken capture: the same tool, with `misheard` first (the words speech recognition got wrong). */
-export const SPOKEN_TOOL = {
-  ...TOOL,
-  input_schema: {
-    ...TOOL.input_schema,
-    properties: { misheard: MISHEARD_FIELD, ...TOOL.input_schema.properties },
-    required: ['misheard', 'items'],
-  },
-} as const;
-
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -263,9 +252,13 @@ export interface PromptInput {
   infoTopics?: readonly string[];
   /** Jesse's recent fixes, when learning from them is on. */
   fixes?: readonly Fix[];
-  /** Said out loud with the app's mic: misheard words are put right. */
+  /** Said out loud with the app's mic. */
   spoken?: boolean;
 }
+
+/** Without this, a long list of tasks that was said in one breath looked like a story, and stayed one item (eval, 16 Dec). */
+export const SPOKEN_NOTE =
+  'Spoken: Jesse said this capture out loud, and speech recognition wrote it down without full stops or commas. Work out yourself where one sentence or task ends and the next begins.';
 
 export function buildUserMessage(input: PromptInput): string {
   const { settings, capturedAt } = input;
@@ -309,8 +302,7 @@ export function buildRequest(input: PromptInput): Record<string, unknown> {
     max_tokens: answerRoom(input.text),
     // No temperature: Anthropic's documentation says to omit sampling parameters for this model.
     system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-    // A typed capture gets exactly the request it got before.
-    tools: [input.spoken ? SPOKEN_TOOL : TOOL],
+    tools: [TOOL],
     // Forced tool: the answer is always a tool call with JSON input, never prose.
     tool_choice: { type: 'tool', name: TOOL_NAME },
     messages: [{ role: 'user', content: buildUserMessage(input) }],

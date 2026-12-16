@@ -63,8 +63,8 @@ exact words, except the time the sorter turned into its reminder ("Om 5 uur Demi
 becomes "Demi vragen …" at 17:00; code checks that only time words went). A
 phone-computed reminder is not forced onto a thought. The model must answer
 through a forced tool call and its answer is validated before anything is stored. Sorting
-happens inside the sync request when it is fast enough (3.5 seconds); otherwise the phone's
-provisional item stays and the cron retries. A prefix (`w `, `p `, `g `, `t `) always wins, and an
+happens inside the sync request when it is fast enough (3.5 seconds, for a recording at most 8.5);
+otherwise the phone's provisional item stays and the cron retries. A prefix (`w `, `p `, `g `, `t `) always wins, and an
 item you fixed by hand is never overwritten.
 
 A long message (more than 50 words: told with the mic, typed or shared) stays whole: one item
@@ -85,18 +85,20 @@ as heard. The tidied text is stored next to them (`items.tidied`; `items.title` 
 was heard), so **Show what was heard** always works, and a text you change yourself is yours: it is
 not tidied again.
 
-Your names and words go along with each long recording (`worker/src/tidy/words.ts`): the topics of
+Your names and words go along with each recording (`worker/src/tidy/words.ts`): the topics of
 your thoughts, the names in what you typed yourself, and the words you put right by hand in
 something you had spoken ("poel rekwest" → "pull request"; the app's own text is kept in
 `items.edited_from` when you change it). So a name comes out spelled your way, and the same
 mistake is understood the next time. "Tim" never becomes "Tom". Never from Info. The switch "Learn
 from my fixes" also turns the learned words off; deleting an item makes the app forget what it taught.
 
-Spoken captures (the app's mic) are marked `spoken`; for those the sorter first lists the words
-the speech recognition misheard, with the word you meant (`worker/src/sort/misheard.ts`). Code
-applies those swaps only when they are few, spelled alike and never a capitalised word (a name);
-the capture is then filed from the words put right. A long one keeps the words as heard here: the
-step above puts them right. Typed captures get the same request as before.
+A short recording (up to 50 words) has its misheard words put right before it is filed, also in a
+call of its own (`worker/src/sort/misheard.ts`): "zoetegene" becomes "zodat degene", "de vaas
+ophangen" becomes "de was ophangen". Claude Haiku does this; it thinks first, which takes a second
+or two. Code checks every change as for a long one and takes over only the words: no full stops, no
+other wording. The sorter is asked at the same time with the words as heard, and once more when
+something was put right. If the check fails, the item is filed as it was heard. One or two words are
+not checked, and neither is anything typed: only what the app's mic heard (`spoken`).
 
 Learning from your fixes (Settings → Smart sorting → "Learn from my fixes", on by default): the
 server keeps what the sorter decided for each item (`items.sorted_list`, `items.sorted_topic`).
@@ -131,11 +133,11 @@ item's text (the house turns rose while it does); it switches off by itself when
 to the background, and it is always off when the app starts.
 
 To tune the prompts (`worker/src/sort/prompt.ts`, `worker/src/headline/prompt.ts`,
-`worker/src/cover/prompt.ts`, `worker/src/message/prompt.ts`, `worker/src/tidy/prompt.ts`): run the
-**Eval sorting** workflow from the Actions tab, or put the label `eval` on a pull request. It runs
-`evals/cases.ts`, `evals/titles.ts`, `evals/covers.ts`, `evals/messages.ts` and `evals/tidy.ts`
-against the real API (about 20 cents a run) and lists the results in the run summary (and, for a
-pull request, in a comment on it).
+`worker/src/cover/prompt.ts`, `worker/src/message/prompt.ts`, `worker/src/sort/misheard.ts`,
+`worker/src/tidy/prompt.ts`): run the **Eval sorting** workflow from the Actions tab, or put the
+label `eval` on a pull request. It runs `evals/cases.ts`, `evals/titles.ts`, `evals/covers.ts`,
+`evals/messages.ts`, `evals/heard.ts` and `evals/tidy.ts` against the real API (about 25 cents a
+run) and lists the results in the run summary (and, for a pull request, in a comment on it).
 
 ## Self-cleaning and the morning digest
 
@@ -228,7 +230,9 @@ The app stores the token on the device and removes it from the address bar.
   toast says why and the phone buzzes three times.
 - A long message is tidied up by itself, seconds after it was saved: misheard words are put right
   and it gets sentences and paragraphs. Until then its full view says "Tidying up the text…".
-- Still a wrong word in it? Tap the text and put it right: the next long recording knows it.
+- In a short recording misheard words are put right too, before it lands in its list.
+- Still a wrong word in something you said? Tap the text and put it right: the next recording
+  knows it.
 - Something you said with the mic keeps the words as they were heard: once its text says something
   else (tidied up, or changed by you), **Show what was heard** in its full view shows them.
 - Search: tap the magnifier in the top right, or start the box with `?` ("?parkeer"). The box
@@ -279,7 +283,7 @@ device. The one deploy-time setting is the list of allowed browser origins:
 | -------------------- | ----------------------------------------------------------- |
 | GitHub Pages         | €0                                                          |
 | Cloudflare Worker+D1 | €0 (free plan: 100,000 requests and 5 million database rows read a day; the app uses a tiny fraction, and a test keeps the every-minute job from reading whole tables) |
-| Claude Haiku         | About $0.0003 per capture; capped at 300 calls/day (≈ $0.10). Short titles and cover titles are one more small call each, within the same cap |
+| Claude Haiku         | About $0.0003 per capture, twice that for a recording; capped at 300 calls/day (≈ $0.10). Short titles and cover titles are one more small call each, within the same cap |
 | Claude Sonnet        | Only for tidying up a long recording: about $0.008 a minute of talking, so ten minutes a week is about $0.35 a month. At most 40 calls a day (≈ $1.30) |
 | Speaking a capture   | €0 (Chrome's built-in speech recognition)                   |
 

@@ -21,6 +21,8 @@ const env = () => ({ DB: t.d1, APP_TOKEN: 'tok', ANTHROPIC_API_KEY: 'x', VAPID_P
 
 /** Wants a short title (more than 10 words) and a WhatsApp message. */
 const busy = (i: number) => `Sanne appen of ze zaterdag ${i} mee wil naar de markt en daarna nog even koffie drinken`;
+/** The same, said out loud and misheard. */
+const said = (i: number) => busy(i).replace('en daarna', 'zoetegene');
 const STORY = Array.from({ length: 60 }, (_, i) => `woord${i}`).join(' ');
 const capture = (text: string, { spoken = false, isPrivate = false, remindAt = null as string | null } = {}, when = new Date()) => {
   const made = createCapture(text, 'typed', when, S, newId);
@@ -40,6 +42,7 @@ beforeEach(() => {
       cover_note: { title: 'Iets regelen' },
       write_message: { message: 'Ga je mee naar de markt?' },
       write_out: { misheard: [], paragraphs: [text] },
+      write_note: { misheard: [], text: text.replace('zoetegene', 'zodat degene') },
     };
     return new Response(JSON.stringify({ content: [{ type: 'tool_use', name, input: answers[name] }], usage: { input_tokens: 1, output_tokens: 1 } }));
   });
@@ -81,22 +84,27 @@ describe('a sync request', () => {
   it.each([
     ['no capture, only a change', []],
     ['one capture', [busy(7)]],
+    ['one recording', [said(7)]],
     ['one long recording', [STORY]],
     ['two', [busy(7), busy(8)]],
+    ['two recordings', [said(7), said(8)]],
     ['three', [busy(7), busy(8), busy(9)]],
-    ['ten, after a day offline', Array.from({ length: 10 }, (_, i) => busy(10 + i))],
+    ['three recordings', [said(7), said(8), said(9)]],
+    ['ten, after a day offline', Array.from({ length: 10 }, (_, i) => said(10 + i))],
   ])('stays below the limit with %s, and everything else waiting', async (_, texts) => {
     await backlog();
     // A device, and a reminder that came due while the phone was offline.
     await saveSubscription(t.d1, { endpoint: 'https://push.example/1', p256dh: 'x', auth: 'x' }, null, new Date());
     const due = capture('p was uit de machine halen', { remindAt: new Date(Date.now() - 60_000).toISOString() });
-    const made = texts.map((text) => capture(text, { spoken: text === STORY }));
+    const made = texts.map((text) => capture(text, { spoken: text === STORY || text.includes('zoetegene') }));
     const { status, asked, body } = await post([...made, { ...due, capture: { ...due.capture, sortStatus: 'sorted' } }]);
     expect(status).toBe(200);
     expect(asked).toBeLessThanOrEqual(ALLOWED);
     // The first three are in their list when the phone gets its answer.
     const ids = made.slice(0, 3).map((m) => m.item.id);
-    expect(body.items.filter((i) => ids.includes(i.id)).map((i) => i.provisional)).toEqual(ids.map(() => false));
+    const filed = body.items.filter((i) => ids.includes(i.id));
+    expect(filed.map((i) => i.provisional)).toEqual(ids.map(() => false));
+    expect(filed.filter((i) => i.title.includes('zoetegene'))).toEqual([]);
   });
 
   it('one capture still gets its title and message in the same answer', async () => {
@@ -109,7 +117,7 @@ describe('a sync request', () => {
 describe('the every-minute job', () => {
   it('works through everything that waits, a bit each minute, below the limit', async () => {
     await backlog();
-    const made = Array.from({ length: 8 }, (_, i) => capture(busy(20 + i), {}, new Date(Date.now() - 50_000)));
+    const made = Array.from({ length: 8 }, (_, i) => capture(i % 2 ? said(20 + i) : busy(20 + i), { spoken: i % 2 === 1 }, new Date(Date.now() - 50_000)));
     await sync(t.d1, { since: 0, captures: made.map((m) => m.capture), items: made.map((m) => m.item), settings: null }, new Date());
     t.asked();
     const asked: number[] = [];

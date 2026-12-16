@@ -163,6 +163,21 @@ export const soundsLike = (a: string, b: string): boolean => alike(lettersOf(a),
 /** A bit of text as one word, without spaces and marks. */
 export const lettersOf = (text: string): string => text.split(/\s+/).map(coreOf).join('');
 
+/** What Dutch and English put behind a word to make another form of it. */
+const ENDINGS = new Set(['', ...'e en n t te ten d de den s es je jes tje tjes er ers st ste ed ing ly'.split(' ')]);
+/** Whether two words (letters only) are forms of the same word: "gaat" and "gaan". */
+export function isOtherForm(a: string, b: string): boolean {
+  let same = 0;
+  while (same < a.length && a[same] === b[same]) same++;
+  return same >= 3 && ENDINGS.has(a.slice(same)) && ENDINGS.has(b.slice(same));
+}
+
+/** Whether a word is a longer one made from `name`: "padellen" from "Padel". */
+const isMadeFrom = (word: string, name: string) => {
+  const rest = word.startsWith(name) ? word.slice(name.length) : '';
+  return rest !== '' && (ENDINGS.has(rest) || (rest[0] === name.at(-1) && ENDINGS.has(rest.slice(1))));
+};
+
 const joined = (list: readonly { core: string }[]) => list.map((w) => w.core).join('');
 const only = (list: readonly { core: string }[], keep: (core: string) => boolean) =>
   list
@@ -207,7 +222,11 @@ function accepts(heard: readonly Word[], meant: readonly Word[], before: readonl
   // One name for another is a guess, unless it is a name the app knows, spelled another way.
   const names = heard.filter((w) => capital(w.text));
   const isNew = (w: Word) => !heard.some((h) => h.core === w.core);
+  const isGone = (w: Word) => !meant.some((m) => m.core === w.core);
   const knows = (w: Word) => known.names.has(w.core);
+  // A name the app knows was heard right: it stays, also at the start, where any word has a
+  // capital. So does a word made from one: "zondag padellen" is not "zondag Padel".
+  if (names.some((w) => knows(w) && isGone(w)) || heard.some((w) => isGone(w) && [...known.names].some((name) => isMadeFrom(w.core, name)))) return false;
   if (names.length && meant.some((w, i) => isNew(w) && (knows(w) ? !names.some((n) => sameName(n.core, w.core)) : capital(w.text) && (i > 0 || midSentence)))) return false;
   if ([PERSON, MODE].some((group) => {
     const [was1, now1] = [heard, meant].map((list) => new Set(list.map((w) => group.get(w.core)).filter((g) => g !== undefined))) as [Set<number>, Set<number>];
@@ -358,7 +377,8 @@ export function checked(heard: string, paragraphs: readonly string[], { names, c
       if (now.length && n === 0) text = lead(now[0]!.text) + text.slice(lead(text).length);
       if (n === was.length - 1 && close) text = text.slice(0, text.length - tail(text).length) + close;
       const opens = n === 0 && (now[0]?.opens ?? false);
-      const big = n === 0 && (ended() || opens || opensNext || (now.length > 0 && capital(now[0]!.text)));
+      // The capital of a name the model had here does not belong to the word that was heard.
+      const big = n === 0 && (ended() || opens || opensNext || (now.length > 0 && capital(now[0]!.text) && !known.names.has(now[0]!.core)));
       put(big ? text.replace(/\p{L}/u, (c) => c.toUpperCase()) : text, opens, first + n);
     });
   };
@@ -425,6 +445,34 @@ export function checked(heard: string, paragraphs: readonly string[], { names, c
     text += w.text;
   });
   return { text, fixed, refused, starts };
+}
+
+/**
+ * The words as heard with only the misheard ones put right, for a short recording. `text` is what
+ * `checked` made of it; its commas, full stops and the capitals of its sentences stay away.
+ */
+export function onlyWords(heard: string, text: string): string {
+  const [a, b] = [words([heard]), words(text.split(/\n+/))];
+  const out: string[] = [];
+  let [i, j] = [0, 0];
+  for (const [nextI, nextJ] of [...(common(a, b, a.length + b.length) ?? []), [a.length, b.length] as const]) {
+    const was = a.slice(i, nextI);
+    const now = b.slice(j, nextJ).map((w, n) => {
+      const word = w.text.slice(lead(w.text).length, w.text.length - tail(w.text).length);
+      // A capital in the middle is a name, unless the model began a sentence there.
+      const opens = j + n > 0 && (w.opens || ends(b[j + n - 1]!.text));
+      return opens && !(was[n] && capital(was[n].text)) ? word.replace(/\p{Lu}/u, (c) => c.toLowerCase()) : word;
+    });
+    if (was.length && now.length) {
+      // The marks that were there when it was heard stay.
+      now[0] = lead(was[0]!.text) + now[0]!;
+      now[now.length - 1] += tail(was[was.length - 1]!.text);
+    }
+    out.push(...now);
+    if (nextI < a.length) out.push(a[nextI]!.text);
+    [i, j] = [nextI + 1, nextJ + 1];
+  }
+  return out.join(' ');
 }
 
 /** The places where two texts differ, each as the words in the one and in the other. Empty when they have too little in common. */

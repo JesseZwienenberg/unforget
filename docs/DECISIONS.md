@@ -390,6 +390,7 @@ Jesse agreed on 2 Dec, on condition that he can turn it on and off in settings. 
 
 ## After v1: misheard words in spoken captures (Jesse, 4 Dec)
 
+- (16 Dec: replaced by a call of its own, see "misheard words in short recordings" below. The `spoken` mark is still used.)
 - Speech recognition sometimes writes a word that sounds like the right one but makes no sense ("de vaas ophangen"). Jesse suggested the cheapest model put it right. The sorter (Claude Haiku) already reads every capture, so it does this in the same call: no extra call, no extra cost to speak of.
 - The app marks a capture made with its mic: `capture.spoken = true` (left out for typed and shared ones). Not a new `source` value: the server only accepts `typed` and `share`, and an older app or a reverted one would then get a value it doesn't know. An optional field is dropped by an older server and ignored by an older app, so the PR reverts cleanly. The server stores it in `captures.spoken` (migration 0011, default 0) and only sends it back when true. Words spoken with the keyboard's own mic look typed to the app, so they aren't marked.
 - For a spoken capture only, the request differs in two ways (`worker/src/sort/misheard.ts`): a note in the message (with three examples, none from the eval), and the answer starts with an extra field `misheard`: each word that makes the sentence odd, with the word that sounds alike and fits. A typed capture gets exactly the request it got before (tested): same tool, same message. Tried first (eval, 4 Dec): an instruction alone left "a cable for four" and "the broken heather" alone in about half the runs, with two wordings; asking for the whole sentence again (`said`) mostly got a copy of it.
@@ -781,6 +782,23 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - The test database counts the way Cloudflare does, and `worker/test/questions.test.ts` runs syncs and cron minutes with a full backlog: at most 34 for a sync and 43 for a cron run now. It fails when something new goes over 50.
 - Not chosen: the paid plan (1,000 a request, a monthly cost for something the free one can do).
 - Revert: clean.
+
+## After v1: misheard words in short recordings (Jesse, 16 Dec)
+
+- Jesse: a short recording came in with "zoetegene" where he said "zodat degene". Since 4 Dec the sorter put such words right on the side, one word for one word. On made-up short recordings that found 28 of 56 spots, and in a to-do, where nothing checked its title, it sometimes made things worse ("zoetekoe").
+- **A call of its own writes a short recording out again before it is filed** (`worker/src/sort/misheard.ts`), with only the misheard spots put right, also when one word was two or the other way round. The sorter no longer looks for them.
+- Compared with the real models (16 Dec, 56 spots, in two runs): the sorter as it was 28 right; the sorter told that a word can be two 33; a separate call to Haiku 41 to 45; the same with a little thinking 48, and 45 of 52 on recordings the request was not tuned on, with none of 78 right texts changed. Claude Sonnet, as for long recordings: 27 of 28 in one run, but $0.0044 a recording instead of $0.0003 (at ten a day $1.30 a month instead of $0.09). More thinking found no more and took longer. So Haiku with little thinking. If wrong words keep slipping through, Sonnet is the next step: ask Jesse, it costs money.
+- **Code checks every change** the way it does for a long recording (`checked`) and takes over only the words (`onlyWords`): a spoken to-do gets no full stops, so it looks like a typed one.
+- New in that check, also for long recordings: a name the app knows (a topic, or a name he typed) was heard right and never changes, and neither does a word made from one. In the eval the topic Padel turned "padellen" into "padel".
+- His names and the words he put right by hand go along, as for long recordings. So a word that slips through and that he fixes is understood the next time.
+- Most recordings wait no longer than the check itself (half 1.4 s, nine in ten 2.5 s): the sorter is asked at the same time with the words as heard, and only asked again when something was put right. At most 8.5 seconds in all; after 5 the phone stops saying "Sorting…" and shows the item under Personal until the answer is there.
+- When the check fails or takes too long the item is filed as it was heard: an item in its list now is worth more than a perfect one later. One or two words are not checked: nothing there shows that one is wrong.
+- The sorter still hears that something was spoken, in one line: without it a long list of tasks said in one breath stayed one item (0 of 6 split; with it 6 of 6). That line is shorter than the old one, and the English musing that was filed wrong for weeks now goes right.
+- Found along the way: something he fixed or ticked off while the background job was waiting for the model could be overwritten on the server. The sorter now looks again right before it writes.
+- A recording reads about 9,200 rows of the database at 1,150 items (something typed 5,600), so over 500 a day fit in the free plan. It asks the database at most three things more than something typed: three recordings at once take 39 of the 50 questions a request may ask. What all calls for a capture used is stored once.
+- Eval: new set `evals/heard.ts` (104 recordings, 62 with a misheard spot): 53 put right, no right text changed. Sorting 141 of 141, with new cases for several things in one breath. Titles, covers, messages and long recordings as before.
+- Not done: recordings that are already in the app, and full stops in short ones.
+- Revert: clean. Titles that were put right stay; the words as heard are still in the capture.
 
 ## Later
 

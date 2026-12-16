@@ -3,15 +3,15 @@
 //   ANTHROPIC_API_KEY=… npx vitest run --config vitest.eval.config.ts
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { isLong } from '../shared/src/long';
 import { parseCapture, splitPrefix } from '../shared/src/parse';
 import { DEFAULT_SETTINGS } from '../shared/src/settings';
 import { dueDate, toInputValue } from '../shared/src/time';
 import { settle } from '../worker/src/sort/apply';
 import { createSorter } from '../worker/src/sort/llm';
-import { heardAsMeant } from '../worker/src/sort/misheard';
+import { asMeant, canBeChecked, createListener, type Listener } from '../worker/src/sort/misheard';
 import { parseSortOutput } from '../worker/src/sort/output';
 import { CAPTURED_AT, CASES, KNOWN_INFO_GROUPS, KNOWN_TOPICS, type EvalCase, type ExpectedItem } from './cases';
+import { HEARD_KNOWN } from './heard';
 
 const S = DEFAULT_SETTINGS;
 const PASS_RATE_NEEDED = 0.85;
@@ -54,18 +54,18 @@ function compare(expected: ExpectedItem, got: Settled | undefined, n: number, te
   return p;
 }
 
-async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>): Promise<Result> {
+async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>, listener: Listener): Promise<Result> {
   const capturedAt = new Date(CAPTURED_AT);
   const { list: fixedList, rest } = splitPrefix(c.text, S.prefixes);
-  const deviceRemindAt = parseCapture(c.text, capturedAt, S.prefixes).remindAt;
   const topics = c.topics ?? KNOWN_TOPICS;
   const infoTopics = c.infoTopics ?? KNOWN_INFO_GROUPS;
   const started = Date.now();
   try {
-    const spoken = c.spoken ?? false;
-    const { output: raw } = await sorter({ text: rest, capturedAt, settings: S, fixedList, deviceRemindAt, topics, infoTopics, fixes: c.fixes ?? [], spoken }, 30_000);
-    const text = spoken && !isLong(rest) ? heardAsMeant(rest, raw) : rest;
-    const items = settle(parseSortOutput(raw, S, rest), fixedList, deviceRemindAt, S, { text, topics, infoTopics });
+    // As in the app: a short recording is filed from what was said, not from what was heard.
+    const text = c.spoken && canBeChecked(rest) ? await asMeant(rest, async (input) => (await listener(input, 30_000)).output, HEARD_KNOWN) : rest;
+    const deviceRemindAt = parseCapture(text === rest ? c.text : text, capturedAt, S.prefixes).remindAt;
+    const { output: raw } = await sorter({ text, capturedAt, settings: S, fixedList, deviceRemindAt, topics, infoTopics, fixes: c.fixes ?? [], spoken: c.spoken ?? false }, 30_000);
+    const items = settle(parseSortOutput(raw, S, text), fixedList, deviceRemindAt, S, { text, topics, infoTopics });
     const problems = c.expect.flatMap((e, i) => compare(e, items[i], i + 1, text));
     if (items.length !== c.expect.length) problems.unshift(`expected ${c.expect.length} items, got ${items.length}: ${items.map((i) => i.title).join(' | ')}`);
     return { text: c.text, ok: problems.length === 0, problems, ms: Date.now() - started, raw, items };
@@ -78,10 +78,11 @@ it('sorting eval set against the real model', { timeout: 600_000 }, async () => 
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error('ANTHROPIC_API_KEY is not set');
   const sorter = createSorter({ ANTHROPIC_API_KEY: key } as never);
+  const listener = createListener({ ANTHROPIC_API_KEY: key } as never);
 
   const results: Result[] = [];
   for (let i = 0; i < CASES.length; i += PARALLEL) {
-    results.push(...(await Promise.all(CASES.slice(i, i + PARALLEL).map((c) => run(c, sorter)))));
+    results.push(...(await Promise.all(CASES.slice(i, i + PARALLEL).map((c) => run(c, sorter, listener)))));
   }
 
   // One line per case in the log: the raw answers are how test fixtures get recorded.
