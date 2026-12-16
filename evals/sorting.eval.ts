@@ -17,9 +17,34 @@ import { HEARD_KNOWN } from './heard';
 const S = DEFAULT_SETTINGS;
 const PASS_RATE_NEEDED = 0.85;
 const PARALLEL = 4;
-// TEMPORARY, gone before the merge: only the new cases, twice, with the sorter as it is on main.
-const from = ALL.findIndex((c) => c.text === 'vanavond half 12 de oven uitzetten');
-const NEW = ALL.slice(from, ALL.findIndex((c) => c.text === 'Anouk vragen of ze vanavond om 11 uur nog wakker is') + 1);
+// TEMPORARY, gone before the merge: ways to say the same time, twice each, with the sorter as it is on main.
+const LATE = '2026-11-26T20:15:00.000Z'; // 21:15
+const LATER = '2026-11-26T22:05:00.000Z'; // 23:05
+const { fixes, topics } = ALL.find((c) => c.text === 'Jeroen appen')!;
+const WITH = { fixes, topics };
+const half12 = (text: string, more: Partial<EvalCase> = {}): EvalCase => ({ text, expect: [{ list: 'personal', remindAt: '2026-11-26 23:30' }], at: LATE, ...more });
+const NEW: EvalCase[] = [
+  half12('vanavond half 12 oven uitzetten', WITH),
+  half12('vanavond half 12 oven uitzetten', { at: LATER }),
+  half12('vanavond half 12 test', WITH),
+  half12('test vanavond half 12'),
+  half12('oven uitzetten vanavond half 12', WITH),
+  half12('oven uit vanavond half 12', { at: LATER }),
+  half12('vanavond om half 12 oven uitzetten', { ...WITH, at: CAPTURED_AT }),
+  half12('om half 12 vanavond oven uitzetten'),
+  half12('half 12 vanavond oven uitzetten', WITH),
+  half12('vanavond oven uitzetten om half 12', WITH),
+  half12('vanavond 11:30 oven uitzetten'),
+  half12('vanavond 11:30 uur de oven uitzetten', { spoken: true }),
+  half12('vanavond 11:30 uur de oven uitzetten', { ...WITH, at: CAPTURED_AT }),
+  half12('herinner me om half 12 vanavond aan de oven', WITH),
+  half12('Anouk appen vanavond half 12', WITH),
+  half12('Anouk vanavond half 12 appen dat ik onderweg ben', WITH),
+  half12('vanavond half 12 Anouk vragen hoe haar avond was', WITH),
+  half12('vanavond half 12 brood uit de vriezer halen voor morgen', WITH),
+  half12('reminder vanavond half 12 tandenborstel opladen', { at: LATER }),
+  half12('vanavond half 12 naar bed', WITH),
+];
 const CASES = [...NEW, ...NEW];
 
 type Settled = ReturnType<typeof settle>[number];
