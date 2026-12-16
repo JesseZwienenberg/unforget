@@ -7,9 +7,9 @@ import { costUsd } from '../shared/src/cost';
 import { asMeant, createListener, type Listener } from '../worker/src/sort/misheard';
 import { HEARD_CASES, HEARD_KNOWN, type HeardCase } from './heard';
 
-/** Of all the spots to put right. Measured 16 Dec: 86 of 100, and half of them when the sorter did it on the side. */
+/** Of all the spots to put right. Measured 16 Dec: 53 of 62 (and about half when the sorter still did it on the side). */
 const PUT_RIGHT_NEEDED = 0.78;
-/** Recordings without a misheard word that may come out changed. Measured: none of 195. */
+/** Recordings without a misheard word that may come out changed. Measured 16 Dec: none or one of 42. */
 const CHANGED_ALLOWED = 2;
 const PARALLEL = 5;
 

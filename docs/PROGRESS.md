@@ -144,9 +144,11 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - Copy message for the WhatsApp message Unforget wrote (PR #71; Jesse, 16 Dec: the message "works really well" but could not easily be copied). Waiting for Jesse's phone test.
 
+- Misheard words in short recordings (PR #72; Jesse, 16 Dec: "zoetegene" for "zodat degene"). A separate small check before a recording is filed; finds 53 of 62 spots in the eval, where the sorter found half. Waiting for Jesse's phone test: does he still see wrong words? If so, the larger model is the next step (27 of 28, about $1.30 a month at ten recordings a day: ask first).
+
 ## Exact next step
 
-Newest first: Jesse tests Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
+Newest first: Jesse tests short recordings (PR #72) and Copy message (PR #71), Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
 
 Offered to him on 16 Dec, waiting for his go:
 - **Tidying up the long recordings he already had**: set `captures.tidy` to 1 for his spoken captures of more than 50 words, in a migration. Not enough by itself: before PR #65 the sorter could put up to three words right in the item's own text, and `wholeItem` in `worker/src/tidy/apply.ts` only takes an item whose text is exactly what was heard. Let it accept those too (with a test), and leave alone what Jesse changed himself.
@@ -170,5 +172,5 @@ Offered to him on 16 Dec, waiting for his go:
 - The installed app picks up a new version on the second open after a deploy.
 - A change made in the very instant a sync finishes can jump back on the screen for up to 33 ms, then comes right by itself (measured 16 Dec: 8 of 400 taps aimed at a running sync). Nothing is lost. Cause: `sync()` in `app.svelte.ts` reads all items from the database while the tap is still being written. If it ever shows: read again when something was written meanwhile.
 - The thin line between rows (`li + li::before` in `ItemRow.svelte`) never shows: the build drops it as unused, with a warning. Found on 16 Dec, left alone because it changes every list; ask Jesse whether he wants the lines.
-- Sorting a capture reads the whole `items` table a few times (the known topics twice, the recent fixes once): about 4,000 rows at 1,150 items and 34,500 at 10,000 (measured 16 Dec). The free day limit is 5 million, so even with 10,000 items that allows about 140 captures a day. Only worth an index if the table gets much bigger.
+- Sorting a capture reads the whole `items` table a few times (topics, recent fixes, groceries). Measured 16 Dec at 1,150 items: 5,600 rows for something typed and 9,200 for a recording; at 10,000 items 45,000 and 68,000. The free day limit is 5 million, so with 10,000 items about 110 typed captures or 70 recordings a day fit. Worth a few indexes before the table gets that big.
 - "over een uur of drie" (in about three hours) is read as "over een uur": the phone sets the reminder after one hour. Found on 15 Dec, not fixed.

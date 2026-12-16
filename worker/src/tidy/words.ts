@@ -73,13 +73,14 @@ export async function knownWords(db: D1Database, settings: Settings, captureId: 
     )
     .bind(captureId)
     .all<{ topic: string }>();
-  // What he typed is spelled right. Not Info: its codes never leave the server.
+  // What he typed is spelled right. Not Info: its codes never leave the server. Latest first by
+  // `rev`, which has an index: by time, every recording would read the whole table.
   const { results: typed } = await db
     .prepare(
       `SELECT c.text FROM captures AS c
        WHERE c.source = 'typed' AND c.spoken = 0 AND c.deleted_at IS NULL
          AND NOT EXISTS (SELECT 1 FROM items AS i WHERE i.capture_id = c.id AND i.list = 'info')
-       ORDER BY c.captured_at DESC LIMIT 300`,
+       ORDER BY c.rev DESC LIMIT 300`,
     )
     .all<{ text: string }>();
 

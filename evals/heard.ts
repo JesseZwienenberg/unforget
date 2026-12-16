@@ -22,7 +22,7 @@ export const HEARD_CASES: HeardCase[] = [
   { text: 'de tuinstoel zit los dus neem de in bus sleutel mee uit de schuur', heard: 'in bus sleutel', meant: ['inbussleutel', 'imbussleutel'] },
   { text: 'de kat moet vrijdag naar de dierenarts voor zijn in enting', heard: 'in enting', meant: 'inenting' },
   { text: 'het rapport moet donderdag bij de klant zijn dus woensdag alles nog een keer na lopen', heard: 'na lopen', meant: 'nalopen' },
-  { text: 'vanaf volgende maand elke week honderd euro op zij zetten voor de vakantie', heard: 'op zij', meant: 'opzij' },
+  { text: 'vanaf volgende maand elke week honderd euro op zij zetten voor de vakantie', heard: 'op zij zetten', meant: ['opzij zetten', 'opzijzetten'] },
   { text: 'dakgoot schoonmaken voor het gaat vriezen anders krijgen we lekken asje', heard: 'lekken asje', meant: 'lekkage' },
   { text: 'de tent moet nog drogen anders gaat die schimmel en', heard: 'schimmel en', meant: 'schimmelen' },
   { text: 'ik zat te denken we kunnen de woonkamer opsplitsen met een boekenkast dan heeft iedereen een eigenwerk plek', heard: 'eigenwerk plek', meant: 'eigen werkplek' },
