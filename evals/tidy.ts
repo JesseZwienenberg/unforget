@@ -1,6 +1,6 @@
 // The eval set for the tidy step: long messages told with the mic, the way speech recognition
-// writes them down. Run against the real model with the "Eval sorting" workflow, together with
-// the other sets. Never run in CI. Every message, name and number here is made up; the mistakes
+// writes them down. Run against the real model with the "Eval" workflow. Never run
+// in CI. Every message, name and number here is made up; the mistakes
 // are of the kinds speech recognition really makes (a word that sounds alike, a wrong ending, a
 // word cut in two, a name that was ordinary words, a small word missing or written twice).
 

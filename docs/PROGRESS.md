@@ -148,6 +148,8 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - Misheard words in short recordings (PR #72; Jesse, 16 Dec: "zoetegene" for "zodat degene"). A separate small check before a recording is filed; finds 53 of 62 spots in the eval, where the sorter found half. Waiting for Jesse's phone test: does he still see wrong words? If so, the larger model is the next step (27 of 28, about $1.30 a month at ten recordings a day: ask first).
 
+- Tests with the real AI cost at most 5 cents a run and 10 in 24 hours (PR #74; Jesse, 16 Dec: tests may not cost more than a few cents). Offered: a key of its own for these tests with a monthly limit in the Claude Console, as a lock outside our own code.
+
 ## Exact next step
 
 Newest first: Jesse tests short recordings (PR #72) and Copy message (PR #71), Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
@@ -163,7 +165,7 @@ Offered to him on 16 Dec, waiting for his go:
 
 ## Useful commands
 
-- Start the eval run: put the label `eval` on a pull request (the report comes back as a comment; remove and add the label to run it again), or `gh api -X POST repos/JesseZwienenberg/unforget/actions/workflows/eval.yml/dispatches -f ref=main`
+- Test with the real AI (costs money): put a label on a pull request that says which sets, like `eval sorting` (4 cents), `eval heard` (3), `eval tidy` (4) or `eval titles covers messages` (1). The report comes back as a comment; remove and add the label to run it again. A run stops at 5 cents and all together at 10 in 24 hours. Need more, for example to compare models? Ask Jesse first, with the amount; he starts it himself (Actions → Eval → Run workflow).
 - Read a run: `gh run view <id> -R JesseZwienenberg/unforget --log`
 
 ## Known issues

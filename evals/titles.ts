@@ -1,5 +1,5 @@
 // The eval set for short titles of long thoughts and long to-dos. Run against the real model with
-// the "Eval sorting" workflow, together with the sorting cases. Never run in CI.
+// the "Eval" workflow. Never run in CI.
 
 export interface TitleCase {
   text: string;

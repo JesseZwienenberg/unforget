@@ -1,6 +1,6 @@
 // Runs the short recordings (heard.ts) against the real Anthropic API and reports the misheard words
-// that stay and the right ones that change. Started with the sorting eval: the "Eval sorting"
-// workflow, or the label "eval" on a pull request.
+// that stay and the right ones that change. Started by hand, and it costs money: see
+// .github/workflows/eval.yml (the label "eval heard" on a pull request).
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { costUsd } from '../shared/src/cost';

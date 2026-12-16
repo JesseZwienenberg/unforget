@@ -1,6 +1,7 @@
 // Runs the eval set against the real Anthropic API and reports mismatches.
-// Started by hand: the "Eval sorting" workflow (or the label "eval" on a pull request), or locally with
-//   ANTHROPIC_API_KEY=… npx vitest run --config vitest.eval.config.ts
+// Started by hand, and it costs money: see .github/workflows/eval.yml (the label "eval sorting" on a
+// pull request), or locally with
+//   ANTHROPIC_API_KEY=… npx vitest run --config vitest.eval.config.ts sorting
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { parseCapture, splitPrefix } from '../shared/src/parse';

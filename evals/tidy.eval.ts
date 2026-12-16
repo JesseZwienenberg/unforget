@@ -1,16 +1,21 @@
 // Runs the tidy eval set (long recordings) against the real Anthropic API and reports misses.
-// Started with the sorting eval: the "Eval sorting" workflow, or the label "eval" on a pull request.
+// Started by hand, and it costs money: see .github/workflows/eval.yml (the label "eval tidy" on a pull request).
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { costUsd, SONNET_USD_PER_MTOK } from '../shared/src/cost';
 import { createTidier } from '../worker/src/tidy/apply';
 import { parseTidyOutput } from '../worker/src/tidy/output';
 import { tidyText, type Tidied } from '../worker/src/tidy/parts';
+import { limitCents } from './budget';
 import { TIDY_CASES, VERY_LONG, type TidyCase } from './tidy';
 
 /** Of all the spots to put right. */
 const PUT_RIGHT_NEEDED = 0.85;
 const PARALLEL = 4;
+/** The larger model is dear: all messages take 20 cents. A run of 5 cents does these five (about 4), a bit of everything. */
+const SAMPLE = ['talking it out with a colleague', 'the meeting with the client (English)', 'nothing misheard, odd words that are right', 'names the app knows', 'words he put right before'];
+/** From this limit on a run does them all. */
+const ALL_FROM_CENTS = 25;
 
 interface Result {
   case: TidyCase;
@@ -66,7 +71,8 @@ it('tidy eval set against the real model', { timeout: 600_000 }, async () => {
   if (!key) throw new Error('ANTHROPIC_API_KEY is not set');
   const tidier = createTidier({ ANTHROPIC_API_KEY: key } as never);
 
-  const cases = [...TIDY_CASES, VERY_LONG];
+  const all = [...TIDY_CASES, VERY_LONG];
+  const cases = limitCents() >= ALL_FROM_CENTS ? all : all.filter((c) => SAMPLE.includes(c.name));
   const results: Result[] = [];
   for (let i = 0; i < cases.length; i += PARALLEL) results.push(...(await Promise.all(cases.slice(i, i + PARALLEL).map((c) => run(c, tidier)))));
 
@@ -75,11 +81,12 @@ it('tidy eval set against the real model', { timeout: 600_000 }, async () => {
   const words = cases.reduce((n, c) => n + c.heard.split(/\s+/).length, 0);
   const usd = results.reduce((n, r) => n + r.usd, 0);
   const times = results.filter((r) => r.case !== VERY_LONG).map((r) => r.ms).sort((a, b) => a - b);
+  const veryLong = results.find((r) => r.case === VERY_LONG);
   // Every message is listed, with what was changed: whether that is what was meant is for a reader.
   const report = [
-    `## Tidy eval: ${right} of ${spots} spots put right`,
+    `## Tidy eval: ${right} of ${spots} spots put right${cases.length < all.length ? `, in ${cases.length} of the ${all.length} messages` : ''}`,
     '',
-    `Response time: median ${times[Math.floor(times.length / 2)]} ms, the very long one ${results.find((r) => r.case === VERY_LONG)!.ms} ms. Cost $${usd.toFixed(3)}, about $${((usd / words) * 150).toFixed(4)} a minute of talking.`,
+    `Response time: median ${times[Math.floor(times.length / 2)]} ms${veryLong ? `, the very long one ${veryLong.ms} ms` : ''}. Cost $${usd.toFixed(3)}, about $${((usd / words) * 150).toFixed(4)} a minute of talking.`,
     '',
     '| Message | Problems | Put right | Put back |',
     '| --- | --- | --- | --- |',
