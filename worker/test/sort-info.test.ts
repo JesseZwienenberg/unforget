@@ -35,8 +35,8 @@ describe('reading Info from the model', () => {
 
 describe('settling Info', () => {
   it('one Info item is the capture exactly as typed, whatever the model made of it', () => {
-    const text = 'parkeercode kantoor 4821#';
-    expect(settle([{ ...base, title: 'Parkeercode kantoor 4821', topic: 'Kantoor' }], null, null, S, { text })[0]).toMatchObject({ title: 'Parkeercode kantoor 4821#', topic: 'Kantoor' });
+    const text = 'printer kantoor staat op 2B#';
+    expect(settle([{ ...base, title: 'Printer kantoor staat op 2B', topic: 'Kantoor' }], null, null, S, { text })[0]).toMatchObject({ title: 'Printer kantoor staat op 2B#', topic: 'Kantoor' });
     expect(settle([{ ...base, title: 'Wifi: guest' }], null, null, S, { text: 'wifi:  GuestNet / Welkom!2026' })[0]!.title).toBe('Wifi:  GuestNet / Welkom!2026');
   });
 
@@ -67,6 +67,39 @@ describe('settling Info', () => {
     expect(changed[1]!.title).toBe('Melk en de deurcode van mama is 1960');
     const corrected = settle([melk, { ...base, title: 'de deurcode van mama is 1961' }], null, null, S, { text });
     expect(corrected[1]!.title).toBe('Melk en de deurcode van mama is 1960');
+  });
+
+  it('a code goes under Codes, whatever group the model chose', () => {
+    const topicOf = (text: string, topic: string | null, infoTopics: string[] = ['Codes', 'Kantoor']) => settle([{ ...base, title: text, topic }], null, null, S, { text, infoTopics })[0]!;
+    for (const text of ['parkeercode kantoor 4821#', 'deurcode schuur 1975', 'garage door code 8841#', 'code hek bij de volkstuin vanaf maandag 2580', 'wifi wachtwoord bij oma: Lente#2024', 'fietsslot 4821', 'alarm aan 1234 uit 5678'])
+      expect(topicOf(text, 'Kantoor').topic, text).toBe('Codes');
+    expect(topicOf('fietsslot 4821', null, []).topic).toBe('Codes'); // also the very first one
+  });
+
+  it('other facts keep the group the model chose, and never land in Codes', () => {
+    const topicOf = (text: string, topic: string | null) => settle([{ ...base, title: text, topic }], null, null, S, { text, infoTopics: ['Codes', 'Kantoor'] })[0]!.topic;
+    expect(topicOf('kenteken van de leaseauto 31-XKB-7', 'Auto')).toBe('Auto');
+    expect(topicOf('klantnummer Vattenfall 300412778', 'Vattenfall')).toBe('Vattenfall');
+    // The model knows the group Codes too: it counts only when there is a code.
+    expect(topicOf('klantnummer Vattenfall 300412778', 'Codes')).toBeNull();
+    expect(topicOf('schoenmaat Demi 38', 'Codes')).toBeNull();
+    expect(topicOf('sleutelkastje oma 5566', 'Codes')).toBe('Codes');
+  });
+
+  it('a group named in front stays the group; a name in front of a bare code is its name', () => {
+    const one = (text: string, topic: string | null, title = text) => settle([{ ...base, title, topic }], null, null, S, { text, infoTopics: ['Codes', 'Kantoor'] })[0]!;
+    expect(one('Kantoor: pincode printer 0420', 'Kantoor')).toMatchObject({ topic: 'Kantoor', title: 'Pincode printer 0420' });
+    expect(one('kantoor: 4821#', 'Kantoor')).toMatchObject({ topic: 'Kantoor', title: '4821#' });
+    // The model took the name for a group: the whole text comes back, under Codes.
+    expect(one('wifi oma: lente#2024', 'Wifi oma', 'Lente#2024')).toMatchObject({ topic: 'Codes', title: 'Wifi oma: lente#2024' });
+    expect(one('Fietsslot: 4821', 'Fiets', '4821')).toMatchObject({ topic: 'Codes', title: 'Fietsslot: 4821' });
+    expect(one('Codes: fietsslot 4821', null)).toMatchObject({ topic: 'Codes', title: 'Fietsslot 4821' });
+  });
+
+  it('a code among other items goes under Codes too, and never gets a capital', () => {
+    const melk: SortedItem = { ...base, list: 'groceries', title: 'melk', grocery: { canonicalName: 'milk', displayName: 'melk', quantity: null, section: 'Food' } };
+    expect(settle([melk, { ...base, title: 'de deurcode van mama is 1960', topic: 'Mama' }], null, null, S, { text: 'melk en de deurcode van mama is 1960' })[1]).toMatchObject({ topic: 'Codes' });
+    expect(settle([{ ...base, title: 'Lente#2024 is het wachtwoord van de wifi' }], null, null, S, { text: 'lente#2024 is het wachtwoord van de wifi' })[0]!.title).toBe('lente#2024 is het wachtwoord van de wifi');
   });
 
   it('a prefix or a guess moves it elsewhere without its group', () => {
@@ -111,10 +144,22 @@ describe('sorting Info', () => {
     expect(await knownTopics(db.d1, 30, 'info')).toEqual(['Kantoor']);
     expect(await knownTopics(db.d1)).toEqual([]); // Info groups are not thought topics
 
-    const { capture, item } = await captureText('parkeercode kantoor 4821#', 3);
-    answer = () => ({ items: [{ ...base, title: 'Parkeercode kantoor 4821', topic: 'kantoor' }] });
+    const { capture, item } = await captureText('printer kantoor staat op 2B#', 3);
+    answer = () => ({ items: [{ ...base, title: 'Printer kantoor staat op 2B', topic: 'kantoor' }] });
     expect(await sortCapture(deps(), capture.id, 1000)).toBe('sorted');
     expect(calls[0]!.infoTopics).toEqual(['Kantoor']);
-    expect((await live()).find((i) => i.id === item.id)).toMatchObject({ list: 'info', topic: 'Kantoor', title: 'Parkeercode kantoor 4821#', remindAt: null, provisional: false });
+    expect((await live()).find((i) => i.id === item.id)).toMatchObject({ list: 'info', topic: 'Kantoor', title: 'Printer kantoor staat op 2B#', remindAt: null, provisional: false });
+  });
+
+  it('a code without the prefix is filed under Codes, exactly as typed, also when it is private', async () => {
+    answer = () => ({ items: [{ ...base, title: 'Parkeercode kantoor 4821', topic: 'Kantoor' }] });
+    const { capture, item } = await captureText('parkeercode kantoor 4821#', 3);
+    expect(await sortCapture(deps(), capture.id, 1000)).toBe('sorted');
+    expect((await live()).find((i) => i.id === item.id)).toMatchObject({ list: 'info', topic: 'Codes', title: 'Parkeercode kantoor 4821#', remindAt: null, provisional: false });
+
+    answer = () => ({ items: [{ ...base, title: 'Fietsslot 4821', topic: null }] });
+    const secret = await captureText('x fietsslot 4821', 5);
+    expect(await sortCapture(deps(6), secret.capture.id, 1000)).toBe('sorted');
+    expect((await live()).find((i) => i.id === secret.item.id)).toMatchObject({ list: 'info', topic: 'Codes', title: 'Fietsslot 4821', private: true });
   });
 });

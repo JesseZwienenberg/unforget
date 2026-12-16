@@ -33,6 +33,8 @@ export interface ExpectedItem {
   unsorted?: boolean;
   /** For thoughts and Info: the topic, compared without regard to case; null for "must have none". */
   topic?: string | null;
+  /** For Info: a topic it must not get. */
+  topicNot?: string;
 }
 
 export interface EvalCase {
@@ -54,8 +56,8 @@ const ANOUK_MESSAGE =
 
 /** The topics every case starts with, like Jesse's real list. */
 export const KNOWN_TOPICS = ['Anouk', 'Padel'];
-/** The Info groups every case starts with: the office, where Info began. */
-export const KNOWN_INFO_GROUPS = ['Kantoor'];
+/** The Info groups every case starts with: Codes, as on Jesse's phone, and the office, where Info began. */
+export const KNOWN_INFO_GROUPS = ['Codes', 'Kantoor'];
 
 const g = (title: string, canonical: string[], section: string[], quantity: number | null = null): ExpectedItem => ({
   list: 'groceries',
@@ -272,15 +274,22 @@ export const CASES: EvalCase[] = [
   { text: 'Anouk vragen of ze zin heeft om zondag te padellen', expect: [{ list: 'personal', title: 'padellen', remindAt: null }], spoken: true },
 
   // --- info (7 Dec): a fact to look up later, kept character for character, never a reminder
-  { text: 'deurcode schuur 1975', expect: [{ list: 'info', titleExact: 'Deurcode schuur 1975', remindAt: null, dueAt: null }] },
-  { text: 'kenteken van de leaseauto: 31-XKB-7', expect: [{ list: 'info', titleExact: '31-XKB-7' }] },
-  { text: 'mijn schoenmaat is 44', expect: [{ list: 'info', title: '44' }] },
-  { text: 'klantnummer Vattenfall 300412778', expect: [{ list: 'info', titleExact: 'Vattenfall 300412778' }] },
-  { text: 'garage door code 8841#', expect: [{ list: 'info', titleExact: 'arage door code 8841#' }] },
-  { text: 'parkeercode kantoor 4821#', expect: [{ list: 'info', topic: 'Kantoor', titleExact: 'arkeercode kantoor 4821#' }] },
+  { text: 'deurcode schuur 1975', expect: [{ list: 'info', topic: 'Codes', titleExact: 'Deurcode schuur 1975', remindAt: null, dueAt: null }] },
+  { text: 'kenteken van de leaseauto: 31-XKB-7', expect: [{ list: 'info', topicNot: 'Codes', titleExact: '31-XKB-7' }] },
+  { text: 'mijn schoenmaat is 44', expect: [{ list: 'info', topicNot: 'Codes', title: '44' }] },
+  { text: 'klantnummer Vattenfall 300412778', expect: [{ list: 'info', topicNot: 'Codes', titleExact: 'Vattenfall 300412778' }] },
+  { text: 'garage door code 8841#', expect: [{ list: 'info', topic: 'Codes', titleExact: 'arage door code 8841#' }] },
+  { text: 'parkeercode kantoor 4821#', expect: [{ list: 'info', topic: 'Codes', titleExact: 'arkeercode kantoor 4821#' }] },
   { text: 'kantoor: wifi gasten GuestNet / Welkom!2026', expect: [{ list: 'info', topic: 'Kantoor', titleExact: 'GuestNet / Welkom!2026' }] },
-  { text: 'code hek bij de volkstuin vanaf maandag 2580', expect: [{ list: 'info', titleExact: 'vanaf maandag 2580', remindAt: null, dueAt: null }] },
-  { text: 'melk en de deurcode van mama is 1960', expect: [g('melk', ['milk'], ['Food']), { list: 'info', title: '1960' }] },
+  { text: 'code hek bij de volkstuin vanaf maandag 2580', expect: [{ list: 'info', topic: 'Codes', titleExact: 'vanaf maandag 2580', remindAt: null, dueAt: null }] },
+  { text: 'melk en de deurcode van mama is 1960', expect: [g('melk', ['milk'], ['Food']), { list: 'info', topic: 'Codes', title: '1960' }] },
+  // Codes (16 Dec): short ones, as he types them, in both languages.
+  { text: 'fietsslot 4821', expect: [{ list: 'info', topic: 'Codes', titleExact: 'ietsslot 4821', remindAt: null }] },
+  { text: 'bike lock 0915', expect: [{ list: 'info', topic: 'Codes', titleExact: 'ike lock 0915', remindAt: null }] },
+  { text: 'kluisje sportschool 314', expect: [{ list: 'info', topic: 'Codes', titleExact: 'luisje sportschool 314', remindAt: null }] },
+  { text: 'wifi oma: Lente#2024', expect: [{ list: 'info', topic: 'Codes', titleExact: 'ifi oma: Lente#2024' }] },
+  { text: 'alarm thuis aan 2580 en uit 2581', expect: [{ list: 'info', topic: 'Codes', titleExact: 'aan 2580 en uit 2581', remindAt: null }] },
+  { text: 'nieuw fietsslot kopen', expect: [{ list: 'personal', title: 'fietsslot' }] },
   // ...while something to do with a number, or asking for one, is not Info.
   { text: 'parkeervergunning verlengen voor vrijdag', expect: [{ list: 'personal', title: 'parkeervergunning', dueAt: '2026-11-27' }] },
   { text: 'garage bellen 020 123 4567', expect: [{ list: 'personal', titleStart: 'garage bellen' }] },

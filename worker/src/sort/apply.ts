@@ -1,5 +1,6 @@
 // Sorting one capture end to end: claim it, ask the model, validate, and replace
 // the phone's provisional item with the result in one transaction.
+import { CODES, factTitle, isCodeFact, isCodes, namesCode, saysCode } from '../../../shared/src/codes';
 import { isLong } from '../../../shared/src/long';
 import { parseCapture, splitPrefix } from '../../../shared/src/parse';
 import { splitPrivate } from '../../../shared/src/private';
@@ -153,7 +154,7 @@ export function settle(
     // Every item starts with a capital, whatever the model wrote.
     const item = {
       ...raw,
-      title: capitalizeFirst(raw.title),
+      title: raw.list === 'info' ? factTitle(raw.title) : capitalizeFirst(raw.title),
       grocery: raw.grocery ? { ...raw.grocery, displayName: capitalizeFirst(raw.grocery.displayName) } : null,
     };
     // A prefix always wins over the model.
@@ -192,14 +193,22 @@ export function settle(
   // One Info item is the capture itself (a leading "Group:" moves into its topic). Among several
   // items, an Info title that is not literally in the capture is replaced by the capture text:
   // nothing of a code can get lost or "corrected", at worst the item holds more than it should.
+  //
+  // Code also decides what goes under Codes, not the model: a code whose words say it is one
+  // ("parkeercode kantoor 4821#"), unless Jesse named a group in front ("Kantoor: …"). In
+  // "Fietsslot: 4821" those words are the code's own name, unless Info has a group by that name.
   if (context.text?.trim()) {
     const typed = context.text.trim();
+    const front = splitTopic(typed);
+    const ownName = front !== null && !matchTopic(front.topic, context.infoTopics ?? []) && namesCode(front.topic, front.rest);
     for (const item of settled) {
       if (item.list !== 'info') continue;
-      if (only) {
-        const named = splitTopic(typed);
-        item.title = capitalizeFirst(named && item.topic && named.topic.toLowerCase() === item.topic.toLowerCase() ? named.rest : typed);
-      } else if (!literallyIn(typed, item.title)) item.title = capitalizeFirst(typed);
+      const group = front && !ownName && (isCodes(front.topic) ? CODES : item.topic && front.topic.toLowerCase() === item.topic.toLowerCase() ? item.topic : null);
+      if (only) item.title = factTitle(front && group ? front.rest : typed);
+      else if (!literallyIn(typed, item.title)) item.title = factTitle(typed);
+      if (group) item.topic = group;
+      else if (saysCode(item.title) || (only && ownName) || (isCodes(item.topic) && isCodeFact(item.title))) item.topic = CODES;
+      else if (isCodes(item.topic)) item.topic = null;
     }
   }
   // A long message stays whole on every list (a thought and Info already do): shortened to a

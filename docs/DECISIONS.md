@@ -748,6 +748,16 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - Left out: moving the codes that are already on Info (Jesse sets their topic himself; a revert could not undo it), a new code replacing the old one with the same name, tiles on Home and in search (normal rows there).
 - Frontend: 62.3 KB of the 80 KB budget (+2.2 KB). Revert: clean; codes filed meanwhile show as a normal group "Codes".
 
+## After v1: the sorter files codes under Codes (Jesse, 16 Dec)
+
+- Codes typed or said without `c` go to Codes too. Before, the model put them under a place: "parkeercode kantoor 4821#" under Kantoor.
+- **Code decides this, not the prompt** (`settle` in `worker/src/sort/apply.ts`): an Info item goes to Codes when its words say it is a code (`saysCode`: code, pin, password, lock, locker, safe, alarm, Wi-Fi) and there is one in it. The prompt is unchanged, because new wording there has upset unrelated cases before. The model does see Codes among the known Info groups once it is in use; that choice counts only when there is a code in the text, so a customer number it would put there keeps no group instead.
+- A group Jesse names in front still wins ("Kantoor: pincode printer 0420"). In "Fietsslot: 4821" the words in front are the code's name and the whole text is kept, unless Info has a group by that name: the same rule as on the phone.
+- A code whose words don't give it away ("schuurtje 1975") keeps the group the model chose. Typing `c` in front settles it.
+- No capital in a code that starts the text, as on the phone.
+- EVAL_RESULT
+- Revert: clean; what was filed under Codes stays there.
+
 ## Later
 
 Nothing yet.

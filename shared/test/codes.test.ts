@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { factTitle, isCodeFact, isCodes, namesCode, safeCodeName, splitCode } from '../src/codes';
+import { factTitle, isCodeFact, isCodes, namesCode, safeCodeName, saysCode, splitCode } from '../src/codes';
 
 const both = (text: string) => {
   const found = splitCode(text);
@@ -149,6 +149,11 @@ describe('what belongs in Codes', () => {
       'huissleutel ligt bij de buren',
     ])
       expect(isCodeFact(text), text).toBe(false);
+  });
+
+  it('without the prefix, only when its words say it is a code', () => {
+    for (const text of ['fietsslot 4821', 'bike lock 4821', 'deurcode schuur 1975', 'wifi oma: Lente#2024', 'poort 4821 en deur 1975', 'kluisje sportschool 314']) expect(saysCode(text), text).toBe(true);
+    for (const text of ['schuurtje 1975', 'kenteken 31-XKB-7', 'vlucht AMS-LIS gate D57', 'wifi van oma werkt weer', 'postcode oma 3512AB', 'alarm installateur 0205550123']) expect(saysCode(text), text).toBe(false);
   });
 
   it('"Name: code" names the code; "Group: something with a code in it" names a group', () => {

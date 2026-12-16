@@ -172,13 +172,14 @@ The app stores the token on the device and removes it from the address bar.
 - **Info** is for things to look up later: a parking code, a Wi-Fi password, a number plate.
   `c schoenmaat Demi 38` keeps it; `c Kantoor: printer staat op 2` groups it under Kantoor.
   It is filed on the phone (never sent to the sorter), kept word for word and never fades.
-  Without the prefix the sorter recognises Info too ("deurcode schuur 1975") and keeps it
-  character for character, under a group it already knows when one fits.
+  Without the prefix the sorter recognises Info too ("klantnummer Vattenfall 300412778") and keeps
+  it character for character, under a group it already knows when one fits.
   Tap one to see it large, with **Copy** (the part after "label: ", or all of it) and **Not
   needed anymore** (to the archive).
 - **Codes** is the first group on Info, for what you key in to get in: a bike lock, a gate, a
-  Wi-Fi password. `c fietsslot 4821` goes there by itself; `c Kantoor: pincode printer 0420` stays
-  under Kantoor, because you named that group. Every code is a tile, two next to each other, with
+  Wi-Fi password. `c fietsslot 4821` goes there by itself, and "fietsslot 4821" without the `c` too
+  (then it passes the sorter first; with the `c` the AI never sees it). `c Kantoor: pincode printer
+  0420` stays under Kantoor, because you named that group. Every code is a tile, two next to each other, with
   its name small and the code large, however you typed it: "fietsslot: 4821" and "4821 fietsslot"
   look the same. Your text itself is never changed (`shared/src/codes.ts` only finds which part is
   the code; what it can't tell, such as two codes in one item, is a normal row below the tiles).

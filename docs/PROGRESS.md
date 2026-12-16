@@ -136,13 +136,13 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
   Left out: short recordings and existing items stay as they are. Dropped from the plan: a long message that opens with a time and a name already gets its reminder, and Jesse wants it to stay a thought. Only if this is not enough: recording the sound and having Whisper write it out (changes the architecture: ask first).
 
 - Codes on Info (Jesse, 16 Dec: a topic Codes on the Info tab, all codes shown nice and alike, not private by default). He picked look C, the tiles, from three drawn looks (https://claude.ai/artifact/Hn4geFSvLpnmoNozhPbh6C). Two PRs:
-  1. **The app** (this step): Codes always first on Info, a tile per code with the name small and the code large, very large after a tap, Copy takes only the code, `c fietsslot 4821` goes there by itself. Waiting for Jesse's phone test.
-  2. **The sorter** (next): codes typed or said without `c` go to Codes too, instead of to a place like Kantoor.
+  1. **The app** (PR #68, live): Codes always first on Info, a tile per code with the name small and the code large, very large after a tap, Copy takes only the code, `c fietsslot 4821` goes there by itself. Waiting for Jesse's phone test.
+  2. **The sorter** (PR #69): codes typed or said without `c` go to Codes too, instead of to a place like Kantoor. Waiting for Jesse's phone test.
   Left out: the codes he already had stay where they are until he sets their Topic to Codes; a new code does not replace the old one with the same name (suggest it when he has used Codes for a while).
 
 ## Exact next step
 
-Codes on Info, step 2 (the sorter, see above). Then, newest first: Jesse tests Codes, and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
+Newest first: Jesse tests Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
 
 Offered to him on 16 Dec, waiting for his go:
 - **The database fix** under Known issues (first: without it the app stops one day).
