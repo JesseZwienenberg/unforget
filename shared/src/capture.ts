@@ -1,3 +1,4 @@
+import { factTitle } from './codes';
 import { parseCapture } from './parse';
 import { splitPrivate } from './private';
 import { capitalizeFirst } from './text';
@@ -45,7 +46,8 @@ export function createCapture(
     id: newId(),
     captureId: capture.id,
     list: parsed.list ?? 'personal',
-    title: capitalizeFirst(parsed.title),
+    // Info may start with the code itself ("lente#2024"): never a capital in a code.
+    title: info ? factTitle(parsed.title) : capitalizeFirst(parsed.title),
     remindAt: parsed.remindAt,
     dueAt: null,
     notifiedAt: null,

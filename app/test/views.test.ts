@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCapture } from '$shared/capture';
 import { DEFAULT_SETTINGS } from '$shared/settings';
 import type { Item } from '$shared/types';
-import { archiveView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isBeingTidied, isOverdue, itemLabel, listItems, literalText, nextUp, opensInFull, phoneIn, popupHeading, shownText, thoughtsView, todayView, twinOf, untilText, verbActions, wording } from '../src/lib/views';
+import { archiveView, codesView, dayLine, groceryAfterEdit, groceryLabel, groceryView, homeView, infoValue, infoView, isBeingTidied, isOverdue, itemLabel, listItems, literalText, nextUp, opensInFull, phoneIn, popupHeading, shownText, thoughtsView, todayView, twinOf, untilText, verbActions, wording } from '../src/lib/views';
 
 const TZ = 'Europe/Amsterdam';
 const NOW = new Date('2026-11-26T13:00:00.000Z'); // Thu 26 Nov 14:00 local
@@ -465,6 +465,55 @@ describe('infoView', () => {
     const view = infoView([info('Code 10', 'a'), info('code 9', 'a'), info('x', 'B')]);
     expect(view.map((g) => g.topic)).toEqual(['a', 'B']);
     expect(titles(view[0]!.items)).toEqual(['code 9', 'Code 10']);
+  });
+
+  it('leaves Codes out: they have their own place above the groups', () => {
+    const view = infoView([info('Fietsslot 4821', 'Codes'), info('Kluis 314', 'code'), info('Maat 43', null)]);
+    expect(view.map((g) => g.topic)).toEqual([null]);
+  });
+});
+
+describe('codesView', () => {
+  const info = (title: string, patch: Partial<Item> = {}) => item(`c ${title}`, { list: 'info', title, topic: 'Codes', provisional: false, ...patch });
+  const shown = (items: Item[], revealed = false) => codesView(items, revealed).tiles.map((t) => `${t.name} | ${t.code}${t.wide ? ' | wide' : ''}`);
+
+  it('shows a name and a code for every item, however it was typed, by name', () => {
+    expect(shown([info('Parkeergarage: 7730#'), info('4821 fietsslot'), info('Deurcode schuur is 1975')])).toEqual(['Deurcode schuur | 1975', 'Fietsslot | 4821', 'Parkeergarage | 7730#']);
+  });
+
+  it('only open Info items under Codes ("code", typed by hand, is the same group)', () => {
+    const items = [info('Fietsslot 4821'), info('Kluis 314', { topic: 'code' }), info('Oud 1111', { status: 'done' }), info('Weg 2222', { deletedAt: NOW.toISOString() }), info('Printer 0420', { topic: 'Kantoor' }), item('p kluis 999')];
+    expect(shown(items)).toEqual(['Fietsslot | 4821', 'Kluis | 314']);
+  });
+
+  it('a long code or name gets a whole row, below the small ones', () => {
+    const items = [info('Achterdeur bovenste slot bij Bram en Sanne 1975'), info('Berging 12345678'), info('Wifi oma: Lente#2024'), info('Zolder 4471')];
+    expect(shown(items)).toEqual(['Berging | 12345678', 'Zolder | 4471', 'Achterdeur bovenste slot bij Bram en Sanne | 1975 | wide', 'Wifi oma | Lente#2024 | wide']);
+  });
+
+  it('a small one left over above a long one fills its row; at the very end it stays small', () => {
+    const small = [info('Alarm 2580'), info('Berging 4471'), info('Zolder 1975')];
+    expect(shown(small)).toEqual(['Alarm | 2580', 'Berging | 4471', 'Zolder | 1975']);
+    expect(shown([...small, info('Wifi oma: Lente#2024')])).toEqual(['Alarm | 2580', 'Berging | 4471', 'Zolder | 1975 | wide', 'Wifi oma | Lente#2024 | wide']);
+  });
+
+  it('starred ones come first, also a long one', () => {
+    const items = [info('Alarm 2580'), info('Wifi oma: Lente#2024', { starred: true }), info('Zolder 4471', { starred: true })];
+    expect(shown(items)).toEqual(['Zolder | 4471', 'Wifi oma | Lente#2024 | wide', 'Alarm | 2580']);
+  });
+
+  it('what a tile cannot show is a normal row: several codes, a note, a reminder', () => {
+    const items = [info('Poort 4821 en deur 1975'), info('Huissleutel ligt bij de buren'), info('Kluisje 314', { remindAt: '2026-12-31T09:00:00.000Z' }), info('Fietsslot 4821')];
+    const view = codesView(items);
+    expect(view.tiles.map((t) => t.name)).toEqual(['Fietsslot']);
+    expect(titles(view.rows)).toEqual(['Huissleutel ligt bij de buren', 'Kluisje 314', 'Poort 4821 en deur 1975']);
+  });
+
+  it('a private one shows what it is for and dots, until everything is shown', () => {
+    const items = [info('Fietsslot 4821', { private: true }), info('Wifi oma: Lente#2024', { private: true }), info('Kluis 1234', { private: true, ownCover: 'Bank' })];
+    expect(shown(items)).toEqual(['Bank | ••••', 'Fietsslot | ••••', 'Wifi oma | ••••']);
+    expect(shown(items, true)).toEqual(['Fietsslot | 4821', 'Kluis | 1234', 'Wifi oma | Lente#2024 | wide']);
+    expect(JSON.stringify(codesView(items).tiles.map(({ name, code }) => [name, code]))).not.toMatch(/4821|Lente|1234/);
   });
 });
 

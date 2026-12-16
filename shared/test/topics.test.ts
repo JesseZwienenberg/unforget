@@ -82,8 +82,32 @@ describe('Info the device files by itself', () => {
   const info = (text: string, infoTopics: string[] = [], topics: string[] = []) => createCapture(text, 'typed', NOW, DEFAULT_SETTINGS, newId, topics, infoTopics).item;
 
   it('files "c …" under Info, final at once, so the sorter never sees it', () => {
-    const item = info('c parkeercode kantoor 4821#');
-    expect(item).toMatchObject({ list: 'info', title: 'Parkeercode kantoor 4821#', topic: null, provisional: false, remindAt: null });
+    const item = info('c huissleutel ligt bij de buren');
+    expect(item).toMatchObject({ list: 'info', title: 'Huissleutel ligt bij de buren', topic: null, provisional: false, remindAt: null });
+  });
+
+  it('puts a code under Codes by itself', () => {
+    expect(info('c fietsslot 4821')).toMatchObject({ list: 'info', topic: 'Codes', title: 'Fietsslot 4821', provisional: false, remindAt: null });
+    expect(info('c parkeercode kantoor 4821#', ['Kantoor'])).toMatchObject({ topic: 'Codes', title: 'Parkeercode kantoor 4821#' });
+    expect(info('c alarm over 10 min uit: 1234')).toMatchObject({ topic: 'Codes', remindAt: null });
+    expect(info('c kenteken leaseauto 31-XKB-7')).toMatchObject({ topic: null });
+  });
+
+  it('"c Fietsslot: 4821" names the code, not a group; a group that exists stays a group', () => {
+    expect(info('c Fietsslot: 4821')).toMatchObject({ topic: 'Codes', title: 'Fietsslot: 4821' });
+    expect(info('c wifi oma: lente#2024')).toMatchObject({ topic: 'Codes', title: 'Wifi oma: lente#2024' });
+    expect(info('c Kantoor: 4821#', ['Kantoor'])).toMatchObject({ topic: 'Kantoor', title: '4821#' });
+    expect(info('c Kantoor: pincode printer 0420')).toMatchObject({ topic: 'Kantoor', title: 'Pincode printer 0420' });
+  });
+
+  it('"c Codes: …" and "c code: …" are the same group', () => {
+    expect(info('c Codes: fietsslot 4821')).toMatchObject({ topic: 'Codes', title: 'Fietsslot 4821' });
+    expect(info('c code: fietsslot: 4821')).toMatchObject({ topic: 'Codes', title: 'Fietsslot: 4821' });
+  });
+
+  it('never puts a capital in a code', () => {
+    expect(info('c Codes: lente#2024')).toMatchObject({ title: 'lente#2024' });
+    expect(info('c kantoor: gast2026', ['Kantoor'])).toMatchObject({ topic: 'Kantoor', title: 'gast2026' });
   });
 
   it('"c Office: …" names a group, in the spelling Info already uses', () => {

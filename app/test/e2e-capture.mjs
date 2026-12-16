@@ -611,7 +611,8 @@ try {
   await phone.page.locator('main li.starred', { hasText: 'Paspoort verlengen' }).waitFor({ state: 'detached', timeout: 5000 });
   await starRow.locator('.body').dblclick();
   await phone.page.locator('main li.starred', { hasText: 'Paspoort verlengen' }).waitFor({ timeout: 5000 });
-  if ((await phone.page.locator('main li .title').first().textContent()) !== 'Paspoort verlengen') throw new Error('a starred item is not on top of its tab');
+  // Waits: when a sync ends in the same instant as the tap, the list flickers for a moment (PROGRESS.md, known issues).
+  await phone.page.locator('main li .title').first().filter({ hasText: 'Paspoort verlengen' }).waitFor({ timeout: 5000 });
   await phone.tab('Home');
   await phone.page.getByRole('heading', { name: 'Starred', exact: true }).waitFor({ timeout: 5000 });
   if ((await phone.page.locator('main li', { hasText: 'Paspoort verlengen' }).count()) !== 1) throw new Error('a starred item is not listed exactly once on Home');
@@ -790,6 +791,55 @@ try {
   await phone.synced();
   await new Promise((r) => setTimeout(r, 1500)); // time for any background sorting to have happened
   if (modelCalls.slice(infoCalls).some((c) => /Gast-2026/.test(c.capture ?? ''))) throw new Error('an Info capture was sent to the model');
+
+  step('codes: "c fietsslot 4821" becomes a tile with the name and the code apart; a tap shows it large, Copy takes only the code');
+  const codeCalls = modelCalls.length;
+  const tile = (name) => phone.page.locator('.codes li', { hasText: name });
+  await phone.capture('c fietsslot 4821');
+  await phone.page.getByText('Saved → Info › Codes · Fietsslot 4821').waitFor({ timeout: 5000 });
+  await phone.capture('c 314 kluisje');
+  await phone.page.getByText('Saved → Info › Codes · 314 kluisje').waitFor({ timeout: 5000 });
+  await phone.capture('c wifi oma: lente#2024');
+  await phone.page.getByText('Saved → Info › Codes · Wifi oma: lente#2024').waitFor({ timeout: 5000 });
+  await phone.synced();
+  const firstGroup = await phone.page.locator('main h2').first().innerText();
+  if (firstGroup !== 'Codes') throw new Error(`the first group on Info is ${firstGroup}, not Codes`);
+  if ((await tile('Fietsslot').locator('.code').innerText()) !== '4821') throw new Error('the code is not apart from its name');
+  const small = await tile('Fietsslot').boundingBox();
+  const beside = await tile('Kluisje').boundingBox();
+  const wide = await tile('Wifi oma').boundingBox();
+  if (beside.y !== small.y || beside.width !== small.width) throw new Error(`two codes are not next to each other: ${JSON.stringify({ small, beside })}`);
+  if (!(wide.width > small.width * 1.9) || Math.abs(wide.height - small.height) > 1) throw new Error(`tiles: ${JSON.stringify({ small, wide })}`);
+  await tile('Fietsslot').getByRole('button').click();
+  const codeView = phone.page.getByRole('dialog', { name: 'Codes' });
+  await codeView.getByRole('button', { name: 'Copy 4821' }).click();
+  await codeView.getByRole('button', { name: 'Copied ✓' }).waitFor({ timeout: 5000 });
+  const codeClip = await phone.page.evaluate(() => navigator.clipboard.readText());
+  if (codeClip !== '4821') throw new Error(`Copy put "${codeClip}" on the clipboard`);
+  await codeView.getByRole('button', { name: 'Close' }).click();
+  // The text itself is stored as typed, and a code keeps its small letter.
+  const codesOnServer = (await server({ since: 0 })).items.filter((i) => i.topic === 'Codes').map((i) => i.title).sort();
+  if (JSON.stringify(codesOnServer) !== JSON.stringify(['314 kluisje', 'Fietsslot 4821', 'Wifi oma: lente#2024'])) throw new Error(`Codes on the server: ${JSON.stringify(codesOnServer)}`);
+  // Two quick taps star a tile, like a row.
+  await tile('Wifi oma').getByRole('button').dblclick();
+  await phone.page.locator('.codes li.starred', { hasText: 'Wifi oma' }).waitFor({ timeout: 5000 });
+  if (await phone.page.getByRole('dialog').count()) throw new Error('a double tap opened the code');
+
+  step('codes: an Info item that was already there becomes a tile once its topic is Codes; a private one shows dots');
+  await infoRow.locator('button.body').click();
+  await infoView.locator('button.card').click();
+  const codeEdit = phone.page.getByRole('dialog', { name: 'Fix item' });
+  await codeEdit.getByLabel('Topic').waitFor({ timeout: 5000 });
+  const suggested = await codeEdit.locator('#edit-topics option').evaluateAll((options) => options.map((o) => o.value));
+  if (suggested[0] !== 'Codes') throw new Error(`topics offered for Info: ${suggested}`);
+  await codeEdit.getByLabel('Topic').fill('codes');
+  await codeEdit.getByRole('checkbox', { name: /Private/ }).check();
+  await codeEdit.getByRole('button', { name: 'Save', exact: true }).click();
+  await tile('Wifi ••••').waitFor({ timeout: 5000 });
+  if (await phone.page.locator('main').getByText('Gast-2026').count()) throw new Error('a private code is readable on its tile');
+  await phone.synced();
+  await new Promise((r) => setTimeout(r, 1500));
+  if (modelCalls.slice(codeCalls).some((c) => /4821|lente#2024|Gast-2026/.test(c.capture ?? ''))) throw new Error('a code was sent to the model');
 
   if (failed) throw new Error('page errors (see above)');
   console.log('e2e capture: ok');

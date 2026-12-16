@@ -732,6 +732,22 @@ The last step of tidying up: a name spelled wrong can't be put right from the co
 - Eval: two messages with misheard names and with words put right before: all 10 spots right, and two people whose names look like known ones stayed who they were. All sets: tidy 98 of 104, sorting 128 of 129 (the known flaky English musing), titles, covers and messages all correct.
 - Revert: clean. The column stays, the previous Worker ignores it.
 
+## After v1: Codes on Info, the app (Jesse, 16 Dec)
+
+Jesse wants a topic Codes on Info where all codes look nice and alike; not private by default. He picked the tiles from three looks (a window per character like a bike lock, rows, tiles): https://claude.ai/artifact/Hn4geFSvLpnmoNozhPbh6C.
+- **Codes is a normal Info topic**, with its own look: no new column, no migration, nothing rewritten. An older app shows it as a normal group. It always stands above the other groups, also while it is empty, with a line that says how to add one. "Code", typed by hand, is the same group.
+- **The name and the code are told apart on the screen only** (`splitCode` in `shared/src/codes.ts`); the text stays as typed. The code is the one word with a digit in it and at least three letters or digits, or digits in equal groups ("48 21"). After a colon it can be anything ("Wifi oma: zomer"). With several numbers it only chooses when a word says which ("appartement 301 code 2580"). Otherwise nothing is guessed and the item is a normal row below the tiles. A test makes up 20,000 texts and checks that the code shown is always literally in the text.
+- A full stop or comma after a number belongs to the sentence; at the end of a password it may be part of it, so there it stays.
+- Two tiles next to each other, all the same height. A code of more than 8 characters or a name of more than 30 gets a whole row: that solves the drawback Jesse was told about this look (one long name making every tile taller). Small ones come before wide ones; a small one left over fills its row. The size of the code follows the width of its tile.
+- A code with a reminder or deadline set by hand is a row: that shows the time and the "not scheduled" warning.
+- **`c …` without a group goes to Codes when there is a code in it.** Not a number plate, a customer number, a size, a phone number, an address or a date (by word lists and shapes): those stay as they were. In "c Fietsslot: 4821" the words before the colon are the name of the code, unless Info already has a group by that name; before this it made a group "Fietsslot" that held "4821". A wrong guess shows in the toast ("Saved → Info › Codes") and is one tap to fix.
+- A tap shows the code very large (to read from a distance while keying it in), and Copy takes only the code. Other groups on Info copy what they did before.
+- Private: under Codes the name stays next to the dots when the code is a plain number or stands after "label:", or you can't tell which code it is. With a password without a colon there are only dots: another word may be the secret.
+- Found along the way and fixed: the capital first letter changed a code that starts the text ("c Codes: lente#2024" became "Lente#2024"). An Info title that starts with the code now stays as typed, also when you edit it.
+- One tap opens, two quick taps star: that code moved to `tap.ts`, so rows and tiles do the same.
+- Left out: moving the codes that are already on Info (Jesse sets their topic himself; a revert could not undo it), a new code replacing the old one with the same name, tiles on Home and in search (normal rows there).
+- Frontend: 62.3 KB of the 80 KB budget (+2.2 KB). Revert: clean; codes filed meanwhile show as a normal group "Codes".
+
 ## Later
 
 Nothing yet.

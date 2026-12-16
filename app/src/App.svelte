@@ -1,15 +1,17 @@
 <script lang="ts">
+  import { CODES, isCodes, splitCode } from '$shared/codes';
   import { capitalizeFirst } from '$shared/text';
   import { formatDay, formatWhen, localDate } from '$shared/time';
   import { LIST_NAMES, LISTS } from '$shared/types';
   import CaptureBar from './components/CaptureBar.svelte';
+  import CodeTile from './components/CodeTile.svelte';
   import ItemRow from './components/ItemRow.svelte';
   import Sheet from './components/Sheet.svelte';
   import { tick, untrack } from 'svelte';
   import { app, TAB_ORDER, type Tab } from './lib/app.svelte';
   import { searchView } from './lib/search';
   import { addSample, dragAxis, dragOffset, neighbour, settleMs, settleStep, speed, type Sample } from './lib/swipe';
-  import { dayLine, groceryLabel, groceryView, homeView, infoView, itemLabel, listItems, nextUp, shownText, thoughtsView, untilText } from './lib/views';
+  import { codesView, dayLine, groceryLabel, groceryView, homeView, infoView, itemLabel, listItems, nextUp, shownText, thoughtsView, untilText } from './lib/views';
 
   // A failure to start is shown as a banner (see storageError); nothing more to do here.
   app.start().catch(() => undefined);
@@ -130,6 +132,13 @@
   function focusOnEmptyTap(event: MouseEvent) {
     if (!(event.target as Element).closest('button, input, a, label, li')) app.focusBox();
   }
+
+  // The name of the list above what is open in full. A code says Codes, a thought is a Thought.
+  const viewTitle = $derived.by(() => {
+    const item = app.viewing;
+    if (!item || item.list === 'thoughts') return 'Thought';
+    return item.list === 'info' && isCodes(item.topic) && splitCode(item.title) ? CODES : LIST_NAMES[item.list];
+  });
 
   // Short status next to the title. Says nothing when all is well.
   const status = $derived.by(() => {
@@ -254,18 +263,28 @@
       </p>
     {/if}
   {:else if tab === 'info'}
+    {@const codes = codesView(settled, app.showPrivate)}
     {@const info = infoView(settled)}
+    <h2>{CODES}</h2>
+    <ul class="codes">
+      {#each codes.tiles as tile (tile.item.id)}<CodeTile {tile} />{/each}
+    </ul>
+    <!-- What has no clear name and code (two codes in one item, a note) is a normal row. -->
+    <ul>
+      {#each codes.rows as item (item.id)}<ItemRow {item} />{/each}
+    </ul>
+    {#if !codes.tiles.length && !codes.rows.length}
+      <p class="empty hint">
+        No codes yet. Type “{app.settings.prefixes.info} bike lock 4821” and it shows up here.
+        {#if !info.length}Anything else to look up later: “{app.settings.prefixes.info} Office: printer is on floor 2” keeps it under Office. Info never fades.{/if}
+      </p>
+    {/if}
     {#each info as group (group.topic?.toLowerCase() ?? '')}
       <h2>{group.topic ?? 'No topic'}</h2>
       <ul>
         {#each group.items as item (item.id)}<ItemRow {item} />{/each}
       </ul>
     {/each}
-    {#if !info.length}
-      <p class="empty">
-        Codes, passwords, numbers: whatever you want to look up later. Start a line with “{app.settings.prefixes.info} ” to keep it here, or “{app.settings.prefixes.info} Office: ” to group it under Office. Info never fades.
-      </p>
-    {/if}
   {:else}
     {@const list = listItems(settled, tab)}
     <ul>
@@ -424,7 +443,7 @@
   {/if}
 </Sheet>
 
-<Sheet open={app.viewing !== null} title={app.viewing && app.viewing.list !== 'thoughts' ? LIST_NAMES[app.viewing.list] : 'Thought'} onclose={() => (app.viewingId = null)}>
+<Sheet open={app.viewing !== null} title={viewTitle} onclose={() => (app.viewingId = null)}>
   {#if app.viewing}
     {@const item = app.viewing}
     {#await import('./components/ItemView.svelte') then { default: ItemView }}
@@ -816,6 +835,21 @@
   .view > ul:first-child {
     margin-top: 0.75rem;
   }
+  /* Codes: two tiles next to each other, all as tall as the tallest; a long one takes a whole row. */
+  .codes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    grid-auto-flow: row dense;
+    gap: 0.55rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible; /* room for the focus ring around a tile */
+  }
+  .codes:has(:global(li)) + ul {
+    margin-top: 0.55rem;
+  }
   h2 {
     font-size: 0.8rem;
     font-weight: 600;
@@ -830,6 +864,10 @@
     color: var(--muted);
     padding: 1.5rem 0.5rem;
     margin: 0;
+  }
+  /* right under its heading */
+  .hint {
+    padding-top: 0.15rem;
   }
   .topic {
     display: flex;
