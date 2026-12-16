@@ -17,29 +17,25 @@ import { HEARD_KNOWN } from './heard';
 const S = DEFAULT_SETTINGS;
 const PASS_RATE_NEEDED = 0.85;
 const PARALLEL = 4;
-// TEMPORARY, gone before the merge: ways to say the same time, twice each, with the sorter as it is on main.
+// TEMPORARY, gone before the merge: only the captures that get another message now, twice.
 const LATE = '2026-11-26T20:15:00.000Z'; // 21:15
-const LATER = '2026-11-26T22:05:00.000Z'; // 23:05
 const { fixes, topics } = ALL.find((c) => c.text === 'Jeroen appen')!;
 const WITH = { fixes, topics };
-const half12 = (text: string, more: Partial<EvalCase> = {}): EvalCase => ({ text, expect: [{ list: 'personal', remindAt: '2026-11-26 23:30' }], at: LATE, ...more });
 const said = { spoken: true };
+const tonight = (time: string, text: string, more: Partial<EvalCase> = {}): EvalCase => ({ text, expect: [{ list: 'personal', remindAt: `2026-11-26 ${time}` }], at: LATE, ...more });
+const from = ALL.findIndex((c) => c.text === 'vanavond half 12 de oven uitzetten');
 const NEW: EvalCase[] = [
-  half12('vanavond om 11:30 uur oven uitzetten', said),
-  half12('vanavond om 11:30 oven uitzetten', WITH),
-  half12('vanavond 11:30 uur oven uitzetten', WITH),
-  half12('vanavond 11.30 uur oven uitzetten'),
-  half12('om 11:30 uur vanavond oven uitzetten', WITH),
-  half12('oven uitzetten vanavond om 11:30 uur', { ...WITH, ...said }),
-  half12('vanavond half 12 uur oven uitzetten'),
-  half12('vanavond om half 12 uur oven uitzetten', { ...WITH, ...said }),
-  half12('herinner me vanavond om 11:30 uur aan de oven', { ...WITH, ...said }),
-  half12('herinner me eraan om vanavond half 12 de oven uit te zetten', { ...WITH, ...said }),
-  half12('ik moet vanavond half 12 nog even de oven uitzetten', said),
-  half12('p vanavond half 12 oven uitzetten', WITH),
-  half12('vanavond 11 uur oven uitzetten', WITH),
-  half12('om 11 uur vanavond Bram bellen'),
-  half12('vanavond om 11 uur de oven uitzetten', { ...WITH, ...said }),
+  ...ALL.slice(from, ALL.findIndex((c) => c.text === 'Anouk vragen of ze vanavond om 11 uur nog wakker is') + 1),
+  ...ALL.filter((c) => c.text === 'vanmiddag om 4 uur tandarts' || c.text.startsWith('vanavond om 9 uur Anouk appen') || c.text.startsWith('vanavond tegen Demi zeggen')),
+  tonight('23:30', 'vanavond om 11:30 uur oven uitzetten', said),
+  tonight('23:30', 'oven uitzetten vanavond om 11:30 uur', { ...WITH, ...said }),
+  tonight('23:30', 'vanavond om 11:30 oven uitzetten', WITH),
+  tonight('23:30', 'vanavond 11:30 uur de oven uitzetten', { ...WITH, at: CAPTURED_AT }),
+  tonight('23:00', 'vanavond 11 uur oven uitzetten', WITH),
+  // More about time in the capture, so here the hint has to do it alone.
+  tonight('23:00', 'vanavond 11 uur brood uit de vriezer halen voor morgen', WITH),
+  { text: 'vanavond half 12 de oven uitzetten en morgen om 9 uur Bram bellen', expect: [{ list: 'personal', remindAt: '2026-11-26 23:30' }, { list: 'personal', remindAt: '2026-11-27 09:00' }], at: LATE },
+  { text: 'morgenochtend Bram bellen over de borrel om 6 uur', expect: [{ list: 'personal', title: '6 uur', remindAt: '2026-11-27 07:45' }] },
 ];
 const CASES = [...NEW, ...NEW];
 
@@ -91,7 +87,7 @@ async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>, listene
     const text = c.spoken && canBeChecked(rest) ? await asMeant(rest, async (input) => (await listener(input, 30_000)).output, HEARD_KNOWN) : rest;
     const deviceRemindAt = parseCapture(text === rest ? c.text : text, capturedAt, S.prefixes).remindAt;
     const { output: raw } = await sorter({ text, capturedAt, settings: S, fixedList, deviceRemindAt, topics, infoTopics, fixes: c.fixes ?? [], spoken: c.spoken ?? false }, 30_000);
-    const items = settle(parseSortOutput(raw, S, text), fixedList, deviceRemindAt, S, { text, topics, infoTopics });
+    const items = settle(parseSortOutput(raw, S, text), fixedList, deviceRemindAt, S, { text, topics, infoTopics, capturedAt });
     const problems = c.expect.flatMap((e, i) => compare(e, items[i], i + 1, text));
     if (items.length !== c.expect.length) problems.unshift(`expected ${c.expect.length} items, got ${items.length}: ${items.map((i) => i.title).join(' | ')}`);
     return { text: c.text, ok: problems.length === 0, problems, ms: Date.now() - started, raw, items };
