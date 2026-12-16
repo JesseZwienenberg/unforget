@@ -56,7 +56,7 @@ function compare(expected: ExpectedItem, got: Settled | undefined, n: number, te
 }
 
 async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>, listener: Listener): Promise<Result> {
-  const capturedAt = new Date(CAPTURED_AT);
+  const capturedAt = new Date(c.at ?? CAPTURED_AT);
   const { list: fixedList, rest } = splitPrefix(c.text, S.prefixes);
   const topics = c.topics ?? KNOWN_TOPICS;
   const infoTopics = c.infoTopics ?? KNOWN_INFO_GROUPS;
