@@ -140,12 +140,13 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
   2. **The sorter** (PR #69): codes typed or said without `c` go to Codes too, instead of to a place like Kantoor. Waiting for Jesse's phone test.
   Left out: the codes he already had stay where they are until he sets their Topic to Codes; a new code does not replace the old one with the same name (suggest it when he has used Codes for a while).
 
+- The database fix (PR #70; Jesse asked what it was exactly and said "yes" on 16 Dec): the every-minute job read the whole items table three times, which would have used up D1's free day limit at about 1,150 items and stopped sync and reminders. Now it reads 14 rows a minute, with 1,150 items and with 10,000. Server only, nothing to see in the app.
+
 ## Exact next step
 
 Newest first: Jesse tests Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
 
 Offered to him on 16 Dec, waiting for his go:
-- **The database fix** under Known issues (first: without it the app stops one day).
 - **Tidying up the long recordings he already had**: set `captures.tidy` to 1 for his spoken captures of more than 50 words, in a migration. Not enough by itself: before PR #65 the sorter could put up to three words right in the item's own text, and `wholeItem` in `worker/src/tidy/apply.ts` only takes an item whose text is exactly what was heard. Let it accept those too (with a test), and leave alone what Jesse changed himself.
 
 0. Jesse picked nine ideas on 14 Dec (section above) and said "go" for the proposed order. Live: 1 to 6 (PRs #48 to #53), and step 1 of number 7 (PR #58, the test notification). Waiting for Jesse: his phone test of PRs #49 to #58 (the 250 ms wait before a row opens does not bother him), and above all the answer to the test in More → "Test typing into a notification": does a text field open, and what does the second notification say? If it works without a Chrome flag: build step 2 of idea 7 ("Later…" on reminders: a choice for the second button, like "Later" in PR #52; the typed text goes to the server, the phone's relative-time parser first and Haiku otherwise; a notification confirms the new time or says it was not understood and leaves the reminder as it was), then step 3 ("Add" on the digest: the typed text becomes a capture; the notification answers "Saved → …"). Jesse already said go for all three steps. If it does not work: remove the test button (`texttest.ts`, `texttest-result.ts`, the branch in `sw.ts`, the button in `More.svelte`) and move on. After 7: number 8 (Ask Unforget) and 9 (Photo to items), each with a short plan first. Open question for Jesse: the repo's history and old pull request texts still contain the real name (rewriting history cannot be undone), and are Bram, Demi, Sanne or Jeroen real people whose names should go too?
@@ -161,12 +162,11 @@ Offered to him on 16 Dec, waiting for his go:
 
 ## Known issues
 
-- **Will stop the app in a few months if nothing is done** (found 15 Dec, offered to Jesse): the cron looks every minute for items that need a short title, a cover or a message, and each of those three searches reads the whole `items` table (done, archived and deleted rows too). D1's free plan allows 5 million rows read a day and refuses every query after that until midnight UTC, so sync and reminders would fail. Three times 1,440 minutes a day reaches it at about 1,150 items. Fix: a partial index per search (as `captures_to_tidy` has), in one small migration.
-
 - Real push delivery (reminders, digest) is only fully proven on the phone, and those tests are not finished.
 - Undo after a grocery merge does not lower the merged quantity again.
 - Items created before 27 Nov keep a lowercase first letter.
 - The installed app picks up a new version on the second open after a deploy.
 - A change made in the very instant a sync finishes can jump back on the screen for up to 33 ms, then comes right by itself (measured 16 Dec: 8 of 400 taps aimed at a running sync). Nothing is lost. Cause: `sync()` in `app.svelte.ts` reads all items from the database while the tap is still being written. If it ever shows: read again when something was written meanwhile.
 - The thin line between rows (`li + li::before` in `ItemRow.svelte`) never shows: the build drops it as unused, with a warning. Found on 16 Dec, left alone because it changes every list; ask Jesse whether he wants the lines.
+- Sorting a capture reads the whole `items` table a few times (the known topics twice, the recent fixes once): about 4,000 rows at 1,150 items and 34,500 at 10,000 (measured 16 Dec). The free day limit is 5 million, so even with 10,000 items that allows about 140 captures a day. Only worth an index if the table gets much bigger.
 - "over een uur of drie" (in about three hours) is read as "over een uur": the phone sets the reminder after one hour. Found on 15 Dec, not fixed.

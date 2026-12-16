@@ -49,18 +49,22 @@ interface Candidate {
 
 const plusMs = (date: Date, ms: number) => new Date(date.getTime() + ms).toISOString();
 
-/** Private items without a cover (or one typed by hand) that may be tried now, newest first. */
+/**
+ * Private items without a cover (or one typed by hand) that may be tried now, newest first. Runs
+ * every minute: the index items_to_cover (migration 0016) holds only what can match, and fits only
+ * as long as these conditions, with the number written out, stay the same.
+ */
 async function candidates(db: D1Database, now: Date, limit: number): Promise<Candidate[]> {
   const { results } = await db
     .prepare(
       `SELECT id, list, title, topic FROM items
        WHERE private = 1 AND list IN (${COVERED_LISTS.map((l) => `'${l}'`).join(', ')}) AND deleted_at IS NULL
-         AND cover IS NULL AND own_cover IS NULL AND cover_tries < ?1
-         AND (cover_next_at IS NULL OR cover_next_at <= ?2)
-         AND (provisional = 0 OR created_at <= ?3)
-       ORDER BY created_at DESC LIMIT ?4`,
+         AND cover IS NULL AND own_cover IS NULL AND cover_tries < ${MAX_COVER_TRIES}
+         AND (cover_next_at IS NULL OR cover_next_at <= ?1)
+         AND (provisional = 0 OR created_at <= ?2)
+       ORDER BY created_at DESC LIMIT ?3`,
     )
-    .bind(MAX_COVER_TRIES, now.toISOString(), plusMs(now, -UNSORTED_WAIT_MS), limit)
+    .bind(now.toISOString(), plusMs(now, -UNSORTED_WAIT_MS), limit)
     .all<Candidate>();
   return results;
 }
