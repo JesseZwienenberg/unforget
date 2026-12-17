@@ -111,6 +111,26 @@ export function resolveSnooze(preset: string, now: Date, settings: Settings, ite
   return null;
 }
 
+export interface SnoozeOption {
+  id: string;
+  label: string;
+  at: Date;
+}
+
+/**
+ * The snooze options for an item, each with the moment it leads to. Snoozing only ever puts a
+ * reminder off: while its time is still ahead, "+1 hour" and "+1 day" count from that time and not
+ * from now, and "Tonight" or "Tomorrow morning" is left out when the reminder is already later.
+ */
+export function snoozeOptions(item: Pick<Item, 'list' | 'remindAt'>, now: Date, settings: Settings): SnoozeOption[] {
+  const remindAt = item.remindAt ? new Date(item.remindAt) : now;
+  const from = remindAt > now ? remindAt : now;
+  return settings.snoozePresets.flatMap((id) => {
+    const at = resolveSnooze(id, AMOUNT.test(id) ? from : now, settings, item);
+    return at && at > from ? [{ id, label: snoozeLabel(id), at }] : [];
+  });
+}
+
 export function snoozeLabel(preset: string): string {
   const [, n, unit] = AMOUNT.exec(preset) ?? [];
   if (unit === 'm') return `+${n} min`;

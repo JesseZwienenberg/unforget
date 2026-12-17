@@ -7,6 +7,7 @@
   import { app } from '../lib/app.svelte';
   import { infoValue, isBeingTidied, literalText, popupHeading } from '../lib/views';
   import CopyMessage from './CopyMessage.svelte';
+  import SnoozeOptions from './SnoozeOptions.svelte';
   import VerbButtons from './VerbButtons.svelte';
 
   let { item }: { item: Item } = $props();
@@ -98,6 +99,12 @@
     <button type="button" class="aside" aria-expanded={showHeard} onclick={toggleHeard}>{showHeard ? 'Hide what was heard' : 'Show what was heard'}</button>
     <!-- Not inside the card: a long-press selects and copies a part of it. -->
     {#if showHeard}<p class="heard" bind:this={literal}>{heard}</p>{/if}
+  {/if}
+  {#if item.remindAt && item.status === 'open'}
+    <div class="snooze">
+      <h3>Snooze</h3>
+      <SnoozeOptions {item} compact />
+    </div>
   {/if}
 </div>
 
@@ -217,6 +224,26 @@
     overflow-wrap: anywhere;
     /* scrolled to with room for the sheet's header and the button that hides it again */
     scroll-margin: 7rem 0 1rem;
+  }
+  /* Always in view at the bottom of the sheet: a long text scrolls away behind it. */
+  .snooze {
+    position: sticky;
+    bottom: 0;
+    padding: 0.2rem 0 calc(0.6rem + env(safe-area-inset-bottom));
+    background: var(--surface);
+    box-shadow: 0 -0.35rem 0.35rem var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  h3 {
+    margin: 0;
+    font-size: 0.82rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .view:has(.snooze) .heard {
+    scroll-margin-bottom: 18rem;
   }
   .meta {
     display: flex;

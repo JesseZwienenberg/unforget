@@ -8,7 +8,6 @@ import { splitPrefix } from '$shared/parse';
 import { splitPrivate } from '$shared/private';
 import { capitalizeFirst } from '$shared/text';
 import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from '$shared/settings';
-import { resolveSnooze } from '$shared/snooze';
 import { formatDay, formatWhen, localDate } from '$shared/time';
 import { knownTopics, topicKey } from '$shared/topics';
 import { LIST_NAMES, LISTS, MAX_TEXT_LENGTH, type Capture, type CaptureSource, type Item, type VisibleList } from '$shared/types';
@@ -71,7 +70,7 @@ class App {
 
   toast = $state<Toast | null>(null);
   editingId = $state<string | null>(null);
-  /** The item whose full text is open in the popup (a thought or a long to-do); tapping it there opens the edit sheet. */
+  /** The item that is open in the popup (a thought, a long to-do, anything with a reminder); tapping it there opens the edit sheet. */
   viewingId = $state<string | null>(null);
   moreOpen = $state(false);
   settingsOpen = $state(false);
@@ -365,11 +364,10 @@ class App {
     }
   }
 
-  /** Snoozes to a preset ('1h', '1d', 'tonight', …) or to an exact time. */
-  async snooze(id: string, to: string | Date): Promise<void> {
-    const until = typeof to === 'string' ? resolveSnooze(to, new Date(), this.settings, this.items.find((i) => i.id === id)) : to;
+  /** Puts a reminder off, from the sheet its notification opens or from the popup; both close. */
+  async snooze(id: string, until: Date): Promise<void> {
     this.snoozingId = null;
-    if (!until) return;
+    this.viewingId = null;
     const item = await this.change(id, { remindAt: until.toISOString(), notifiedAt: null, status: 'open' });
     if (item?.remindAt) {
       this.showToast({ text: `Snoozed → ⏰ ${formatWhen(item.remindAt, this.timeZone, this.now)} · ${shownText(item, this.showPrivate)}`, warning: this.offlineWarning(), itemId: null, undo: null });
@@ -668,7 +666,7 @@ class App {
     this.editingId = id;
   }
 
-  /** Tapping a row: a thought or a long to-do first opens in full, anything else goes straight to the edit sheet. */
+  /** Tapping a row: a thought, a long to-do or a reminder first opens in full, anything else goes straight to the edit sheet. */
   open(item: Item): void {
     // Opening a row that has visibly paled counts as touching it: full ink, fresh fading clock.
     if (ink(item, this.now, this.settings) < PALED_INK) void this.change(item.id, {});

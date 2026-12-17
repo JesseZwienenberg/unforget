@@ -316,6 +316,50 @@ try {
   const snoozed = (await server({ since: 0 })).items.find((i) => i.id === oven.id);
   if (!/T0[56]:45:00\.000Z$/.test(snoozed.remindAt)) throw new Error(`snooze did not reach the server: ${snoozed.remindAt}`);
 
+  step('a reminder in the app: a tap shows the snooze options, and they only move it later');
+  await phone.tab('Personal');
+  const ovenRow = phone.page.locator('main li', { hasText: 'Oven uit' }).locator('button.body');
+  const reminder = phone.page.getByRole('dialog', { name: 'Personal' });
+  /** The reminder's time on the server, once it is no longer `before`. */
+  const movedFrom = async (before) => {
+    for (let i = 0; i < 50; i++) {
+      const { remindAt } = (await server({ since: 0 })).items.find((x) => x.id === oven.id);
+      if (remindAt !== before) return remindAt;
+      await phone.page.waitForTimeout(200);
+    }
+    throw new Error(`the reminder is still set for ${before} on the server`);
+  };
+  // It is set for tomorrow morning now: the options count from there, and "Tomorrow morning" itself is not one.
+  await ovenRow.click();
+  await reminder.getByRole('button', { name: /^\+1 hour tomorrow 08:45/ }).waitFor({ timeout: 5000 });
+  if (await reminder.getByRole('button', { name: /Tomorrow morning/ }).count()) throw new Error('an option that does not move the reminder later is offered as a snooze');
+  await reminder.getByRole('button', { name: /^\+1 day/ }).click();
+  await phone.page.getByText(/^Snoozed → ⏰ .+ 07:45 · Oven uit/).waitFor({ timeout: 5000 });
+  await reminder.waitFor({ state: 'hidden' });
+  const dayOn = await movedFrom(snoozed.remindAt);
+  const later = (Date.parse(dayOn) - Date.parse(snoozed.remindAt)) / 3_600_000;
+  if (later < 23 || later > 25) throw new Error(`"+1 day" in the app moved it by ${later} hours`);
+
+  step('a reminder in the app: one whose time has passed is put off from now, and a tap on its text still edits it');
+  const noonYesterday = `${new Date(Date.now() - 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' })}T12:00`;
+  await ovenRow.click();
+  await reminder.getByRole('button', { name: 'Pick a time' }).click();
+  if (!(await reminder.getByLabel('Remind me at').inputValue()).endsWith('T07:45')) throw new Error("Pick a time does not start at the reminder's own time");
+  await reminder.getByLabel('Remind me at').fill(noonYesterday);
+  await reminder.getByRole('button', { name: 'Set', exact: true }).click();
+  await reminder.waitFor({ state: 'hidden' });
+  const passed = await movedFrom(dayOn);
+  await ovenRow.click();
+  await reminder.getByRole('button', { name: /^Tonight/ }).waitFor({ timeout: 5000 });
+  await reminder.getByRole('button', { name: /^\+1 day/ }).click();
+  await reminder.waitFor({ state: 'hidden' });
+  const late = await movedFrom(passed);
+  const wait = (Date.parse(late) - Date.now()) / 3_600_000;
+  if (!clock(late).startsWith('12:00') || wait < 3 || wait > 45) throw new Error(`"+1 day" moved a reminder of ${noonYesterday} to ${late}`);
+  await ovenRow.click();
+  await reminder.getByText('Oven uit', { exact: true }).click();
+  await phone.page.getByRole('dialog', { name: 'Fix item' }).getByRole('button', { name: 'Close' }).click();
+
   step('notification button: Done on the server shows up in the app');
   const acted = await fetch(`${API}/v1/items/${oven.id}/action`, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}` }, body: JSON.stringify({ action: 'done' }) });
   if (acted.status !== 200) throw new Error(`action endpoint said ${acted.status}`);
@@ -614,7 +658,17 @@ try {
     const { y, height } = await sheet.getByRole('button', { name }).boundingBox();
     if (y + height > 820) throw new Error(`${name} is out of view in the snooze sheet of a long message: ${y} to ${y + height}`);
   }
-  await sheet.getByRole('button', { name: 'Close' }).click();
+  // With a reminder on it, the same goes for the popup in the app.
+  await sheet.getByRole('button', { name: /^\+1 day/ }).click();
+  await sheet.waitFor({ state: 'hidden' });
+  await phone.tab('Personal');
+  await storyRow.locator('button.body').click();
+  await storyPopup.getByText(whole, { exact: true }).waitFor({ timeout: 5000 });
+  for (const name of [/^\+1 day/, 'Pick a time']) {
+    const { y, height } = await storyPopup.getByRole('button', { name }).boundingBox();
+    if (y + height > 820) throw new Error(`${name} is out of view in the popup of a long message: ${y} to ${y + height}`);
+  }
+  await storyPopup.getByRole('button', { name: 'Close' }).click();
   await phone.page.setViewportSize({ width: 412, height: 915 });
   await phone.tab('Personal');
   await storyRow.getByLabel(`Mark done: ${SHORT_TITLE}`).click();

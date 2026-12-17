@@ -415,11 +415,11 @@ export function verbActions(item: Item, items: Item[]): VerbActions {
 /**
  * Whether tapping the row first opens the popup with the full text. Every thought does,
  * so thoughts always behave the same, and every Info item (shown large, with Copy); a to-do
- * only when its row does not show all of it.
+ * only when its row does not show all of it, or when it has a reminder.
  */
 export function opensInFull(item: Item): boolean {
-  // A private item: the tap is how its text is read.
-  if (item.list === 'thoughts' || item.list === 'info' || item.private) return true;
+  // A private item: the tap is how its text is read. A reminder: the popup is where it is snoozed.
+  if (item.list === 'thoughts' || item.list === 'info' || item.private || item.remindAt) return true;
   return hasShortTitles(item.list) && (needsHeadline(item.title) || Boolean(item.shortTitle));
 }
 

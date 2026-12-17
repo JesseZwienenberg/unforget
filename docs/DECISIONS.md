@@ -838,6 +838,19 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - Frontend: 62.5 KB of the 80 KB budget (+0.1 KB).
 - Revert: clean. The option disappears, reminders that were snoozed keep their time, and buttons of which one was set to "Snooze 1 day" are Done and Snooze 1h again.
 
+## After v1: snoozing from the app itself (Jesse, 17 Dec)
+
+- The snooze options only opened from a notification. For a reminder he had swiped away, Jesse had to open the item and set a new time by hand. He said yes to having the same options in the app.
+- **Tapping an item with a reminder opens the popup first**, with the options under its text. Until now a short to-do went straight to the edit sheet; that is now one tap further (tap the text), as it already was for long items and for items with a Call or WhatsApp button, and for the same reason: otherwise the options would only be within reach from a notification. The toast after a capture still goes straight to the edit sheet, and so does an item with only a deadline.
+- Every open item with a reminder has them, from any list, also while its time is still ahead: "that won't happen today" is often clear before the reminder goes off.
+- **Snoozing only makes a reminder later.** Before its time has come, "+1 hour" and "+1 day" count from the reminder and not from now: one for next Wednesday goes to Thursday, not to tomorrow. "Tonight" and "Tomorrow morning" are left out when the reminder is already later than that. "Pick a time" then starts at the reminder's own time, so a wrong time is quickly put right. It can also make a reminder earlier. The same holds in the sheet of an old notification whose reminder was already moved, for example on the laptop.
+- The buttons on the notification keep counting from the moment they are pressed (`resolveSnooze`, on the server): there, pressing twice must stay one day.
+- A button now gives exactly the time it shows. Before, the time was worked out again at the tap.
+- In the popup the options stand two by two and stay in view at the bottom, with a long text scrolling behind them. The sheet of a notification looks the same as before (compared pixel by pixel); both use `SnoozeOptions.svelte`.
+- No Done button in the popup: the circle is on the row.
+- Frontend: 62.6 KB of the 80 KB budget.
+- Revert: clean.
+
 ## Later
 
 Nothing yet.
