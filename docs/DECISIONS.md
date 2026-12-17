@@ -851,6 +851,14 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - Frontend: 62.6 KB of the 80 KB budget.
 - Revert: clean.
 
+## After v1: a new item vanished for a moment (found by a test, 17 Dec)
+
+- A change is on the screen at once and in the phone's database a moment later. After a sync the app read its list from the database again, also when something had just been typed that was not in there yet. That item then disappeared until the next sync, about a second later, with the toast "already on the list, quantity raised". Nothing was lost: it was being saved all along. The same could bring back a row that was ticked off at that very moment, or an old setting.
+- Every change on the device is counted now. When one came in while the database was being read, the app waits until it is stored and reads again (`store` and `reload` in `app.svelte.ts`). Typing doesn't wait for anything.
+- The browser test now types something at exactly that moment; before, it happened by chance in one run out of six.
+- The browser test of PRs #77 and #78 only passed between midnight and a quarter to eight: later in the day "+1 day" is later than "Tomorrow morning", which is then rightly left out. It now uses a reminder of its own. Checked as if it were eight different hours, by moving the app to other time zones.
+- Revert: clean.
+
 ## Later
 
 Nothing yet.

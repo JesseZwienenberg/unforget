@@ -299,14 +299,29 @@ try {
   await sheet.getByText('Oven uit').waitFor({ timeout: 10000 });
   if (phone.page.url() !== APP) throw new Error(`item parameter still in URL: ${phone.page.url()}`);
 
+  await sheet.getByRole('button', { name: 'Close' }).click();
+
   step('snooze sheet: "+1 day" is the same time a day later');
+  /** Puts an item straight on the server, as another device would. */
+  const put = async (item) => {
+    const stamp = new Date().toISOString();
+    const row = { ...item, createdAt: item.createdAt ?? stamp, touchedAt: stamp, updatedAt: stamp };
+    await server({ since: 0, items: [row] });
+    return row;
+  };
+  /** A reminder of five minutes ago. */
+  const goneOff = (title) =>
+    put({ ...oven, id: crypto.randomUUID(), title, remindAt: new Date(Math.floor(Date.now() / 60_000) * 60_000 - 300_000).toISOString(), notifiedAt: null, createdAt: undefined });
+  const laundry = await goneOff('Was ophangen');
+  await phone.page.goto(`${APP}?item=${laundry.id}`); // it comes in with the first sync; then the sheet opens
   await sheet.getByRole('button', { name: /^\+1 day/ }).click();
-  await phone.page.getByText(/^Snoozed → ⏰ .+ · Oven uit/).waitFor({ timeout: 5000 });
+  await phone.page.getByText(/^Snoozed → ⏰ .+ · Was ophangen/).waitFor({ timeout: 5000 });
   await phone.synced();
-  const dayLater = (await server({ since: 0 })).items.find((i) => i.id === oven.id).remindAt;
+  const dayLater = (await server({ since: 0 })).items.find((i) => i.id === laundry.id);
   const clock = (iso) => new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Europe/Amsterdam' });
-  const hours = (Date.parse(dayLater) - Date.parse(oven.remindAt)) / 3_600_000; // 23 or 25 when the clocks change
-  if (clock(dayLater) !== clock(oven.remindAt) || hours < 23 || hours > 25) throw new Error(`"+1 day" moved ${oven.remindAt} to ${dayLater}`);
+  const hours = (Date.parse(dayLater.remindAt) - Date.parse(laundry.remindAt)) / 3_600_000; // 23 or 25 when the clocks change
+  if (clock(dayLater.remindAt) !== clock(laundry.remindAt) || hours < 23 || hours > 25) throw new Error(`"+1 day" moved ${laundry.remindAt} to ${dayLater.remindAt}`);
+  await put({ ...dayLater, deletedAt: new Date().toISOString() });
 
   step('snooze sheet: "Tomorrow morning" is the morning time from the settings');
   await phone.page.goto(`${APP}?item=${oven.id}`);
@@ -441,6 +456,36 @@ try {
   await phone.settings.getByLabel('Work', { exact: true }).fill('p');
   await phone.settings.getByRole('button', { name: 'Save settings' }).click();
   await phone.settings.getByText('The prefixes must all be different.').waitFor({ timeout: 5000 });
+
+  step('a capture made at the very moment a sync comes in stays on the screen');
+  await put({ ...oven, id: crypto.randomUUID(), title: 'Van een ander apparaat', remindAt: null, notifiedAt: null, createdAt: undefined });
+  const toasts = await phone.box.evaluate(async (box) => {
+    // As soon as the app reads its items again after the sync, the next thing is typed.
+    const { getAll } = IDBIndex.prototype;
+    IDBIndex.prototype.getAll = function (...args) {
+      const request = getAll.apply(this, args);
+      if (this.name === 'status' && args[0] === 'open') {
+        IDBIndex.prototype.getAll = getAll;
+        box.value = 'snel er achteraan';
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        box.form.requestSubmit();
+      }
+      return request;
+    };
+    const seen = [];
+    const observer = new MutationObserver(() => {
+      const text = document.querySelector('.toast')?.innerText;
+      if (text && text !== seen.at(-1)) seen.push(text);
+    });
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+    window.dispatchEvent(new Event('online')); // makes it sync
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    observer.disconnect();
+    return seen;
+  });
+  if (!toasts.length || toasts.some((t) => !t.startsWith('Saved · Snel er achteraan\nSorting…'))) throw new Error(`the toast said ${JSON.stringify(toasts)}`);
+  await phone.synced();
+  for (const item of (await server({ since: 0 })).items.filter((i) => ['Van een ander apparaat', 'Snel er achteraan'].includes(i.title))) await put({ ...item, deletedAt: new Date().toISOString() });
 
   step('settings: a changed prefix and grocery order work at once and reach the laptop');
   await phone.settings.getByLabel('Work', { exact: true }).fill('j');
@@ -901,7 +946,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 27) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 28) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 

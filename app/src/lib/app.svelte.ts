@@ -429,7 +429,7 @@ class App {
       undo: () => void this.undoCapture(capture.id),
     });
     try {
-      await this.storage.saveCapture(capture, [item]);
+      await this.store(() => this.storage.saveCapture(capture, [item]));
     } catch (err) {
       // Never pretend it was saved: take it off the screen and hand the text back.
       console.error(err);
@@ -558,9 +558,41 @@ class App {
     const gone = this.items.filter((i) => i.captureId === captureId).map((i) => ({ ...i, deletedAt: stamp, updatedAt: this.bump(i, stamp) }));
     this.items = this.items.filter((i) => i.captureId !== captureId);
     this.dismissToast();
-    const capture = await this.storage.getCapture(captureId);
-    if (capture) await this.storage.saveCapture({ ...capture, deletedAt: stamp, updatedAt: this.bump(capture, stamp) }, gone);
+    await this.store(async () => {
+      const capture = await this.storage.getCapture(captureId);
+      if (capture) await this.storage.saveCapture({ ...capture, deletedAt: stamp, updatedAt: this.bump(capture, stamp) }, gone);
+    });
     this.afterWrite();
+  }
+
+  // ---- screen and storage ------------------------------------------------
+
+  /** Counts the changes made on this device; `stored` resolves once all of them are in the database. */
+  private edits = 0;
+  private stored: Promise<unknown> = Promise.resolve();
+
+  /** Saves a change that is on the screen already. Call it in the same breath as that change. */
+  private store(write: () => Promise<void>): Promise<void> {
+    this.edits++;
+    const writing = write();
+    this.stored = Promise.allSettled([this.stored, writing]);
+    return writing;
+  }
+
+  /**
+   * Puts what is in the database on the screen, after a sync. What was changed here while it was
+   * being read is missing from it, and would vanish from the screen for a moment: then it reads again.
+   */
+  private async reload(): Promise<void> {
+    for (;;) {
+      const { edits } = this;
+      await this.stored;
+      const [items, settings] = await Promise.all([this.storage.loadItems(), this.storage.loadSettings()]);
+      if (edits !== this.edits) continue;
+      this.items = items;
+      if (settings) this.settings = withDefaults(settings.value);
+      return;
+    }
   }
 
   // ---- items -------------------------------------------------------------
@@ -576,7 +608,7 @@ class App {
     const stamp = new Date().toISOString();
     const next: Item = { ...old, ...patch, updatedAt: this.bump(old, stamp), touchedAt: touch ? stamp : (patch.touchedAt ?? old.touchedAt) };
     this.items = next.deletedAt ? this.items.filter((i) => i.id !== id) : this.items.map((i) => (i.id === id ? next : i));
-    await this.storage.saveItems([next]);
+    await this.store(() => this.storage.saveItems([next]));
     this.afterWrite();
     return next;
   }
@@ -598,7 +630,7 @@ class App {
     const next = this.items.filter((i) => ids.includes(i.id)).map((i) => ({ ...i, ...patch, updatedAt: this.bump(i, stamp), touchedAt: stamp }));
     const byId = new Map(next.map((i) => [i.id, i]));
     this.items = this.items.map((i) => byId.get(i.id) ?? i);
-    await this.storage.saveItems(next);
+    await this.store(() => this.storage.saveItems(next));
     this.afterWrite();
   }
 
@@ -816,9 +848,7 @@ class App {
         this.syncAgain = false;
         const { received } = await runSync(this.storage, config);
         if (received) {
-          const [items, settings] = await Promise.all([this.storage.loadItems(), this.storage.loadSettings()]);
-          this.items = items;
-          if (settings) this.settings = withDefaults(settings.value);
+          await this.reload();
           // Sorted items (no longer provisional, or merged away) stop waiting.
           this.stopWaiting(...[...this.sorting].filter((id) => this.items.find((i) => i.id === id)?.provisional !== true));
           if (this.wantedPrivacy.size) await this.applyWantedPrivacy();
@@ -891,7 +921,7 @@ class App {
       if (!res.ok) throw new Error(`the server said ${res.status}`);
       const { archived } = (await res.json()) as { archived: number };
       await runSync(this.storage, this.config);
-      this.items = await this.storage.loadItems();
+      await this.reload();
       await this.loadArchived();
       await this.refreshOutbox();
       this.cleanupNote = archived === 0 ? 'Nothing to clean up.' : `Archived ${archived} ${archived === 1 ? 'item' : 'items'}.`;
@@ -916,7 +946,7 @@ class App {
   async updateSettings(change: (current: Settings) => Settings): Promise<void> {
     const value = change(this.settings);
     this.settings = value;
-    await this.storage.saveSettings({ value, updatedAt: new Date().toISOString() });
+    await this.store(() => this.storage.saveSettings({ value, updatedAt: new Date().toISOString() }));
     this.afterWrite();
   }
 

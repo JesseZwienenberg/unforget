@@ -158,6 +158,8 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - Snoozing from the app itself (PR #78; Jesse said yes on 17 Dec). Tapping an item with a reminder shows the snooze options under its text, also before its time has come; tapping the text edits it. Waiting for Jesse's phone test: does the extra tap to edit a short to-do with a reminder bother him? Offered, waiting for his go: ticking off or snoozing an item in the app also clears its notification. Now it stays until he swipes it away.
 
+- A new item could vanish from the screen for a moment when a sync came in right then (PR #79, 17 Dec; found by the browser test). Nothing was lost. Nothing for Jesse to test.
+
 ## Exact next step
 
 Newest first: Jesse tests snoozing from the app (PR #78), "+1 day" (PR #77), "vanavond half 12" (PR #76), ticking off (PR #75), short recordings (PR #72) and Copy message (PR #71), Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
