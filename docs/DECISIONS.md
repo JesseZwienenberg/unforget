@@ -900,7 +900,8 @@ Jesse typed a message for a friend: a time in front, her name, and two sentences
 - The note for spoken captures now says "where one sentence or grocery ends" instead of "sentence or task".
 - Left as it was: a bracket or quotation-mark passage next to groceries is not added back to the other item (it may belong to a grocery: "melk (halfvol)").
 - A capture the model splits into an Info fact and a to-do becomes Info when the fact came first, which drops the to-do's reminder (Info never has one). Rare, and the model is told to make one item.
-- Eval: 6 new cases (three messages written to someone, two of them with a time; a thought about two people; a to-do of two sentences; groceries next to two tasks) and 7 changed (every capture of several tasks is now one item). Result on the pull request: see PROGRESS.md.
+- Eval: 6 new cases (three messages written to someone, two of them with a time; a thought about two people; a to-do of two sentences; groceries next to two tasks) and 7 changed (every capture of several tasks is now one item). The report now also says which captures the model split and code made one. Result: 161 and 159 of 162; every new and changed case was right in both runs. The misses: the known English musing (Personal once), "send" written as "sturen" once, and the last case of the set, which the 5-cent limit did not ask in either run (the set now costs 4 cents).
+- The three messages written to someone were one thought every time, by the model itself. But the model still split 8 captures in both runs: every capture of several tasks, the thought about two people and the to-do of two sentences. Also after the tool's own description, which still said "one entry per separate thing", was changed to match. So for those it is code that makes one item, and their title is the capture as typed, time words included (a long one gets a short title on its row, as usual).
 - Revert: clean. What was sorted meanwhile stays as it is.
 
 ## Later
