@@ -141,7 +141,8 @@ export const TOOL = {
     properties: {
       items: {
         type: 'array',
-        description: 'One entry per separate thing in the capture, in the order written.',
+        // "One entry per separate thing" made the model split tasks after 17 Dec (8 captures in the eval).
+        description: 'One entry per grocery, and one entry for everything else in the capture together. In the order written.',
         items: {
           type: 'object',
           properties: {

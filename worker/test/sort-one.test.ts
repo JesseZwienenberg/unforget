@@ -7,7 +7,7 @@ import type { ListId } from '../../shared/src/types';
 import { settle, sortCapture } from '../src/sort/apply';
 import { oneBesideGroceries } from '../src/sort/one';
 import type { SortedItem } from '../src/sort/output';
-import { SPOKEN_NOTE, SYSTEM_PROMPT } from '../src/sort/prompt';
+import { SPOKEN_NOTE, SYSTEM_PROMPT, TOOL } from '../src/sort/prompt';
 import { LONG_NOTE } from '../src/sort/whole';
 import { sync } from '../src/sync';
 import { createTestD1, type TestD1 } from './d1';
@@ -134,6 +134,7 @@ describe('what the model is told', () => {
   it('only groceries are split, also in a long or spoken capture', () => {
     expect(SYSTEM_PROMPT).toContain('Only groceries are split');
     expect(SYSTEM_PROMPT).not.toContain('tasks that have nothing to do with each other');
+    expect(TOOL.input_schema.properties.items.description).toMatch(/^One entry per grocery, and one entry for everything else/);
     expect(LONG_NOTE).toContain('(2) Anything else, also a list of tasks');
     expect(SPOKEN_NOTE).not.toMatch(/\btasks?\b/);
   });
