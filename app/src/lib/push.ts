@@ -72,6 +72,15 @@ export async function subscribe(config: Config): Promise<void> {
   if (!res.ok) throw new Error(`The server said ${res.status}.`);
 }
 
+/** Closes the notifications on this device about items that are `answered`. Others, like the digest, stay. */
+export async function closeReminders(answered: (itemId: string) => Promise<boolean>): Promise<void> {
+  const registration = await navigator.serviceWorker?.getRegistration();
+  for (const note of (await registration?.getNotifications()) ?? []) {
+    const { kind, itemId } = (note.data ?? {}) as { kind?: string; itemId?: string | null };
+    if (kind === 'reminder' && itemId && (await answered(itemId))) note.close();
+  }
+}
+
 export interface TestResult {
   devices: number;
   delivered: number;

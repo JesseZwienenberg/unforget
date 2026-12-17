@@ -162,6 +162,11 @@ export class IdbStorage implements Storage {
     return row ? strip(row) : null;
   }
 
+  async getItem(id: string): Promise<Item | null> {
+    const row = await this.tx(['items'], 'readonly', (t) => req<Stored<Item> | undefined>(t.objectStore('items').get(id)));
+    return row ? strip(row) : null;
+  }
+
   saveCapture(capture: Capture, items: Item[]): Promise<void> {
     return this.tx(['captures', 'items'], 'readwrite', (t) => {
       t.objectStore('captures').put({ ...capture, dirty: 1 });

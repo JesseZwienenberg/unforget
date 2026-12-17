@@ -35,6 +35,17 @@ export function isLate(remindAt: string, now: Date): boolean {
 }
 
 /**
+ * Whether a notification about this item has done its job: the item was ticked off, deleted or
+ * faded, or its reminder was taken off or moved to a later time. The server clears `notifiedAt`
+ * for a moved one. Going by the time alone, a phone whose clock runs behind could take away a
+ * reminder that only just went off.
+ */
+export function isAnswered(item: Pick<Item, 'status' | 'deletedAt' | 'remindAt' | 'notifiedAt'>, now: Date): boolean {
+  if (item.status !== 'open' || item.deletedAt || !item.remindAt) return true;
+  return !item.notifiedAt && Date.parse(item.remindAt) > now.getTime();
+}
+
+/**
  * A long item with a short title shows the short title on top and its full text below,
  * so a message to send can be read in the notification itself. A long message that has no
  * short title yet is named by its first words. A private item shows only its cover title:

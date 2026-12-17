@@ -80,6 +80,11 @@ export class DexieStorage implements Storage {
     return row ? strip(row) : null;
   }
 
+  async getItem(id: string): Promise<Item | null> {
+    const row = await this.db.items.get(id);
+    return row ? strip(row) : null;
+  }
+
   async saveCapture(capture: Capture, items: Item[]): Promise<void> {
     await this.db.transaction('rw', this.db.captures, this.db.items, async () => {
       await this.db.captures.put({ ...capture, dirty: 1 });

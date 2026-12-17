@@ -383,6 +383,70 @@ try {
   await phone.tab('Personal');
   await gone(phone.page, 'Oven uit');
 
+  step('notifications: a reminder that is dealt with in the app takes its notification along');
+  // Four reminders of five minutes ago, and their notifications as the service worker shows them.
+  const reminders = [];
+  for (const title of ['Melding een', 'Melding twee', 'Melding drie', 'Melding vier']) reminders.push(await goneOff(title));
+  const origin = new URL(APP).origin;
+  await phone.context.grantPermissions(['clipboard-read', 'clipboard-write', 'notifications'], { origin });
+  await phone.page.reload();
+  await phone.synced();
+  await phone.page.evaluate(async (items) => {
+    const registration = await navigator.serviceWorker.ready;
+    for (const { id, title } of items) await registration.showNotification(title, { tag: `item-${id}`, data: { kind: 'reminder', itemId: id, actions: [] } });
+    await registration.showNotification('Today: 4 reminders', { tag: 'digest', data: { kind: 'digest', itemId: null, actions: [] } });
+  }, reminders);
+  const showing = () =>
+    phone.page.evaluate(async () => {
+      const all = await (await navigator.serviceWorker.ready).getNotifications();
+      return all.map((n) => n.title.replace('Melding ', '').replace(/^Today.*/, 'digest')).sort().join();
+    });
+  /** The notifications that are left, within a few seconds. */
+  const left = async (wanted, after) => {
+    let now = '';
+    for (let i = 0; i < 50 && now !== wanted; i++) {
+      if (i) await phone.page.waitForTimeout(100);
+      now = await showing();
+    }
+    if (now !== wanted) throw new Error(`notifications left after ${after}: ${now || 'none'}, expected ${wanted}`);
+  };
+  await left('digest,drie,een,twee,vier', 'showing them');
+  await phone.tab('Home');
+  await phone.page.getByRole('button', { name: 'Mark done: Melding een' }).click();
+  await left('digest,drie,twee,vier', 'ticking one off');
+  await phone.page.locator('main li', { hasText: 'Melding twee' }).locator('button.body').click();
+  await reminder.getByRole('button', { name: /^\+1 day/ }).click();
+  await left('digest,drie,vier', 'snoozing one');
+
+  step('notifications: without a connection it stays until the server knows');
+  await phone.context.setOffline(true);
+  await phone.page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await phone.page.locator('main li', { hasText: 'Melding drie' }).locator('button.body').click();
+  await reminder.getByRole('button', { name: /^\+1 hour/ }).click();
+  await phone.page.locator('.toast').getByText('not scheduled yet: offline').waitFor({ timeout: 5000 });
+  await phone.page.waitForTimeout(500);
+  await left('digest,drie,vier', 'snoozing one offline');
+  await phone.context.setOffline(false);
+  await phone.page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await left('digest,vier', 'coming back online');
+
+  step('notifications: ticked off on the laptop, gone from the phone once the app is open there');
+  await laptop.page.reload();
+  await laptop.synced();
+  await laptop.tab('Home');
+  await laptop.page.getByRole('button', { name: 'Mark done: Melding vier' }).click();
+  for (let i = 0; i < 50 && (await server({ since: 0 })).items.find((x) => x.title === 'Melding vier').status !== 'done'; i++) await laptop.page.waitForTimeout(100);
+  await left('digest,vier', 'ticking one off on the laptop');
+  await phone.page.reload();
+  await left('digest', 'opening the app on the phone');
+  await phone.page.evaluate(async () => {
+    for (const n of await (await navigator.serviceWorker.ready).getNotifications()) n.close();
+  });
+  await phone.context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+  for (const item of reminders) await put({ ...item, deletedAt: new Date().toISOString() });
+  await phone.page.reload();
+  await phone.synced();
+
   step('smart sorting: one capture becomes three sorted items, and the toast follows');
   await phone.tab('Home');
   await phone.capture('sorteer melk, brood en maandag tandarts bellen');
