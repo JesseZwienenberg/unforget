@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createCapture } from '../../shared/src/capture';
 import type { PushPayload } from '../../shared/src/notify';
-import { DEFAULT_SETTINGS } from '../../shared/src/settings';
+import { DEFAULT_SETTINGS, withDefaults } from '../../shared/src/settings';
 import type { Item } from '../../shared/src/types';
 import { applyAction } from '../src/actions';
 import type { Env } from '../src/env';
@@ -224,6 +224,21 @@ describe('notification buttons', () => {
     expect(await applyAction(db.d1, item.id, 'snooze:1d', at(50), DEFAULT_SETTINGS)).toMatchObject(snoozed);
   });
 
+  it('Snooze… goes out with its choices, and each of them does what it says', async () => {
+    await subscribe(PHONE);
+    const asks = withDefaults({ notificationButtons: ['done', 'snooze:ask'] });
+    const until: Record<string, string> = {};
+    for (const n of [0, 1]) {
+      const item = await add(`p vraag ${n}`, iso(10)); // 14:10 local
+      await deliverDueReminders(db.d1, send, at(10), asks);
+      const { action, title } = sent[n]!.payload.actions[1]!.choices![n]!;
+      const result = await applyAction(db.d1, item.id, action, at(45), asks);
+      expect(result).toMatchObject({ ok: true, item: { notifiedAt: null, status: 'open' } });
+      until[title] = row(item.id).remind_at as string;
+    }
+    expect(until).toEqual({ '1 hour': iso(45, 14), '1 day': '2026-11-28T13:10:00.000Z' });
+  });
+
   it('snooze presets use the settings', async () => {
     const item = await add('p later', iso(10));
     const result = await applyAction(db.d1, item.id, 'snooze:tomorrow-morning', at(12), DEFAULT_SETTINGS);
@@ -243,6 +258,9 @@ describe('notification buttons', () => {
   it('rejects unknown actions and unknown items', async () => {
     const item = await add('p x', iso(10));
     expect(await applyAction(db.d1, item.id, 'explode', at(12), DEFAULT_SETTINGS)).toMatchObject({ ok: false, status: 400 });
+    // A device that doesn't know yet that Snooze… asks something sends the question itself: it guesses nothing, and the device says so.
+    expect(await applyAction(db.d1, item.id, 'snooze:ask', at(12), DEFAULT_SETTINGS)).toMatchObject({ ok: false, status: 400 });
+    expect(row(item.id)).toMatchObject({ remind_at: iso(10), status: 'open' });
     expect(await applyAction(db.d1, newId(), 'done', at(12), DEFAULT_SETTINGS)).toMatchObject({ ok: false, status: 404 });
   });
 });

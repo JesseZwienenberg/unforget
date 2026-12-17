@@ -3,10 +3,18 @@ import { firstWords, shortTitleOf } from './headline';
 import { clip, isLong } from './long';
 import { coverOf } from './private';
 import type { Settings } from './settings';
-import { actionLabel, LATER, laterAction } from './snooze';
+import { actionLabel, ASK, ASK_CHOICES, LATER, laterAction } from './snooze';
 import { textOf } from './text';
 import { formatWhen } from './time';
 import { LIST_NAMES, type Item } from './types';
+
+/** A button on a notification. (A type and not an interface: the push library only takes plain JSON.) */
+export type PushAction = {
+  action: string;
+  title: string;
+  /** Pressing this button asks something: these buttons then take the place of the ones that are there. */
+  choices?: { action: string; title: string }[];
+};
 
 export interface PushPayload {
   kind: 'reminder' | 'test' | 'digest';
@@ -15,7 +23,7 @@ export interface PushPayload {
   /** Same tag = the newer notification replaces the older one. */
   tag: string;
   itemId: string | null;
-  actions: { action: string; title: string }[];
+  actions: PushAction[];
 }
 
 /** A reminder counts as late when it goes out more than this long after its time. */
@@ -68,6 +76,7 @@ export function reminderPayload(
     tag: `item-${item.id}`,
     itemId: item.id,
     actions: settings.notificationButtons.map((action) => {
+      if (action === `snooze:${ASK}`) return { action, title: 'Snooze…', choices: ASK_CHOICES };
       if (action !== `snooze:${LATER}`) return { action, title: actionLabel(action) };
       // The Later button says where it will go: "Later · 20:00", "Later · tomorrow 07:45".
       const later = laterAction(now, settings, item.list);

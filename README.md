@@ -57,6 +57,11 @@ good moment from your own times (Personal on a workday: this evening; late at ni
 morning; Work: this afternoon or the next workday morning, never the weekend). A reminder that reaches the server after its
 time is sent at once, marked late. Phone settings that matter: [docs/PHONE.md](docs/PHONE.md).
 
+Chrome shows no more than two buttons on a notification from a web app. Another choice in Settings,
+**Snooze… (1 hour or 1 day)**, makes room for a third: pressing it turns the two buttons of that same
+notification into **1 hour** and **1 day**, without opening the app. Tapping the notification itself
+still opens the sheet with everything on it, Done included.
+
 Dealing with a reminder in the app (ticking it off, snoozing, moving or deleting it) also takes
 its notification away, as soon as the change is synced. On another device it goes the next time
 the app is open there.

@@ -162,9 +162,11 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - The app takes a notification away by itself (PR #80; Jesse said yes on 17 Dec): after ticking off, snoozing, moving or deleting a reminder in the app, once that is synced. Waiting for Jesse's phone test: does the notification really go from the Samsung notification panel, and quickly enough?
 
+- A Snooze… button on reminders that asks 1 hour or 1 day, in the same notification (PR #81; Jesse asked for a third button on 17 Dec, Chrome allows two). Waiting for Jesse to switch it on (Settings → Notifications → Second button → "Snooze… (1 hour or 1 day)") and for his phone test: does the panel stay open after Snooze…, and is the pop-up at the top of the screen there long enough for the second tap?
+
 ## Exact next step
 
-Newest first: Jesse tests that the app takes a notification away by itself (PR #80), snoozing from the app (PR #78), "+1 day" (PR #77), "vanavond half 12" (PR #76), ticking off (PR #75), short recordings (PR #72) and Copy message (PR #71), Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
+Newest first: Jesse tests the Snooze… button (PR #81), that the app takes a notification away by itself (PR #80), snoozing from the app (PR #78), "+1 day" (PR #77), "vanavond half 12" (PR #76), ticking off (PR #75), short recordings (PR #72) and Copy message (PR #71), Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
 
 Offered to him on 16 Dec, waiting for his go:
 - **Tidying up the long recordings he already had**: set `captures.tidy` to 1 for his spoken captures of more than 50 words, in a migration. Not enough by itself: before PR #65 the sorter could put up to three words right in the item's own text, and `wholeItem` in `worker/src/tidy/apply.ts` only takes an item whose text is exactly what was heard. Let it accept those too (with a test), and leave alone what Jesse changed himself.

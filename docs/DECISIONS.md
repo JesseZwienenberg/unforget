@@ -871,6 +871,21 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - Frontend: 62.9 KB of the 80 KB budget.
 - Revert: clean.
 
+## After v1: a Snooze… button that asks 1 hour or 1 day (Jesse, 17 Dec)
+
+- Jesse asked for three buttons on a reminder: Done, Snooze 1 hour and Snooze 1 day. Chrome shows no more than two on a notification from a web app and drops the third (`Notification.maxActions` is 2, measured in Chrome 158). Only a native app can have three (SPEC.md section 7).
+- He said yes to the closest thing: a **Snooze…** button that turns the two buttons of the same notification into **1 hour** and **1 day**. Done stays one tap, a snooze takes two, and the app stays closed.
+- It is a choice in Settings, for the first or the second button. Done and Snooze 1h stay the default.
+- The server sends the choices along with the button (`choices` in the push message) and the service worker only shows them. So it asks at once, also without a connection. What they do is not new: `snooze:1h` and `snooze:1d`, so "1 day" keeps the reminder's own time.
+- The notification is replaced, not closed first, so it stays where it is in the panel: on the phone without a second buzz and with its old time. On a computer a press takes a notification off the screen, so there it comes up again (`ask` in `app/src/sw.ts`).
+- A choice that can't be saved brings the notification back with the reason and its first two buttons, like the other buttons do.
+- No way back from 1 hour / 1 day to the first two buttons, for lack of room. Tapping the notification itself opens the sheet, which has Done.
+- A device that still runs an older version sends the question itself to the server, which refuses it: the notification then says "Not saved" and a tap opens the app. Guessing 1 hour would be worse.
+- In Settings the two choices now stand below each other: side by side, the new name was cut off after "1 hour".
+- Only his phone can tell: does the notification panel stay open after the first tap (in Chrome on Android it should), and does the pop-up at the top of the screen stay long enough for the second one?
+- Frontend: 62.9 KB of the 80 KB budget.
+- Revert: clean. The version before this one reads the new choice as its default, Done and Snooze 1h (tried).
+
 ## Later
 
 Nothing yet.

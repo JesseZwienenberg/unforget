@@ -2,6 +2,7 @@
 // Service worker: precaches the whole app shell so the app opens with no network.
 // Scope is /unforget/ only; another app lives on the same origin, so every cache
 // name carries the "unforget-" prefix and we never touch anything else.
+import type { PushAction } from '$shared/notify'; // a type only: this stays one self-contained file
 import { TEXT_TEST_KIND, TEXT_TEST_TAG, textTestResult } from './lib/texttest-result';
 
 declare const self: ServiceWorkerGlobalScope;
@@ -67,16 +68,16 @@ interface PushData {
   body: string;
   tag: string;
   itemId: string | null;
-  actions: { action: string; title: string }[];
+  actions: PushAction[];
 }
 
 interface NoteData {
   kind: string;
   itemId: string | null;
-  actions: PushData['actions'];
+  actions: PushAction[];
 }
 
-function show(title: string, body: string, tag: string, data: NoteData): Promise<void> {
+function show(title: string, body: string, tag: string, data: NoteData, asked: object = {}): Promise<void> {
   // `actions` and `renotify` are not in TypeScript's NotificationOptions yet.
   const options = {
     body,
@@ -86,8 +87,20 @@ function show(title: string, body: string, tag: string, data: NoteData): Promise
     actions: data.actions,
     icon: new URL('icons/icon-192.png', scope()).href,
     badge: new URL('icons/badge.png', scope()).href,
+    ...asked,
   } as NotificationOptions;
   return self.registration.showNotification(title, options);
+}
+
+/**
+ * A button that asks something, like "Snooze…": the same notification, with the choices as its
+ * buttons. `data` keeps the first two, so a choice that could not be saved brings those back.
+ * On the phone the notification changes where it is, without a second buzz or a new time. On a
+ * computer a press takes it off the screen, so there it has to come up again.
+ */
+function ask(note: Notification, choices: PushAction[]): Promise<void> {
+  const { timestamp } = note as Notification & { timestamp?: number };
+  return show(note.title, note.body, note.tag, note.data as NoteData, { actions: choices, timestamp, renotify: !/Android/.test(navigator.userAgent) });
 }
 
 self.addEventListener('push', (event) => {
@@ -174,8 +187,13 @@ async function act(note: Notification, action: string): Promise<void> {
 
 self.addEventListener('notificationclick', (event) => {
   const note = event.notification;
-  note.close();
   const data = (note.data ?? { kind: 'reminder', itemId: null, actions: [] }) as NoteData;
+  const choices = data.actions.find((a) => a.action === event.action)?.choices;
+  if (choices) {
+    event.waitUntil(ask(note, choices)); // not closed first: that would take it out of the panel
+    return;
+  }
+  note.close();
   if (data.kind === TEXT_TEST_KIND) {
     // `reply` (the words typed into the notification) is not in TypeScript's NotificationEvent yet.
     const reply = (event as NotificationEvent & { reply?: string | null }).reply;

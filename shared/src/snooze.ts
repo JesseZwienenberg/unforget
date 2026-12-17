@@ -59,6 +59,16 @@ export function laterAction(now: Date, settings: Settings, list: ListId): { acti
   return { action: `snooze:${LATER}@${at.toISOString()}`, at };
 }
 
+/**
+ * The "Snooze…" button: it asks how long. Chrome shows no more than two buttons on a notification,
+ * so what it asks comes up in their place (`ask` in app/src/sw.ts), as at most two new ones.
+ */
+export const ASK = 'ask';
+export const ASK_CHOICES = [
+  { action: 'snooze:1h', title: '1 hour' },
+  { action: 'snooze:1d', title: '1 day' },
+];
+
 /** A day runs on until this long after midnight, and "+1 day" is never sooner than this. */
 const NIGHT_MS = 4 * 3_600_000;
 
@@ -140,12 +150,13 @@ export function snoozeLabel(preset: string): string {
   return preset;
 }
 
-/** Text on a notification button for an action id ('done' or 'snooze:<preset>'). */
+/** The name of an action id ('done' or 'snooze:<preset>') in Settings. Also the text on the button, except for Later and Snooze… (reminderPayload). */
 export function actionLabel(action: string): string {
   if (action === 'done') return 'Done';
   const preset = snoozePreset(action);
   if (!preset) return action;
   if (preset === LATER || preset.startsWith(`${LATER}@`)) return 'Later (picks the moment)';
+  if (preset === ASK) return `Snooze… (${ASK_CHOICES.map((c) => c.title).join(' or ')})`;
   const [, n, unit] = AMOUNT.exec(preset) ?? [];
   if (unit === 'd') return `Snooze ${n} ${n === '1' ? 'day' : 'days'}`;
   return unit ? `Snooze ${n}${unit}` : snoozeLabel(preset);

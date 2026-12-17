@@ -12,7 +12,7 @@ export interface Settings {
   digest: { time: string; days: number[] };
   /** Days until an untouched item is archived; null = never. */
   fading: { personalDays: number | null; workDays: number | null; overdueDays: number | null; groceriesDays: number | null; thoughtsDays: number | null };
-  /** Two buttons on each reminder notification: 'done' or 'snooze:<preset>'. */
+  /** Two buttons on each reminder notification: 'done', 'snooze:<preset>', 'snooze:later' or 'snooze:ask'. */
   notificationButtons: [string, string];
   /** Presets offered in the snooze sheet: '<n>m', '<n>h', '<n>d', 'tonight', 'tomorrow-morning'. */
   snoozePresets: string[];
@@ -105,7 +105,7 @@ export function isTimeZone(value: unknown): value is string {
 }
 
 export function isAction(value: unknown): value is string {
-  return value === 'done' || value === 'snooze:later' || (typeof value === 'string' && value.startsWith('snooze:') && SNOOZE_PRESET.test(value.slice(7)));
+  return value === 'done' || value === 'snooze:later' || value === 'snooze:ask' || (typeof value === 'string' && value.startsWith('snooze:') && SNOOZE_PRESET.test(value.slice(7)));
 }
 
 type Rec = Record<string, unknown>;
