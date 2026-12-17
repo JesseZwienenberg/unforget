@@ -49,7 +49,9 @@ so nothing is ever sent twice) and sends a Web Push to every subscribed device. 
 notification has two buttons, Done and Snooze 1h, which work without opening the app;
 tapping the notification opens a snooze sheet: +1 hour, tonight, tomorrow morning, +1 day, or a
 time you pick. **+1 day** is the next day at the reminder's own time, however late you press it.
-Either button can be set to another snooze in Settings, such as **Snooze 1 day** or
+Tapping an item with a reminder in the app shows the same options, under its text. There they also
+work before its time has come: +1 hour and +1 day then count from the reminder, and an option that
+would not make it later is left out. Either button can be set to another snooze in Settings, such as **Snooze 1 day** or
 **Later (picks the moment)**: that one reads "Later · 20:00" and snoozes to the next
 good moment from your own times (Personal on a workday: this evening; late at night: tomorrow
 morning; Work: this afternoon or the next workday morning, never the weekend). A reminder that reaches the server after its
@@ -273,7 +275,8 @@ The app stores the token on the device and removes it from the address bar.
   (so a reminder is set), a tick when you mark something done. Ticking off strikes the words
   through, and the last row of a list leaves with one slow glow. Android's own vibration and
   "remove animations" settings are followed.
-- Tap the circle to mark something done; tap the text to change it. Ticked-off items stay in
+- Tap the circle to mark something done; tap the text to change it. An item with a reminder first
+  shows its snooze options: tap one to put it off, or the text to change the item. Ticked-off items stay in
   the archive (tap the dot → **Open archive**).
 
 ## Rotating the token

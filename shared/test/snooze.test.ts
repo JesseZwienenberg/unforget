@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { isLate, reminderPayload } from '../src/notify';
 import { DEFAULT_SETTINGS } from '../src/settings';
-import { actionLabel, atLocalTime, laterMoment, resolveSnooze, snoozeLabel } from '../src/snooze';
+import { actionLabel, atLocalTime, laterMoment, resolveSnooze, snoozeLabel, snoozeOptions } from '../src/snooze';
 import { withDefaults } from '../src/settings';
-import { localClock } from '../src/time';
+import { formatWhen, localClock } from '../src/time';
 
 const S = DEFAULT_SETTINGS; // Europe/Amsterdam, morning 07:45, evening 20:00
 const at = (iso: string) => new Date(iso);
@@ -259,5 +259,62 @@ describe('reminder notification', () => {
     expect(isLate(item.remindAt, at('2026-11-27T13:15:00.000Z'))).toBe(true);
     expect(reminderPayload(item, at('2026-11-27T15:00:00.000Z'), S).body).toBe('Late · was due 14:13 · Personal');
     expect(reminderPayload(item, at('2026-11-28T08:00:00.000Z'), S).body).toBe('Late · was due yesterday 14:13 · Personal');
+  });
+});
+
+describe('snoozeOptions: what an item offers, in the app and in the sheet of its notification', () => {
+  // Amsterdam, winter time. 26 Nov 2026 is a Thursday; "now" is 14:00 unless said otherwise.
+  const offered = (remindAt: string | null, now = '2026-11-26T13:00:00.000Z', settings = S) =>
+    snoozeOptions({ list: 'personal', remindAt }, at(now), settings).map((o) => `${o.label}: ${formatWhen(o.at.toISOString(), S.timeZone, at(now))}`);
+
+  it('a reminder whose time has come: everything counts from now', () => {
+    const all = ['+1 hour: 15:00', 'Tonight: 20:00', 'Tomorrow morning: tomorrow 07:45', '+1 day: tomorrow 12:30'];
+    expect(offered('2026-11-26T11:30:00.000Z')).toEqual(all); // 12:30 today
+    expect(offered('2026-11-20T11:30:00.000Z')).toEqual(all); // last week
+  });
+
+  it('a reminder later today: it only moves later, counted from its own time', () => {
+    expect(offered('2026-11-26T17:00:00.000Z')).toEqual(['+1 hour: 19:00', 'Tonight: 20:00', 'Tomorrow morning: tomorrow 07:45', '+1 day: tomorrow 18:00']);
+    // 21:00 is later than "tonight", and 20:00 is tonight already.
+    expect(offered('2026-11-26T20:00:00.000Z')).toEqual(['+1 hour: 22:00', 'Tomorrow morning: tomorrow 07:45', '+1 day: tomorrow 21:00']);
+    expect(offered('2026-11-26T19:00:00.000Z')).toEqual(['+1 hour: 21:00', 'Tomorrow morning: tomorrow 07:45', '+1 day: tomorrow 20:00']);
+  });
+
+  it('a reminder next week stays next week: "+1 day" is the day after it, not tomorrow', () => {
+    expect(offered('2026-12-02T09:00:00.000Z')).toEqual(['+1 hour: Wed 2 Dec 11:00', '+1 day: Thu 3 Dec 10:00']);
+  });
+
+  it('a reminder at night: "+1 day" is the next night', () => {
+    expect(offered('2026-11-26T23:30:00.000Z')).toContain('+1 day: Sat 28 Nov 00:30'); // tonight at 00:30
+  });
+
+  it('keeps the clock time when the clocks change in between', () => {
+    // Sunday 28 Mar 2027 is 23 hours long, Sunday 31 Oct 2027 25.
+    expect(offered('2027-03-27T17:00:00.000Z', '2027-03-24T13:00:00.000Z')).toContain('+1 day: Sun 28 Mar 18:00');
+    expect(offered('2027-10-30T16:00:00.000Z', '2027-10-27T12:00:00.000Z')).toContain('+1 day: Sun 31 Oct 18:00');
+  });
+
+  it('shows what the settings say, in that order', () => {
+    const mine = withDefaults({ ...S, snoozePresets: ['1d', 'tonight'] });
+    expect(offered('2026-11-26T11:30:00.000Z', undefined, mine)).toEqual(['+1 day: tomorrow 12:30', 'Tonight: 20:00']);
+    expect(offered('2026-12-02T09:00:00.000Z', undefined, withDefaults({ ...S, snoozePresets: ['tonight'] }))).toEqual([]);
+  });
+
+  it('without a reminder time (it was removed on another device) it counts from now', () => {
+    expect(offered(null)).toEqual(['+1 hour: 15:00', 'Tonight: 20:00', 'Tomorrow morning: tomorrow 07:45', '+1 day: tomorrow 14:00']);
+  });
+
+  it('never moves a reminder to an earlier moment, or into the past', () => {
+    const all = withDefaults({ ...S, snoozePresets: ['15m', '30m', '1h', '3h', 'tonight', 'tomorrow-morning', '1d'] });
+    const start = Date.parse('2026-01-01T00:00:00.000Z');
+    for (let i = 0; i < 4000; i++) {
+      const now = new Date(start + ((i * 7919) % (365 * 24 * 60)) * 60_000);
+      // From three days ago to nine days ahead.
+      const remindAt = new Date(now.getTime() + (((i * 611) % (12 * 24 * 60)) - 3 * 24 * 60) * 60_000);
+      const options = snoozeOptions({ list: 'personal', remindAt: remindAt.toISOString() }, now, all);
+      const seen = `${remindAt.toISOString()} at ${now.toISOString()}`;
+      for (const o of options) expect(o.at.getTime(), `${o.id} for ${seen}`).toBeGreaterThan(Math.max(now.getTime(), remindAt.getTime()));
+      expect(options.map((o) => o.id), seen).toContain('1d');
+    }
   });
 });

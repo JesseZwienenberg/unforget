@@ -58,6 +58,13 @@ describe('a long Personal or Work item', () => {
     expect(opensInFull(own)).toBe(true);
   });
 
+  it('anything with a reminder opens in full first, because that is where it is snoozed; a deadline does not', () => {
+    const remindAt = '2026-12-18T17:00:00.000Z';
+    expect(opensInFull(item('p Anouk appen', { remindAt }))).toBe(true);
+    expect(opensInFull(item('g melk', { remindAt }))).toBe(true);
+    expect(opensInFull(item('p Anouk appen', { dueAt: '2026-12-18' }))).toBe(false);
+  });
+
   it('groceries never: they show their name and quantity, and open the edit sheet', () => {
     const grocery = item(`g ${MESSAGE}`, { headline: 'X', shortTitle: 'Y' });
     expect(itemLabel(grocery)).toBe(grocery.title);
