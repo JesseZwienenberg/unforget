@@ -42,6 +42,8 @@ async function snapshot(s: Storage, captureIds: string[]) {
     items: await s.loadItems(),
     archived: await s.loadArchived(100),
     captures: await Promise.all(captureIds.map((id) => s.getCapture(id))),
+    // One by one, also the archived and deleted ones; and one that never existed.
+    oneByOne: await Promise.all([...exported.items.map((i) => i.id), 'unknown'].map((id) => s.getItem(id))),
     outbox: await s.outbox(200),
     outboxSize: await s.outboxSize(),
     unsynced: await s.unsyncedItemIds(),

@@ -38,6 +38,8 @@ export interface Storage {
   /** Faded items, most recently archived first. */
   loadArchived(limit: number): Promise<Item[]>;
   getCapture(id: string): Promise<Capture | null>;
+  /** One item, whatever became of it: also when it is archived or deleted. */
+  getItem(id: string): Promise<Item | null>;
   /** Saves a capture with its items and queues them for sync. One transaction. */
   saveCapture(capture: Capture, items: Item[]): Promise<void>;
   /** Saves items and queues them for sync. */

@@ -57,6 +57,10 @@ good moment from your own times (Personal on a workday: this evening; late at ni
 morning; Work: this afternoon or the next workday morning, never the weekend). A reminder that reaches the server after its
 time is sent at once, marked late. Phone settings that matter: [docs/PHONE.md](docs/PHONE.md).
 
+Dealing with a reminder in the app (ticking it off, snoozing, moving or deleting it) also takes
+its notification away, as soon as the change is synced. On another device it goes the next time
+the app is open there.
+
 ## Sorting
 
 New captures are sorted on the server by Claude Haiku (`claude-haiku-5-5`): split into

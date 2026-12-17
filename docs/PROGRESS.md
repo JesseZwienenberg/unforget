@@ -156,13 +156,15 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - Snooze by one day (PR #77; Jesse's request, 16 Dec: he does that often). "+1 day" in the snooze sheet, and "Snooze 1 day" as a choice for the notification buttons; it keeps the reminder's own time. Waiting for Jesse's phone test.
 
-- Snoozing from the app itself (PR #78; Jesse said yes on 17 Dec). Tapping an item with a reminder shows the snooze options under its text, also before its time has come; tapping the text edits it. Waiting for Jesse's phone test: does the extra tap to edit a short to-do with a reminder bother him? Offered, waiting for his go: ticking off or snoozing an item in the app also clears its notification. Now it stays until he swipes it away.
+- Snoozing from the app itself (PR #78; Jesse said yes on 17 Dec). Tapping an item with a reminder shows the snooze options under its text, also before its time has come; tapping the text edits it. Waiting for Jesse's phone test: does the extra tap to edit a short to-do with a reminder bother him?
 
 - A new item could vanish from the screen for a moment when a sync came in right then (PR #79, 17 Dec; found by the browser test). Nothing was lost. Nothing for Jesse to test.
 
+- The app takes a notification away by itself (PR #80; Jesse said yes on 17 Dec): after ticking off, snoozing, moving or deleting a reminder in the app, once that is synced. Waiting for Jesse's phone test: does the notification really go from the Samsung notification panel, and quickly enough?
+
 ## Exact next step
 
-Newest first: Jesse tests snoozing from the app (PR #78), "+1 day" (PR #77), "vanavond half 12" (PR #76), ticking off (PR #75), short recordings (PR #72) and Copy message (PR #71), Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
+Newest first: Jesse tests that the app takes a notification away by itself (PR #80), snoozing from the app (PR #78), "+1 day" (PR #77), "vanavond half 12" (PR #76), ticking off (PR #75), short recordings (PR #72) and Copy message (PR #71), Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
 
 Offered to him on 16 Dec, waiting for his go:
 - **Tidying up the long recordings he already had**: set `captures.tidy` to 1 for his spoken captures of more than 50 words, in a migration. Not enough by itself: before PR #65 the sorter could put up to three words right in the item's own text, and `wholeItem` in `worker/src/tidy/apply.ts` only takes an item whose text is exactly what was heard. Let it accept those too (with a test), and leave alone what Jesse changed himself.

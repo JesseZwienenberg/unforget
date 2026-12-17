@@ -859,6 +859,18 @@ Jesse wants a topic Codes on Info where all codes look nice and alike; not priva
 - The browser test of PRs #77 and #78 only passed between midnight and a quarter to eight: later in the day "+1 day" is later than "Tomorrow morning", which is then rightly left out. It now uses a reminder of its own. Checked as if it were eight different hours, by moving the app to other time zones.
 - Revert: clean.
 
+## After v1: the app takes a notification away by itself (Jesse, 17 Dec)
+
+- A reminder that was ticked off or snoozed in the app kept its notification until Jesse swiped it away. He said yes to the app doing that.
+- The notification goes when the item is ticked off, deleted or faded, or when its reminder is taken off or moved to later (`isAnswered` in `shared/src/notify.ts`). Only looking at it, or changing its text, list or star, is no answer. The digest, the test notification and items this device doesn't know yet stay.
+- It happens after every successful sync, so usually within a second. Not before: until the server knows, the notification is the only thing that still reminds. Without a connection it therefore stays, just like after a failed "Done" on the notification itself (M2).
+- Because it looks at the items and not at the tap, it also clears what was dealt with on the other device, the next time the app is open here. A closed app doesn't do it: the server would have to send a push for that, and Chrome wants every push to show a notification.
+- The server's `notifiedAt` counts too, not only the time: on a phone whose clock runs behind, a reminder that only just went off would otherwise look like one that is still ahead, and go.
+- Undo after ticking off does not bring the notification back; the item is open again in the list. Waiting for the Undo message to go first was considered: then nothing would be cleared when he ticks something off and leaves the app at once, which is the usual way.
+- Tested with real notifications in Chrome; CI does that on every pull request.
+- Frontend: 62.9 KB of the 80 KB budget.
+- Revert: clean.
+
 ## Later
 
 Nothing yet.

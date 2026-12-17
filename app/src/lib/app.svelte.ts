@@ -4,6 +4,7 @@ import { factTitle } from '$shared/codes';
 import type { UsageReport } from '$shared/cost';
 import { ink, PALED_INK } from '$shared/fading';
 import { isLong } from '$shared/long';
+import { isAnswered } from '$shared/notify';
 import { splitPrefix } from '$shared/parse';
 import { splitPrivate } from '$shared/private';
 import { capitalizeFirst } from '$shared/text';
@@ -15,7 +16,7 @@ import { BackStack } from './back';
 import { downloadJson } from './export';
 import { CUT_OFF, feel, SAVED, SAVED_WITH_TIME } from './feel';
 import { cleanUrl, parseOpenItem, parseSetupLink, parseShare } from './launch';
-import { currentPushState, sendTest, subscribe, type PushState } from './push';
+import { closeReminders, currentPushState, sendTest, subscribe, type PushState } from './push';
 import { textTestNotification } from './texttest';
 import { registerServiceWorker, requestPersistentStorage, type ShellStatus } from './pwa';
 import type { Config, Storage } from './storage/types';
@@ -361,6 +362,22 @@ class App {
     if (item.status === 'open') {
       this.dismissToast();
       this.snoozingId = item.id;
+    }
+  }
+
+  /**
+   * A reminder that was ticked off, snoozed, moved or deleted needs no notification any more.
+   * Runs after every sync: then the server knows too (until it does, the notification is what
+   * still reminds), and this device knows what was dealt with on another one.
+   */
+  private async clearNotifications(): Promise<void> {
+    try {
+      await closeReminders(async (id) => {
+        const item = await this.storage.getItem(id);
+        return item !== null && isAnswered(item, new Date());
+      });
+    } catch (err) {
+      console.warn('notifications not cleared', err); // they stay until they are swiped away
     }
   }
 
@@ -859,6 +876,7 @@ class App {
       this.syncState = 'idle';
       this.syncError = null;
       this.lastSyncedAt = new Date();
+      void this.clearNotifications();
     } catch (err) {
       if (err instanceof OfflineError) this.syncState = 'offline';
       else if (err instanceof UnauthorizedError) this.syncState = 'unauthorized';
