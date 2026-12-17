@@ -16,6 +16,7 @@ import { heldToWords } from './daypart';
 import { fixesIn, fixesQuery } from './fixes';
 import type { ModelAnswer, Sorter } from './llm';
 import { asMeant, canBeChecked, type Listener } from './misheard';
+import { oneBesideGroceries } from './one';
 import { parseSortOutput, type SortedItem } from './output';
 import { holdsWords, withoutTimeWords } from './timewords';
 import { holdsMost } from './whole';
@@ -159,7 +160,9 @@ export function settle(
   context: SettleContext = {},
 ): (SortedItem & { unsorted: boolean })[] {
   const fallbackSection = groceryFallbackSection(settings.grocerySections);
-  const settled = items.map((raw) => {
+  // Only groceries are split: everything else the model made of the capture becomes one item (one.ts).
+  const grocery = (item: SortedItem) => (fixedList ? fixedList === 'groceries' : item.list === 'groceries' && item.confidence >= MIN_CONFIDENCE);
+  const settled = oneBesideGroceries(items, grocery, context.text, settings.timeZone).map((raw) => {
     // Every item starts with a capital, whatever the model wrote.
     const item = {
       ...raw,
@@ -257,11 +260,16 @@ export function settle(
       if (!holdsWords(only.title, passage, timed)) only.title = `${only.title} (${squash(passage)})`;
     }
   }
-  // Split into several items, a long message may hold words that are in none of their titles.
-  // Then the message itself is kept too, whole, next to them: no word and no reminder is lost.
+  // Split into groceries, a long message may hold words that are in none of their titles. Then the
+  // message itself is kept whole: in its one item that is not a grocery, or as a thought next to
+  // them (only groceries are split). No word and no reminder is lost.
   if (whole && settled.length && fixedList !== 'groceries' && !holdsMost(settled, whole)) {
-    const item = { title: whole, list: fixedList ?? ('thoughts' as const), topic: null, remindAt: null, dueAt: null, grocery: null, confidence: 1, unsorted: false };
-    settled.push(withTopic(item, context));
+    const other = settled.find((i) => i.list !== 'groceries');
+    if (other) other.title = other.list === 'info' ? factTitle(context.text!.trim()) : whole;
+    else {
+      const item = { title: whole, list: fixedList ?? ('thoughts' as const), topic: null, remindAt: null, dueAt: null, grocery: null, confidence: 1, unsorted: false };
+      settled.push(withTopic(item, context));
+    }
   }
   return settled;
 }

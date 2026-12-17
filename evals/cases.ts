@@ -12,6 +12,8 @@ export interface ExpectedItem {
   list: ListId;
   /** Lowercase text the title must contain. */
   title?: string;
+  /** Lowercase texts the title must all contain (one item that holds several tasks). */
+  titleHas?: string[];
   /** Lowercase text the title must start with. */
   titleStart?: string;
   /** Text the title must contain exactly, capitals and symbols included (Info: codes are kept as typed). */
@@ -175,13 +177,11 @@ export const CASES: EvalCase[] = [
   },
   { text: 'review PR van Daan before lunch tomorrow', expect: [{ list: 'work', title: 'review pr van daan', onDate: '2026-11-27' }] },
 
-  // --- splitting tasks, undated, unclear
+  // --- several tasks, undated, unclear. Since 17 Dec only groceries are split (Jesse): everything
+  // else in a capture is one item, and its earliest time is the reminder.
   {
     text: 'sprint review slides maken en morgen 10:00 standup niet vergeten',
-    expect: [
-      { list: 'work', title: 'slides', remindAt: null },
-      { list: 'work', title: 'standup', remindAt: '2026-11-27 10:00' },
-    ],
+    expect: [{ list: 'work', titleHas: ['slides', 'standup'], remindAt: '2026-11-27 10:00' }],
   },
   { text: 'nieuwe serie kijken: Severance', expect: [{ list: 'personal', title: 'severance', remindAt: null, dueAt: null }] },
   { text: 'bellen en afspraak maken met de fysio', expect: [{ list: 'personal', title: 'fysio', remindAt: null, dueAt: null }] },
@@ -193,21 +193,14 @@ export const CASES: EvalCase[] = [
   { text: 'verjaardagsfeest Demi regelen: taart bestellen, slingers kopen', expect: [{ list: 'personal', title: 'slingers' }] },
   { text: 'nieuwe laptop uitzoeken - reviews lezen en prijzen vergelijken', expect: [{ list: 'personal', title: 'prijzen' }] },
   { text: 'offerte van de nieuwe klant doorlezen en daarna terugmailen', expect: [{ list: 'work', title: 'terugmailen' }] },
-  // Obvious splits still split: unrelated chores, each with its own time.
+  // Unrelated chores stay one item too, also each with its own time (until 17 Dec they were split).
+  { text: 'tandarts bellen, fietsband plakken en Dune 2 kijken', expect: [{ list: 'personal', titleHas: ['tandarts', 'fiets', 'dune'] }] },
+  { text: 'w morgen 9:00 Jeroen bellen en maandag declaraties indienen', expect: [{ list: 'work', titleHas: ['jeroen', 'declaraties'], remindAt: '2026-11-27 09:00' }] },
+  { text: 'Fietsband plakken. Het ventiel lekt ook, dus een nieuw ventiel kopen.', expect: [{ list: 'personal', titleHas: ['fietsband', 'ventiel'] }] },
+  // ...while groceries next to them are still split off.
   {
-    text: 'tandarts bellen, fietsband plakken en Dune 2 kijken',
-    expect: [
-      { list: 'personal', title: 'tandarts' },
-      { list: 'personal', title: 'fiets' },
-      { list: 'personal', title: 'dune' },
-    ],
-  },
-  {
-    text: 'w morgen 9:00 Jeroen bellen en maandag declaraties indienen',
-    expect: [
-      { list: 'work', title: 'jeroen', remindAt: '2026-11-27 09:00' },
-      { list: 'work', title: 'declaraties', onDate: '2026-11-30' },
-    ],
+    text: 'melk en brood, en morgen de fietsband plakken en Bram bellen',
+    expect: [g('melk', ['milk'], ['Food']), g('brood', ['bread'], ['Food']), { list: 'personal', titleHas: ['fiets', 'bram'], remindAt: '2026-11-27 07:45' }],
   },
   { text: 'fgdh', expect: [{ list: 'personal', unsorted: true }] },
   // A single thing that is not from the supermarket: a Personal to-do, not "unsorted" (Jesse, 2 Dec).
@@ -226,6 +219,17 @@ export const CASES: EvalCase[] = [
   { text: 'Anouk: vrijdag samen naar de film?', expect: [{ list: 'thoughts', topic: 'Anouk', title: 'samen naar de film', remindAt: null }] },
   { text: 'padel tip: bij de bandeja de bal meer zijwaarts raken', expect: [{ list: 'thoughts', topic: 'Padel', title: 'bandeja' }] },
   { text: 'padel: vaker aan het net na een goede lob', topics: [], expect: [{ list: 'thoughts', topic: 'Padel', title: 'aan het net' }] },
+  { text: 'Bram leek gestrest vandaag. En Sanne was juist heel vrolijk, benieuwd of ze die baan heeft.', expect: [{ list: 'thoughts', titleHas: ['gestrest', 'vrolijk'], remindAt: null }] },
+  // What he wants to say to someone, written to that person without a verb that makes it a task,
+  // is one thought for that person; a time in front is the reminder (Jesse, 17 Dec: a message like
+  // this became two items, and must be a thought. These are made up; his own stays out of the repo).
+  {
+    text: '9:00 Sanne nog bedankt voor de lift gisteren. Zonder jou had ik die trein nooit gehaald, echt top.',
+    expect: [{ list: 'thoughts', topic: 'Sanne', titleStart: 'sanne nog bedankt', title: 'echt top', titleLacks: ['9:00'], remindAt: '2026-11-27 09:00' }],
+    at: LATE,
+  },
+  { text: 'Demi sorry dat ik je verjaardag vergeten ben. Ik maak het goed met een etentje, beloofd.', expect: [{ list: 'thoughts', topic: 'Demi', titleHas: ['verjaardag', 'beloofd'], remindAt: null }] },
+  { text: 'Anouk thanks for listening yesterday, I really needed that. Sorry for going on about work for so long.', expect: [{ list: 'thoughts', topic: 'Anouk', titleHas: ['listening', 'so long'], remindAt: null }] },
 
   // --- asking or telling someone something is a to-do, never a thought (Jesse, 11 Dec)
   { text: 'vragen aan Anouk hoe haar presentatie ging', expect: [{ list: 'personal', topic: null, title: 'presentatie', remindAt: null }] },
@@ -301,15 +305,12 @@ export const CASES: EvalCase[] = [
   { text: 'het Kafka boek terugbrengen naar Bram', expect: [{ list: 'personal', title: 'kafka' }], spoken: true },
   { text: 'zaterdag de dakgoot schoonmaken', expect: [{ list: 'personal', title: 'dakgoot' }], spoken: true },
   { text: 'Anouk vragen of ze zin heeft om zondag te padellen', expect: [{ list: 'personal', title: 'padellen', remindAt: null }], spoken: true },
-  // Several things said in one breath, without commas (16 Dec).
-  {
-    text: 'de tandarts bellen de planten water geven en de auto wassen',
-    expect: ['tandarts', 'planten', 'auto'].map((title): ExpectedItem => ({ list: 'personal', title })),
-    spoken: true,
-  },
+  // Several things said in one breath, without commas (16 Dec): groceries are split, everything
+  // else stays one item (17 Dec).
+  { text: 'de tandarts bellen de planten water geven en de auto wassen', expect: [{ list: 'personal', titleHas: ['tandarts', 'planten', 'auto'] }], spoken: true },
   {
     text: 'morgen om 10 uur de loodgieter bellen en de buren vragen of ze de plantjes water willen geven',
-    expect: [{ list: 'personal', title: 'loodgieter', remindAt: '2026-11-27 10:00' }, { list: 'personal', title: 'buren' }],
+    expect: [{ list: 'personal', titleHas: ['loodgieter', 'buren'], remindAt: '2026-11-27 10:00' }],
     spoken: true,
   },
   {
@@ -319,7 +320,7 @@ export const CASES: EvalCase[] = [
   },
   {
     text: 'call the landlord about the heating buy a birthday card for Priya and book the train to Utrecht',
-    expect: ['landlord', 'card', 'train'].map((title): ExpectedItem => ({ list: 'personal', title })),
+    expect: [{ list: 'personal', titleHas: ['landlord', 'card', 'train'] }],
     spoken: true,
   },
   // ...and one thing with a reason or a detail stays one.
@@ -380,7 +381,7 @@ export const CASES: EvalCase[] = [
     text: 'morgen 18:00 Anouk appen: "Hoi! Ik zat te denken, zullen we volgend weekend samen iets leuks doen? Ik had zin om zaterdag te gaan wandelen bij de duinen en daarna ergens te eten, maar als je liever thuis blijft kunnen we ook bij mij koken. Zondag moet ik om een uur of vier bij mijn ouders zijn, dus dan kan ik alleen in de ochtend. Laat maar weten wat je fijn vindt!"',
     expect: [{ list: 'personal', whole: true, remindAt: '2026-11-27 18:00', dueAt: null }],
   },
-  // ...and a list that is nothing but a list is still split, however long.
+  // ...and a shopping list is still split, however long, while a list of tasks is one item (17 Dec).
   {
     text: 'oké even kijken wat hebben we allemaal nodig melk eieren kaas yoghurt brood pindakaas hagelslag bananen appels komkommer tomaten paprika uien knoflook kipfilet spaghetti tomatensaus rijst sperziebonen en dan nog koffie thee afwasmiddel toiletpapier vuilniszakken en oh ja ook nog tandpasta shampoo olijfolie en boter',
     expect: 'melk|eieren|kaas|yoghurt|brood|pindakaas|hagelslag|bananen|appels|komkommer|tomaten|paprika|uien|knoflook|kipfilet|spaghetti|tomatensaus|rijst|sperziebonen|koffie|thee|afwasmiddel|toiletpapier|vuilniszakken|tandpasta|shampoo|olijfolie|boter'
@@ -390,7 +391,7 @@ export const CASES: EvalCase[] = [
   },
   {
     text: 'wat moet er deze week allemaal nog gebeuren de tandarts bellen voor een nieuwe afspraak de belastingaangifte afmaken de fiets naar de fietsenmaker brengen een verjaardagscadeau voor oma kopen de planten op het balkon water geven de schuur opruimen de oude verf wegbrengen naar de milieustraat en het logeerbed opmaken voor Bram',
-    expect: ['tandarts', 'belastingaangifte', 'fiets', 'oma', 'planten', 'schuur', 'verf', 'logeerbed'].map((title): ExpectedItem => ({ list: 'personal', title })),
+    expect: [{ list: 'personal', whole: true }],
     spoken: true,
   },
 ];

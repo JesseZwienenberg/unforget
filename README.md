@@ -68,9 +68,12 @@ the app is open there.
 
 ## Sorting
 
-New captures are sorted on the server by Claude Haiku (`claude-haiku-5-5`): split into
-items, filed under Work, Personal, Groceries, Thoughts or Info, titles cleaned (never translated), times
-extracted, groceries given a canonical name, quantity and section. A thought gets a topic,
+New captures are sorted on the server by Claude Haiku (`claude-haiku-5-5`): filed under Work,
+Personal, Groceries, Thoughts or Info, titles cleaned (never translated), times
+extracted, groceries given a canonical name, quantity and section. Only groceries are split, one
+item per product; everything else in a capture is one item, however many sentences or tasks it
+holds, and code makes sure of that (`worker/src/sort/one.ts`). Words written to someone ("Bram
+sorry voor gisteren, …") are a thought for that person; with a verb ("Bram vragen …") a to-do. A thought gets a topic,
 reusing the topics you already have (they are sent along with the capture), and keeps your
 exact words, except the time the sorter turned into its reminder ("Om 5 uur Demi vragen …"
 becomes "Demi vragen …" at 17:00; code checks that only time words went). A
@@ -84,9 +87,8 @@ item you fixed by hand is never overwritten.
 
 A long message (more than 50 words: told with the mic, typed or shared) stays whole: one item
 with every word, on whatever list the sorter picks, with a short title on its row. Times halfway
-the story make no reminder. Only a message that is nothing but a list (groceries, separate tasks)
-is split, up to 60 items; when that would lose words, the message itself is kept too
-(`worker/src/sort/whole.ts`). The longest text is 50,000 characters, about an hour of talking.
+the story make no reminder. Only a shopping list is split, up to 60 items; when that would lose
+words, the message itself is kept too (`worker/src/sort/whole.ts`). The longest text is 50,000 characters, about an hour of talking.
 
 A long message told with the mic is also tidied up, in a call of its own (`worker/src/tidy/`):
 misheard words put right from the context ("een soort knop in mijn maag" becomes "knoop"),

@@ -7,7 +7,7 @@ import { bareWords, isTimeWord } from './timewords';
 
 /** Goes into the sorter's message for a long capture only: a shorter one gets exactly the message it got before. */
 export const LONG_NOTE =
-  'Long capture: first decide which of the two it is. (1) A list: groceries or separate tasks summed up one after the other, perhaps with some filler words between them or a line in front that says it is a list. Make an item for each of them, as usual. (2) Anything else: a story, an idea, feedback, points to talk about, or one task with its background. Make exactly one item for the whole, also when it touches several subjects, with the list and the topic that fit the whole. The app keeps all of its words by itself, so do not copy them: the title is only a label of 2 to 8 words that says what it is about, also for a thought. Times inside it are part of the story: fill remindAt or dueAt only when Jesse says when he wants to be reminded of this message, or when the task it is about has to be done.';
+  'Long capture: first decide which of the two it is. (1) A shopping list: groceries summed up one after the other, perhaps with some filler words between them or a line in front that says it is a list. Make an item for each grocery, as usual, and one item for anything else in it. (2) Anything else, also a list of tasks: a story, an idea, feedback, points to talk about, or tasks with their background. Make exactly one item for the whole, also when it touches several subjects, with the list and the topic that fit the whole. The app keeps all of its words by itself, so do not copy them: the title is only a label of 2 to 8 words that says what it is about, also for a thought. Times inside it are part of the story: fill remindAt or dueAt only when Jesse says when he wants to be reminded of this message, or when the task it is about has to be done.';
 
 /**
  * Room for the model's answer, in tokens. A grocery takes about 70, and a capture never holds
@@ -15,7 +15,7 @@ export const LONG_NOTE =
  */
 export const answerRoom = (text: string): number => Math.min(5000, Math.max(1500, wordCount(text) * 75));
 
-/** The share of the words that the titles of a split must hold. */
+/** The share of the words that the titles of a split must hold (only groceries are split since 17 Dec). */
 const ENOUGH = 0.6;
 /** A spoken shopping list is full of "even kijken" and "wat hebben we nog nodig". */
 const ENOUGH_GROCERIES = 0.3;

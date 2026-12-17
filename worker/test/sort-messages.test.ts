@@ -58,7 +58,7 @@ describe('settling a message to send', () => {
     expect(settle([{ ...base, title: 'Anouk appen: "Zin in eten? Ik kook"' }], null, null, S, { text })[0]!.title).toBe('Anouk appen: "Zin in eten? Ik kook"');
   });
 
-  it('leaves groceries, thoughts and split captures alone', () => {
+  it('leaves groceries, thoughts and a to-do next to groceries alone', () => {
     const grocery: SortedItem = {
       ...base,
       list: 'groceries',
@@ -66,8 +66,14 @@ describe('settling a message to send', () => {
       grocery: { canonicalName: 'chips', displayName: 'chips', quantity: null, section: 'Snacks' },
     };
     expect(settle([grocery], null, null, S, { text: 'chips "naturel"' })[0]!.title).toBe('Chips');
-    const two = settle([{ ...base, title: 'eerst iets' }, { ...base, title: 'Anouk appen' }], null, null, S, { text: 'eerst iets en Anouk appen: "hoi"' });
-    expect(two.map((i) => i.title)).toEqual(['Eerst iets', 'Anouk appen']);
+    // The quoted words may belong to the grocery.
+    const two = settle([grocery, { ...base, title: 'Anouk appen' }], null, null, S, { text: 'chips "naturel" en Anouk appen' });
+    expect(two.map((i) => i.title)).toEqual(['Chips', 'Anouk appen']);
+  });
+
+  it('a capture the model split anyway is one item that keeps the message', () => {
+    const one = settle([{ ...base, title: 'eerst iets' }, { ...base, title: 'Anouk appen' }], null, null, S, { text: 'eerst iets en Anouk appen: "hoi"' });
+    expect(one.map((i) => i.title)).toEqual(['Eerst iets en Anouk appen: "hoi"']);
   });
 
   it('keeps the reminder the model read from the capture', () => {

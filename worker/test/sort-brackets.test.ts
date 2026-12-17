@@ -86,14 +86,22 @@ describe('settling a capture with brackets', () => {
     expect(title({ title: 'pincode printer 0420', list: 'info', topic: 'Kantoor' }, 'pincode printer 0420 (nieuw)')).toBe('Pincode printer 0420 (nieuw)');
     const grocery = { canonicalName: 'milk', displayName: 'melk', quantity: null, section: 'Dairy & eggs' };
     expect(title({ title: 'melk', list: 'groceries', grocery }, 'melk (halfvol)')).toBe('Melk');
-    const two = settle([{ ...base, title: 'tandarts bellen' }, { ...base, title: 'fiets maken' }], null, null, S, {
-      text: 'tandarts bellen (rekening) en fiets maken',
+    // Next to groceries the brackets may belong to a grocery ("melk (halfvol)").
+    const two = settle([{ ...base, title: 'melk', list: 'groceries', grocery }, { ...base, title: 'tandarts bellen' }], null, null, S, {
+      text: 'melk (halfvol) en tandarts bellen',
     });
-    expect(two.map((i) => i.title)).toEqual(['Tandarts bellen', 'Fiets maken']);
+    expect(two.map((i) => i.title)).toEqual(['Melk', 'Tandarts bellen']);
   });
 
-  it('the prompt keeps brackets inside one item and splits only when it is really obvious', () => {
-    expect(SYSTEM_PROMPT).toContain('only when the capture obviously holds several things');
-    expect(SYSTEM_PROMPT).toContain('details or steps in brackets or after a colon or dash');
+  it('a capture the model split anyway is one item, brackets and all', () => {
+    const one = settle([{ ...base, title: 'tandarts bellen' }, { ...base, title: 'fiets maken' }], null, null, S, {
+      text: 'tandarts bellen (rekening) en fiets maken',
+    });
+    expect(one.map((i) => i.title)).toEqual(['Tandarts bellen (rekening) en fiets maken']);
+  });
+
+  it('the prompt splits only groceries, and keeps brackets inside the one item', () => {
+    expect(SYSTEM_PROMPT).toContain('Only groceries are split');
+    expect(SYSTEM_PROMPT).toContain('"offerte schilder aanvragen (eerst kozijnen opmeten)"');
   });
 });

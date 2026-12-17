@@ -88,9 +88,15 @@ describe('settling a thought', () => {
     expect(named.title).toBe('Vragen hoe het ging');
   });
 
-  it('several items from one capture keep the model titles', () => {
-    const two = settle([{ ...base, title: 'eerste ding' }, { ...base, title: 'twee', list: 'personal' }], null, null, S, { text: 'eerst iets en dan twee' });
-    expect(two.map((i) => i.title)).toEqual(['Eerste ding', 'Twee']);
+  it('a thought next to groceries keeps the model title', () => {
+    const melk: SortedItem = { ...base, title: 'melk', list: 'groceries', grocery: { canonicalName: 'milk', displayName: 'melk', quantity: null, section: 'Food' } };
+    const two = settle([{ ...base, title: 'eerste ding' }, melk], null, null, S, { text: 'eerst iets en melk' });
+    expect(two.map((i) => i.title)).toEqual(['Eerste ding', 'Melk']);
+  });
+
+  it('a capture the model split anyway is one thought, in his own words', () => {
+    const one = settle([{ ...base, title: 'eerste ding' }, { ...base, title: 'twee', list: 'personal' }], null, null, S, { text: 'eerst iets en dan twee' });
+    expect(one).toEqual([expect.objectContaining({ list: 'thoughts', title: 'Eerst iets en dan twee' })]);
   });
 });
 
