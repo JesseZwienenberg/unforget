@@ -100,33 +100,38 @@ describe('settling a long message', () => {
     expect(settled([{ ...base, list: 'thoughts' }], STORY, 'work')).toEqual([expect.objectContaining({ list: 'work', title: WHOLE })]);
   });
 
-  it('a list of groceries, or of separate tasks, is split as usual', () => {
+  it('a list of groceries is split as usual; a list of tasks is one item with every word (17 Dec)', () => {
     expect(settled(PRODUCTS.map(grocery), SHOPPING)).toHaveLength(PRODUCTS.length);
-    expect(settled(TASKS.map((title) => ({ ...base, title })), CHORES).map((i) => i.title.toLowerCase())).toEqual(TASKS.map((t) => t.toLowerCase()));
+    expect(settled(TASKS.map((title) => ({ ...base, title })), CHORES)).toEqual([expect.objectContaining({ list: 'personal', title: `W${CHORES.slice(1)}` })]);
   });
 
-  it('a split that would lose words keeps the message itself as well, with the tasks and their times', () => {
+  it('a story the model split anyway is one item with every word, and the earliest reminder', () => {
     const remindAt = '2026-12-15T09:30:00.000Z';
     const items = settled([{ ...base, title: 'Anouk bellen', remindAt }, { ...base, title: 'kleuren van de app' }], STORY);
-    expect(items.map((i) => [i.list, i.title, i.remindAt])).toEqual([
-      ['personal', 'Anouk bellen', remindAt],
-      ['personal', 'Kleuren van de app', null],
-      ['thoughts', WHOLE, null],
-    ]);
-    expect(items[2]!.topic).toBeNull();
-    // With a prefix the message stays on the list it picked; that list has no topics.
+    expect(items.map((i) => [i.list, i.title, i.remindAt])).toEqual([['personal', WHOLE, remindAt]]);
+    // With a prefix it stays on the list it picked; that list has no topics.
     const work = settled([{ ...base, title: 'een' }, { ...base, title: 'twee' }], STORY, 'work');
-    expect(work.at(-1)).toMatchObject({ list: 'work', title: WHOLE });
-    expect(work.at(-1)).not.toHaveProperty('topic');
+    expect(work).toEqual([expect.objectContaining({ list: 'work', title: WHOLE })]);
+    expect(work[0]).not.toHaveProperty('topic');
   });
 
-  it('a story the model takes for one grocery is kept', () => {
+  it('a story the model takes for one grocery is kept, as a thought next to it', () => {
     expect(settled([grocery('melk')], STORY).map((i) => i.list)).toEqual(['groceries', 'thoughts']);
   });
 
-  it('a short capture is settled as before', () => {
+  it('next to groceries, the one other item holds the message when the titles leave out too much', () => {
+    const items = settled([grocery('melk'), { ...base, title: 'Anouk bellen' }], STORY);
+    expect(items.map((i) => [i.list, i.title])).toEqual([
+      ['groceries', 'Melk'],
+      ['personal', WHOLE],
+    ]);
+  });
+
+  it('a short capture is settled as usual', () => {
     expect(settled([{ ...base, title: 'tandarts bellen' }], 'niet vergeten de tandarts te bellen')[0]!.title).toBe('Tandarts bellen');
-    expect(settled([{ ...base, title: 'een' }, { ...base, title: 'twee' }], 'een en nog veel meer woorden en dan twee')).toHaveLength(2);
+    expect(settled([{ ...base, title: 'een' }, { ...base, title: 'twee' }], 'een en nog veel meer woorden en dan twee')).toEqual([
+      expect.objectContaining({ title: 'Een en nog veel meer woorden en dan twee' }),
+    ]);
   });
 
   it('holdsMost leaves out small words and times', () => {
@@ -183,14 +188,9 @@ describe('a long message from the phone to the list', () => {
     expect(items.sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((i) => i.title.toLowerCase())).toEqual(names);
   });
 
-  it('a split that loses words leaves the tasks and the whole message', async () => {
+  it('a story the model split into tasks anyway is one item with every word', async () => {
     const task = { topic: null, remindAt: null, dueAt: null, grocery: null, confidence: 0.9, list: 'personal' };
     const { items } = await file(STORY, { misheard: [], items: [{ ...task, title: 'Anouk bellen' }, { ...task, title: 'kleuren van de app' }] });
-    expect(items.map((i) => [i.list, i.title]).sort()).toEqual([
-      ['personal', 'Anouk bellen'],
-      ['personal', 'Kleuren van de app'],
-      ['thoughts', WHOLE],
-    ]);
-    expect(new Set(items.map((i) => i.id)).size).toBe(3);
+    expect(items.map((i) => [i.list, i.title])).toEqual([['personal', WHOLE]]);
   });
 });

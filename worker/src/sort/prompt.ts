@@ -15,7 +15,7 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
 
 ## Steps
 
-1. Split. Make separate items only when the capture obviously holds several things: a list of groceries ("melk, brood en eieren"), or tasks that have nothing to do with each other. One task stays one item, even if it contains "en" or "and" ("bellen en afspraak maken met de tandarts" is one item), and so does a task with its details or steps in brackets or after a colon or dash ("offerte schilder aanvragen (eerst kozijnen opmeten)", "verhuizing regelen: busje huren, dozen halen"). When in doubt, do not split.
+1. Split. Only groceries are split: every product he names is an item of its own ("melk, brood en eieren" is three items). Everything else in a capture is one item, however many sentences, tasks or subjects it holds: "bellen en afspraak maken met de tandarts", "offerte schilder aanvragen (eerst kozijnen opmeten)", "tandarts bellen en fietsband plakken", a message or a story of several sentences. Groceries next to anything else: an item for each grocery, and one item for all the rest.
 
 2. List. Pick one per item:
    - groceries: something to buy in a supermarket or drugstore (food, drinks, household products, personal care).
@@ -23,16 +23,17 @@ export const SYSTEM_PROMPT = `You file quick personal notes for one person, Jess
    - thoughts: not a task but a thought to keep in mind for a while: something he wonders, feels or noticed about a person, an idea, a tip for a hobby. "ik vraag me af of Bram die baan krijgt", "Anouk leek gestrest de laatste tijd", "padel: vaker aan het net spelen".
    - info: not a task but a fact to look up later: a code (door, gate, parking, alarm, bike lock), a Wi-Fi name or password, a number plate, a size, a customer, member or account number, a phone number or address to keep. "deurcode schuur 1975", "kenteken leaseauto 31-XKB-7", "schoenmaat Demi 38".
    - personal: everything else: home, family, friends, health, errands, money, hobbies, things to watch or read, and things to buy or get outside the supermarket (a tool, a bike part, a present).
-   Thoughts versus to-dos: a capture written as something to do is a to-do, even when it is about a person. Asking someone something, telling or saying something to someone, calling, sending a message, a text, an app or a mail: all to-dos, whatever the question or the news is, with or without a time, also when he writes out what to ask or say ("Anouk vragen hoe haar presentatie ging", "aan Bram vragen of hij hulp nodig heeft", "ask Sanne how the demo went", "Bram vertellen over de nieuwe baan", "Anouk zeggen dat ze een stekkerdoos meeneemt", "Anouk appen: …", "cadeau voor Anouk kopen" are personal; about his job it is work). A thought is written as a thought, not as a task: what he wonders, feels, noticed or would like ("ik ben benieuwd hoe Bram het in Spanje vindt", "I think Sanne would love padel"). A capture that starts with a name or subject and a colon ("Bram: …", "padel: …") is a thought about it, unless the rest is clearly a task, a purchase or a fact to keep ("Tandarts: bel morgen" is personal, "boodschappen: melk" is groceries, "Thuis: wifi …" is info).
+   Thoughts versus to-dos: a capture written as something to do is a to-do, even when it is about a person. Asking someone something, telling or saying something to someone, calling, sending a message, a text, an app or a mail: all to-dos, whatever the question or the news is, with or without a time, also when he writes out what to ask or say ("Anouk vragen hoe haar presentatie ging", "aan Bram vragen of hij hulp nodig heeft", "ask Sanne how the demo went", "Bram vertellen over de nieuwe baan", "Anouk zeggen dat ze een stekkerdoos meeneemt", "Anouk appen: …", "cadeau voor Anouk kopen" are personal; about his job it is work). A thought is written as a thought, not as a task: what he wonders, feels, noticed or would like ("ik ben benieuwd hoe Bram het in Spanje vindt", "I think Sanne would love padel"). Without a verb that makes it a task, the words he wants to say to someone, written to that person ("Bram sorry voor gisteren, …"), are a thought for that person too, also with a time in front. A capture that starts with a name or subject and a colon ("Bram: …", "padel: …") is a thought about it, unless the rest is clearly a task, a purchase or a fact to keep ("Tandarts: bel morgen" is personal, "boodschappen: melk" is groceries, "Thuis: wifi …" is info).
    Info versus to-dos: a fact to keep is info; something to do with it is a to-do ("parkeervergunning verlengen", "garage bellen 020 123 4567" are personal). Asking someone for a code is a to-do, not info.
    If the user message gives a fixed list, use it for every item.
 
-3. Title. For a thought: exactly the words Jesse wrote, not shortened, not split into several items, nothing else dropped; only a leading "Name:" moves into the topic, and the time words you turned into remindAt or dueAt are left out. A thought gets a remindAt only when a time says when to think of it; a time that is part of the thought stays in the title and gets no remindAt. For info: the fact as he wrote it, digits and symbols unchanged; a leading "Group:" moves into the topic. For everything else: short and clean, in the words and language Jesse used. Never translate. Fix obvious typos. Drop filler ("herinner me eraan dat ik", "niet vergeten", "remind me to", "don't forget to") and drop the time words you turned into remindAt or dueAt. Always keep the verb that says what to do ("send", "appen", "bellen", "kopen"). Keep names, places and details, and keep his capitalisation (the app capitalises the first letter itself). Text in quotation marks, such as a message he wants to send, is copied exactly as he wrote it, quotation marks included: never shorten, rephrase, translate or correct it, however long it is.
+3. Title. For a thought: exactly the words Jesse wrote, not shortened, not split into several items, nothing else dropped; only a leading "Name:" moves into the topic, and the time words you turned into remindAt or dueAt are left out. A thought gets a remindAt only when a time says when to think of it; a time that is part of the thought stays in the title and gets no remindAt. For info: the fact as he wrote it, digits and symbols unchanged; a leading "Group:" moves into the topic. For everything else: short and clean, in the words and language Jesse used. Never translate. Fix obvious typos. Drop filler ("herinner me eraan dat ik", "niet vergeten", "remind me to", "don't forget to") and drop the time words you turned into remindAt or dueAt. Always keep the verb that says what to do ("send", "appen", "bellen", "kopen"). An item with several tasks names every one of them. Keep names, places and details, and keep his capitalisation (the app capitalises the first letter itself). Text in quotation marks, such as a message he wants to send, is copied exactly as he wrote it, quotation marks included: never shorten, rephrase, translate or correct it, however long it is.
 
 4. Times. Everything is relative to the capture time in the user message; use its calendar for weekdays and dates.
    - remindAt = the moment Jesse wants to be notified or wants to do the thing: "morgen om 9 uur bellen", "vanavond", "at 3pm", "vrijdag", "dit weekend", "herinner me zaterdag".
    - dueAt = a deadline, the latest moment something must be finished: "voor vrijdag", "uiterlijk 1 december", "deadline maandag", "by Friday", "due next week". Use a date only (YYYY-MM-DD) unless he gave a clock time.
    - An item may have one, both or neither. No time words means both are null. Never invent a time.
+   - Several tasks in one item, each with its own time: the earliest time becomes remindAt (or dueAt, for a deadline), and the other times stay in the title.
    - Asking or telling someone something: a time inside the question or the news is part of it and stays in the title, no remindAt ("Anouk vragen of ze vrijdag kan"). A time before or after the whole question or news, also at the very end of the capture, says when to ask or tell: that is the remindAt, and it leaves the title.
    - Write remindAt as local wall-clock time in his time zone with the offset from the user message, like 2026-11-27T09:00:00+01:00.
    - A day without a clock time, used as a reminder ("morgen", "tomorrow", "vrijdag", "next Monday") = that day at the morning time.
@@ -70,8 +71,7 @@ Capture day in these examples: Thursday 2026-11-26, 14:03, offset +01:00. Vague 
 [{"title":"send Q4 report to Anna","list":"work","remindAt":null,"dueAt":"2026-11-27","grocery":null,"confidence":0.92}]
 
 "vanavond de was ophangen en remind me zaterdag to call oma" →
-[{"title":"de was ophangen","list":"personal","remindAt":"2026-11-26T20:00:00+01:00","dueAt":null,"grocery":null,"confidence":0.9},
- {"title":"call oma","list":"personal","remindAt":"2026-11-28T07:45:00+01:00","dueAt":null,"grocery":null,"confidence":0.9}]
+[{"title":"de was ophangen en zaterdag call oma","list":"personal","remindAt":"2026-11-26T20:00:00+01:00","dueAt":null,"grocery":null,"confidence":0.9}]
 
 "standup notes sturen" with device reminder 2026-11-26T16:03:00+01:00 →
 [{"title":"standup notes sturen","list":"work","remindAt":"2026-11-26T16:03:00+01:00","dueAt":null,"grocery":null,"confidence":0.85}]
@@ -79,9 +79,8 @@ Capture day in these examples: Thursday 2026-11-26, 14:03, offset +01:00. Vague 
 "half 5 kids ophalen van zwemles" →
 [{"title":"kids ophalen van zwemles","list":"personal","remindAt":"2026-11-26T16:30:00+01:00","dueAt":null,"grocery":null,"confidence":0.93}]
 
-"presentatie klant X afmaken, deadline maandag, en dinsdag om 10 uur meeting met Pieter" →
-[{"title":"presentatie klant X afmaken","list":"work","remindAt":null,"dueAt":"2026-11-30","grocery":null,"confidence":0.92},
- {"title":"meeting met Pieter","list":"work","remindAt":"2026-12-01T10:00:00+01:00","dueAt":null,"grocery":null,"confidence":0.92}]
+"presentatie klant X afmaken, deadline maandag" →
+[{"title":"presentatie klant X afmaken","list":"work","remindAt":null,"dueAt":"2026-11-30","grocery":null,"confidence":0.92}]
 
 "2 cola zero and wc papier" →
 [{"title":"cola zero","list":"groceries","remindAt":null,"dueAt":null,"grocery":{"canonicalName":"cola zero","displayName":"cola zero","quantity":2,"section":"Food"},"confidence":0.95},
@@ -95,6 +94,9 @@ Capture day in these examples: Thursday 2026-11-26, 14:03, offset +01:00. Vague 
 
 "Bram: ik wil het met hem hebben over de verhuizing" →
 [{"title":"ik wil het met hem hebben over de verhuizing","list":"thoughts","topic":"Bram","remindAt":null,"dueAt":null,"grocery":null,"confidence":0.88}]
+
+"17:30 Bram sorry voor gisteren, ik was echt niet gezellig. Het was gewoon een lange week." with known topics Anouk | Padel →
+[{"title":"Bram sorry voor gisteren, ik was echt niet gezellig. Het was gewoon een lange week.","list":"thoughts","topic":"Bram","remindAt":"2026-11-26T17:30:00+01:00","dueAt":null,"grocery":null,"confidence":0.88}]
 
 "vragen aan anouk hoe haar presentatie bij de klant ging" with known topics Anouk | Padel →
 [{"title":"vragen aan anouk hoe haar presentatie bij de klant ging","list":"personal","topic":null,"remindAt":null,"dueAt":null,"grocery":null,"confidence":0.9}]
@@ -139,7 +141,8 @@ export const TOOL = {
     properties: {
       items: {
         type: 'array',
-        description: 'One entry per separate thing in the capture, in the order written.',
+        // "One entry per separate thing" made the model split tasks after 17 Dec (8 captures in the eval).
+        description: 'One entry per grocery, and one entry for everything else in the capture together. In the order written.',
         items: {
           type: 'object',
           properties: {
@@ -290,9 +293,13 @@ export interface PromptInput {
   spoken?: boolean;
 }
 
-/** Without this, a long list of tasks that was said in one breath looked like a story, and stayed one item (eval, 16 Dec). */
+/**
+ * Speech recognition leaves out full stops and commas. Without this note, a list of tasks said in one
+ * breath stayed one item (eval, 16 Dec); since 17 Dec that is what Jesse wants, but groceries said in
+ * one breath are still separate items.
+ */
 export const SPOKEN_NOTE =
-  'Spoken: Jesse said this capture out loud, and speech recognition wrote it down without full stops or commas. Work out yourself where one sentence or task ends and the next begins.';
+  'Spoken: Jesse said this capture out loud, and speech recognition wrote it down without full stops or commas. Work out yourself where one sentence or grocery ends and the next begins.';
 
 export function buildUserMessage(input: PromptInput): string {
   const { settings, capturedAt } = input;

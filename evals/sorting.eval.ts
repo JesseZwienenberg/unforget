@@ -26,6 +26,8 @@ interface Result {
   ms: number;
   raw: unknown;
   items: Settled[];
+  /** The model split what is not groceries, and code made it one item (17 Dec): right, but worth knowing. */
+  merged: boolean;
 }
 
 const local = (iso: string | null) => (iso ? toInputValue(iso, S.timeZone).replace('T', ' ') : null);
@@ -36,6 +38,7 @@ function compare(expected: ExpectedItem, got: Settled | undefined, n: number, te
   const say = (what: string, want: unknown, have: unknown) => p.push(`item ${n} ${what}: expected ${JSON.stringify(want)}, got ${JSON.stringify(have)}`);
   if (got.list !== expected.list) say('list', expected.list, got.list);
   if (expected.title !== undefined && !got.title.toLowerCase().includes(expected.title)) say('title', `…${expected.title}…`, got.title);
+  for (const has of expected.titleHas ?? []) if (!got.title.toLowerCase().includes(has)) say('title', `…${has}…`, got.title);
   if (expected.titleStart !== undefined && !got.title.toLowerCase().startsWith(expected.titleStart)) say('title start', `${expected.titleStart}…`, got.title);
   if (expected.titleExact !== undefined && !got.title.includes(expected.titleExact)) say('exact title', `…${expected.titleExact}…`, got.title);
   if (expected.whole && got.title.toLowerCase() !== text.toLowerCase()) say('whole text', `${text.length} characters`, `${got.title.length}: ${got.title.slice(0, 80)}`);
@@ -66,12 +69,14 @@ async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>, listene
     const text = c.spoken && canBeChecked(rest) ? await asMeant(rest, async (input) => (await listener(input, 30_000)).output, HEARD_KNOWN) : rest;
     const deviceRemindAt = parseCapture(text === rest ? c.text : text, capturedAt, S.prefixes).remindAt;
     const { output: raw } = await sorter({ text, capturedAt, settings: S, fixedList, deviceRemindAt, topics, infoTopics, fixes: c.fixes ?? [], spoken: c.spoken ?? false }, 30_000);
-    const items = settle(parseSortOutput(raw, S, text), fixedList, deviceRemindAt, S, { text, topics, infoTopics, capturedAt });
+    const answered = parseSortOutput(raw, S, text);
+    const items = settle(answered, fixedList, deviceRemindAt, S, { text, topics, infoTopics, capturedAt });
     const problems = c.expect.flatMap((e, i) => compare(e, items[i], i + 1, text));
     if (items.length !== c.expect.length) problems.unshift(`expected ${c.expect.length} items, got ${items.length}: ${items.map((i) => i.title).join(' | ')}`);
-    return { text: c.text, ok: problems.length === 0, problems, ms: Date.now() - started, raw, items };
+    const merged = fixedList !== 'groceries' && answered.filter((i) => fixedList || i.list !== 'groceries').length > 1;
+    return { text: c.text, ok: problems.length === 0, problems, ms: Date.now() - started, raw, items, merged };
   } catch (err) {
-    return { text: c.text, ok: false, problems: [`error: ${err instanceof Error ? err.message : String(err)}`], ms: Date.now() - started, raw: null, items: [] };
+    return { text: c.text, ok: false, problems: [`error: ${err instanceof Error ? err.message : String(err)}`], ms: Date.now() - started, raw: null, items: [], merged: false };
   }
 }
 
@@ -91,10 +96,13 @@ it('sorting eval set against the real model', { timeout: 600_000 }, async () => 
 
   const passed = results.filter((r) => r.ok).length;
   const times = results.map((r) => r.ms).sort((a, b) => a - b);
+  const merged = results.filter((r) => r.merged);
   const lines = [
     `## Sorting eval: ${passed} of ${results.length} correct`,
     '',
     `Response time: median ${times[Math.floor(times.length / 2)]} ms, slowest ${times[times.length - 1]} ms.`,
+    '',
+    `Split by the model, made one item by code: ${merged.length}${merged.length ? ` (${merged.map((r) => `"${r.text.slice(0, 60)}"`).join(', ')})` : ''}.`,
     '',
     ...results.filter((r) => !r.ok).flatMap((r) => [`**${r.text}**`, ...r.problems.map((p) => `- ${p}`), '']),
   ];

@@ -164,9 +164,11 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - A Snooze… button on reminders that asks 1 hour or 1 day, in the same notification (PR #81; Jesse asked for a third button on 17 Dec, Chrome allows two). Waiting for Jesse to switch it on (Settings → Notifications → Second button → "Snooze… (1 hour or 1 day)") and for his phone test: does the panel stay open after Snooze…, and is the pop-up at the top of the screen there long enough for the second tap?
 
+- Only groceries are split (PR #82; Jesse's report, 17 Dec: a message for a friend, a time in front and two sentences, became two items; he wants it as one thought, and nothing split except groceries). Everything else in a capture is one item, also several tasks; code makes sure. Words written to someone without "vragen", "zeggen", "appen" and the like are a thought for that person, with the time in front as its reminder. Sorting eval 161 and 159 of 162 (misses unrelated). The model itself still splits most captures of several tasks; code then makes one item with his words as typed, time words included. Waiting for Jesse's phone test.
+
 ## Exact next step
 
-Newest first: Jesse tests the Snooze… button (PR #81), that the app takes a notification away by itself (PR #80), snoozing from the app (PR #78), "+1 day" (PR #77), "vanavond half 12" (PR #76), ticking off (PR #75), short recordings (PR #72) and Copy message (PR #71), Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
+Newest first: Jesse tests that only groceries are split and that a message written to someone is a thought (PR #82), the Snooze… button (PR #81), that the app takes a notification away by itself (PR #80), snoozing from the app (PR #78), "+1 day" (PR #77), "vanavond half 12" (PR #76), ticking off (PR #75), short recordings (PR #72) and Copy message (PR #71), Codes on Info (PRs #68 and #69, above) and "Tidying up long recordings" above (PRs #64, #65 and #66, all three steps live since 16 Dec). Fix what he reports. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
 
 Offered to him on 16 Dec, waiting for his go:
 - **Tidying up the long recordings he already had**: set `captures.tidy` to 1 for his spoken captures of more than 50 words, in a migration. Not enough by itself: before PR #65 the sorter could put up to three words right in the item's own text, and `wholeItem` in `worker/src/tidy/apply.ts` only takes an item whose text is exactly what was heard. Let it accept those too (with a test), and leave alone what Jesse changed himself.
@@ -179,7 +181,7 @@ Offered to him on 16 Dec, waiting for his go:
 
 ## Useful commands
 
-- Test with the real AI (costs money): put a label on a pull request that says which sets, like `eval sorting` (4 cents), `eval heard` (3), `eval tidy` (4) or `eval titles covers messages` (1). The report comes back as a comment; remove and add the label to run it again. A run stops at 5 cents and all together at 10 in 24 hours. Need more, for example to compare models? Ask Jesse first, with the amount; he starts it himself (Actions → Eval → Run workflow).
+- Test with the real AI (costs money): put a label on a pull request that says which sets, like `eval sorting` (4 cents; since 17 Dec the 5-cent limit leaves its last case unasked), `eval heard` (3), `eval tidy` (4) or `eval titles covers messages` (1). The report comes back as a comment; remove and add the label to run it again. A run stops at 5 cents and all together at 10 in 24 hours. Need more, for example to compare models? Ask Jesse first, with the amount; he starts it himself (Actions → Eval → Run workflow).
 - Read a run: `gh run view <id> -R JesseZwienenberg/unforget --log`
 
 ## Known issues

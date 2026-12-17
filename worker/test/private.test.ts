@@ -165,9 +165,9 @@ describe('the private prefix on the server', () => {
   });
 
   it('made private on the phone while it was being sorted: it stays private', async () => {
-    const { capture, item } = await put('huisarts bellen');
+    const { capture, item } = await put('huisarts bellen en paracetamol');
     db.raw.prepare('UPDATE items SET private = 1 WHERE id = ?').run(item.id);
-    sortAnswer = () => out({ title: 'Huisarts bellen' }, { title: 'Apotheek bellen' });
+    sortAnswer = () => out({ title: 'Huisarts bellen' }, groc('paracetamol', 'Paracetamol'));
     await sortCapture(sortDeps(), capture.id, 1000);
     expect((await live()).map((i) => i.private)).toEqual([true, true]);
   });

@@ -176,7 +176,9 @@ describe('settle', () => {
     const device = '2026-11-26T13:13:00.000Z';
     expect(settle([{ ...base, remindAt: '2026-11-26T13:14:00.000Z' }], null, device, S)[0]!.remindAt).toBe(device);
     expect(settle([{ ...base }], null, device, S)[0]!.remindAt).toBe(device);
-    const two = settle([{ ...base, remindAt: '2026-11-26T13:14:00.000Z' }, { ...base, remindAt: '2026-11-27T06:45:00.000Z' }], null, device, S);
+    // With several items, only the one within two minutes of it (since 17 Dec: groceries and one other).
+    const melk = { ...base, list: 'groceries' as const, grocery: { canonicalName: 'milk', displayName: 'melk', quantity: null, section: 'Food' } };
+    const two = settle([{ ...melk, remindAt: '2026-11-26T13:14:00.000Z' }, { ...base, remindAt: '2026-11-27T06:45:00.000Z' }], null, device, S);
     expect(two.map((i) => i.remindAt)).toEqual([device, '2026-11-27T06:45:00.000Z']);
   });
 });
@@ -290,10 +292,10 @@ describe('what the sorter chose', () => {
   const chosen = (id: string) => db.raw.prepare('SELECT list, topic, sorted_list, sorted_topic FROM items WHERE id = ?').get(id) as Record<string, unknown>;
 
   it('is kept with each item it writes, a topic only for a thought', async () => {
-    const { capture, item } = await captureText('schroevendraaier en Anouk vragen naar haar knie');
-    answer = () => out({ title: 'schroevendraaier', list: 'personal', topic: 'Garage' }, { title: 'vragen naar haar knie', list: 'thoughts', topic: 'Anouk' });
+    const { capture, item } = await captureText('batterijen en Anouk vragen naar haar knie');
+    answer = () => out({ ...groc('battery', 'batterijen', null, 'Household'), topic: 'Garage' }, { title: 'vragen naar haar knie', list: 'thoughts', topic: 'Anouk' });
     await sortCapture(deps(), capture.id, 1000);
-    expect(chosen(item.id)).toMatchObject({ list: 'personal', sorted_list: 'personal', sorted_topic: null });
+    expect(chosen(item.id)).toMatchObject({ list: 'groceries', sorted_list: 'groceries', sorted_topic: null });
     expect(chosen(await derivedId(capture.id, 1))).toMatchObject({ list: 'thoughts', sorted_list: 'thoughts', topic: 'Anouk', sorted_topic: 'Anouk' });
   });
 
