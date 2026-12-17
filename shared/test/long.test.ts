@@ -113,6 +113,8 @@ describe('a long message in a notification', () => {
       for (const headline of [null, 'Een korte titel']) {
         expect(bytes(reminderPayload(item({ title, headline }), NOW, S))).toBeLessThan(MAX_PUSH_BYTES);
         expect(bytes(reminderPayload(item({ title: `een twee drie ${title} ${'woord '.repeat(60)}`, headline }), NOW, S))).toBeLessThan(MAX_PUSH_BYTES);
+        // The Snooze… button is the longest there is: it brings its choices along.
+        expect(bytes(reminderPayload(item({ title, headline }), NOW, { ...S, notificationButtons: ['snooze:ask', 'snooze:ask'] }))).toBeLessThan(MAX_PUSH_BYTES);
       }
       const many = Array.from({ length: 9 }, () => item({ title, remindAt: '2026-12-15T18:00:00.000Z' }));
       expect(bytes(digestPayload(many, NOW, S)!)).toBeLessThan(MAX_PUSH_BYTES);

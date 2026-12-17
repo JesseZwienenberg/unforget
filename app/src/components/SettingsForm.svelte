@@ -19,7 +19,7 @@
     { n: 0, name: 'Sun' },
   ];
   const presets = $derived([...new Set([...KNOWN_PRESETS, ...app.settings.snoozePresets])]);
-  const actions = $derived(['done', 'snooze:later', ...presets.map((p) => `snooze:${p}`)]);
+  const actions = $derived(['done', 'snooze:ask', 'snooze:later', ...presets.map((p) => `snooze:${p}`)]);
   const FADING: { key: keyof Settings['fading']; label: string; help: string }[] = [
     { key: 'personalDays', label: 'Personal, no date', help: 'days untouched' },
     { key: 'workDays', label: 'Work, no date', help: 'days untouched' },
@@ -104,7 +104,7 @@
 
   <section>
     <h3>Notifications</h3>
-    <div class="grid">
+    <div class="grid rows">
       <label
         >First button
         <select bind:value={s.notificationButtons[0]}>
@@ -216,6 +216,10 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0.6rem;
+  }
+  /* one per line: next to each other, "Snooze… (1 hour or 1 day)" would be cut off after "1 hour" */
+  .rows {
+    grid-template-columns: 1fr;
   }
   label {
     display: flex;

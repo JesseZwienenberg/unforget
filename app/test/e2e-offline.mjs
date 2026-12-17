@@ -2,9 +2,12 @@
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
+/* global NotificationEvent */
 const server = await preview({ preview: { port: 4173, strictPort: true }, logLevel: 'silent' });
 const url = 'http://localhost:4173/unforget/';
-const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] });
+// Chrome as it is on a phone. Given to the browser as a whole: the service worker doesn't see the name of a context.
+const PHONE = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36';
+const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox', `--user-agent=${PHONE}`] });
 let failed = false;
 
 try {
@@ -49,6 +52,40 @@ try {
   const expected = { title: 'oven uit', body: '⏰ 14:13 · Personal', tag: 'item-1', itemId: '1', actions: ['done', 'snooze:1h'] };
   if (JSON.stringify(shown) !== JSON.stringify(expected)) throw new Error(`notification was ${JSON.stringify(shown)}`);
 
+  // "Snooze…" asks how long. Its choices take the place of the two buttons in the same notification,
+  // which on a phone stays as it was otherwise: never closed, the same time, and no second buzz.
+  const choices = [
+    { action: 'snooze:1h', title: '1 hour' },
+    { action: 'snooze:1d', title: '1 day' },
+  ];
+  const asks = { ...push, actions: [push.actions[0], { action: 'snooze:ask', title: 'Snooze…', choices }] };
+  await cdp.send('ServiceWorker.deliverPushMessage', { origin: 'http://localhost:4173', registrationId, data: JSON.stringify(asks) });
+  /** The notifications that show, once there is one with these buttons. */
+  const withButtons = async (buttons) => {
+    let all = [];
+    for (let i = 0; i < 50 && all[0]?.buttons !== buttons; i++) {
+      if (i) await page.waitForTimeout(100);
+      all = await page.evaluate(async () => {
+        const notes = await (await navigator.serviceWorker.ready).getNotifications();
+        return notes.map((n) => ({ title: n.title, body: n.body, tag: n.tag, at: n.timestamp, buzz: n.renotify, buttons: n.actions.map((a) => a.title).join('/') }));
+      });
+    }
+    if (all.length !== 1 || all[0].buttons !== buttons) throw new Error(`expected one notification with ${buttons}, got ${JSON.stringify(all)}`);
+    return all[0];
+  };
+  const before = await withButtons('Done/Snooze…');
+  const closed = await context.serviceWorkers()[0].evaluate(async () => {
+    const [notification] = await self.registration.getNotifications();
+    let closed = false;
+    notification.close = () => (closed = true);
+    self.dispatchEvent(new NotificationEvent('notificationclick', { notification, action: 'snooze:ask' }));
+    return closed;
+  });
+  if (closed) throw new Error('"Snooze…" closed the notification before asking');
+  const after = await withButtons('1 hour/1 day');
+  const same = { ...before, buttons: '1 hour/1 day', buzz: false };
+  if (!before.buzz || JSON.stringify(after) !== JSON.stringify(same)) throw new Error(`"Snooze…" made ${JSON.stringify(after)} of ${JSON.stringify(before)}`);
+
   // The text-field test (idea 7, step 1): a tap on its action shows a second notification with
   // the outcome. Whether this Chrome passes typed words on depends on its version and flags, so
   // both outcomes are accepted, as long as the answer matches what the service worker got.
@@ -62,7 +99,6 @@ try {
       const actions = [{ action: 'text-test', type: 'text', title: 'Type here' }];
       await reg.showNotification('Test', { tag: 'unforget-text-test', data: { kind: 'text-test', itemId: null, actions }, actions });
     });
-    /* global NotificationEvent */
     const passesWords = await context.serviceWorkers()[0].evaluate(async () => {
       const notification = (await self.registration.getNotifications()).find((n) => n.data.kind === 'text-test');
       self.dispatchEvent(new NotificationEvent('notificationclick', { notification, action: 'text-test', reply: 'na het eten' }));

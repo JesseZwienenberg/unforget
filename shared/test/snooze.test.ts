@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isLate, reminderPayload } from '../src/notify';
-import { DEFAULT_SETTINGS } from '../src/settings';
-import { actionLabel, atLocalTime, laterMoment, resolveSnooze, snoozeLabel, snoozeOptions } from '../src/snooze';
-import { withDefaults } from '../src/settings';
+import { DEFAULT_SETTINGS, isAction, withDefaults } from '../src/settings';
+import { actionLabel, ASK_CHOICES, atLocalTime, laterMoment, resolveSnooze, snoozeLabel, snoozeOptions, snoozePreset } from '../src/snooze';
 import { formatWhen, localClock } from '../src/time';
 
 const S = DEFAULT_SETTINGS; // Europe/Amsterdam, morning 07:45, evening 20:00
@@ -84,6 +83,49 @@ describe('the Later button picks the moment', () => {
 
   it('has a name in Settings', () => {
     expect(actionLabel('snooze:later')).toBe('Later (picks the moment)');
+  });
+});
+
+describe('the Snooze… button', () => {
+  const settings = withDefaults({ notificationButtons: ['done', 'snooze:ask'] });
+  const reminder = { id: 'x', title: 'Zorgverzekering vergelijken', list: 'personal' as const, remindAt: '2026-11-27T09:40:00.000Z' };
+
+  it('can be picked in Settings, where it says what it asks', () => {
+    expect(settings.notificationButtons).toEqual(['done', 'snooze:ask']);
+    // Through storage and the server, and read again there.
+    expect(withDefaults(JSON.parse(JSON.stringify(settings))).notificationButtons).toEqual(['done', 'snooze:ask']);
+    expect(actionLabel('snooze:ask')).toBe('Snooze… (1 hour or 1 day)');
+  });
+
+  it('goes out with what it asks; the other buttons ask nothing', () => {
+    const now = at('2026-11-27T09:40:00.000Z');
+    expect(reminderPayload(reminder, now, settings).actions).toStrictEqual([
+      { action: 'done', title: 'Done' },
+      {
+        action: 'snooze:ask',
+        title: 'Snooze…',
+        choices: [
+          { action: 'snooze:1h', title: '1 hour' },
+          { action: 'snooze:1d', title: '1 day' },
+        ],
+      },
+    ]);
+    const others = withDefaults({ notificationButtons: ['snooze:1d', 'snooze:later'] });
+    expect(reminderPayload(reminder, now, others).actions.some((a) => 'choices' in a)).toBe(false);
+  });
+
+  it('asks no more than fits on a notification, and only what the server can do', () => {
+    expect(ASK_CHOICES).toHaveLength(2);
+    for (const { action } of ASK_CHOICES) {
+      expect(isAction(action)).toBe(true);
+      expect(resolveSnooze(snoozePreset(action)!, at('2026-11-27T09:45:00.000Z'), S, reminder)).not.toBeNull();
+    }
+  });
+
+  it('is a question and not a time', () => {
+    expect(resolveSnooze('ask', at('2026-11-27T09:45:00.000Z'), S, reminder)).toBeNull();
+    // So it is no option for the snooze sheet either.
+    expect(withDefaults({ snoozePresets: ['1h', 'ask'], oneDayOffered: true }).snoozePresets).toEqual(['1h']);
   });
 });
 

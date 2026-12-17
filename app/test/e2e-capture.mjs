@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
+/* global NotificationEvent */
 const APP = 'http://localhost:4173/unforget/';
 const API = 'http://localhost:8787';
 const TOKEN = 'e2e-token';
@@ -584,6 +585,104 @@ try {
   if (await oneDay.isChecked()) throw new Error('"+1 day" came back after it was switched off');
   await phone.settings.getByText('+1 day', { exact: true }).click();
   await phone.saveSettings();
+  await phone.synced();
+
+  step('notifications: "Snooze…" can be a button; pressed, it asks "1 hour" or "1 day" and the server does it');
+  await phone.openSettings();
+  await phone.settings.getByLabel('Second button').selectOption({ label: 'Snooze… (1 hour or 1 day)' });
+  await phone.saveSettings();
+  await phone.synced();
+  const chosen = (await server({ since: 0 })).settings.value.notificationButtons.join();
+  if (chosen !== 'done,snooze:ask') throw new Error(`the buttons on the server: ${chosen}`);
+  await phone.context.grantPermissions(['clipboard-read', 'clipboard-write', 'notifications'], { origin });
+  const devtools = await phone.context.newCDPSession(phone.page);
+  const registrationId = await new Promise((resolve) => {
+    devtools.on('ServiceWorker.workerRegistrationUpdated', (e) => e.registrations[0] && resolve(e.registrations[0].registrationId));
+    void devtools.send('ServiceWorker.enable');
+  });
+  /** A reminder that goes off, with the message the server sends for it (its form is checked in snooze.test.ts). */
+  const goesOff = async (title) => {
+    const item = await goneOff(title);
+    const choices = [
+      { action: 'snooze:1h', title: '1 hour' },
+      { action: 'snooze:1d', title: '1 day' },
+    ];
+    const actions = [
+      { action: 'done', title: 'Done' },
+      { action: 'snooze:ask', title: 'Snooze…', choices },
+    ];
+    const data = JSON.stringify({ kind: 'reminder', title, body: '⏰ 14:13 · Personal', tag: `item-${item.id}`, itemId: item.id, actions });
+    await devtools.send('ServiceWorker.deliverPushMessage', { origin, registrationId, data });
+    return item;
+  };
+  /** Presses a button on its notification, or (with no action) the notification itself. */
+  const press = (item, action = '') =>
+    phone.context.serviceWorkers()[0].evaluate(
+      async ([tag, action]) => {
+        const [notification] = await self.registration.getNotifications({ tag });
+        const event = new NotificationEvent('notificationclick', { notification, action });
+        let work = null;
+        event.waitUntil = (promise) => (work = promise); // Chrome refuses the real one on a press it didn't see itself
+        self.dispatchEvent(event);
+        await work;
+      },
+      [`item-${item.id}`, action],
+    );
+  /** What the notifications say, with their buttons, within a few seconds. */
+  const notes = async (wanted, after) => {
+    let now = null;
+    for (let i = 0; i < 50 && now !== wanted; i++) {
+      if (i) await phone.page.waitForTimeout(100);
+      now = await phone.page.evaluate(async () => {
+        const all = await (await navigator.serviceWorker.ready).getNotifications();
+        return all.map((n) => `${n.title} · ${n.body} [${n.actions.map((a) => a.title).join('] [')}]`).join('\n');
+      });
+    }
+    if (now !== wanted) throw new Error(`notifications after ${after}:\n${now || 'none'}\nexpected:\n${wanted || 'none'}`);
+  };
+  const itemNow = async (item) => (await server({ since: 0 })).items.find((i) => i.id === item.id);
+
+  const tomorrow = await goesOff('Melding morgen');
+  await notes('Melding morgen · ⏰ 14:13 · Personal [Done] [Snooze…]', 'a push message');
+  await press(tomorrow, 'snooze:ask');
+  await notes('Melding morgen · ⏰ 14:13 · Personal [1 hour] [1 day]', 'pressing Snooze…');
+  // This Chrome is one on a computer, where the press took the notification off the screen (e2e-offline.mjs is a phone).
+  const comesUp = await phone.page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications())[0].renotify);
+  if (!comesUp) throw new Error('on a computer the question does not come up on the screen');
+  await press(tomorrow, 'snooze:1d');
+  await notes('', 'choosing 1 day');
+  const nextDay = await itemNow(tomorrow);
+  const gap = (Date.parse(nextDay.remindAt) - Date.parse(tomorrow.remindAt)) / 3_600_000; // 23 or 25 when the clocks change
+  if (clock(nextDay.remindAt) !== clock(tomorrow.remindAt) || gap < 23 || gap > 25) throw new Error(`"1 day" moved ${tomorrow.remindAt} to ${nextDay.remindAt}`);
+
+  // Without a connection it still asks; the answer can't be saved, so the reminder is back as it was.
+  const hourLater = await goesOff('Melding straks');
+  await notes('Melding straks · ⏰ 14:13 · Personal [Done] [Snooze…]', 'a second push message');
+  await phone.context.setOffline(true);
+  await press(hourLater, 'snooze:ask');
+  await notes('Melding straks · ⏰ 14:13 · Personal [1 hour] [1 day]', 'pressing Snooze… offline');
+  await press(hourLater, 'snooze:1h');
+  await notes('Melding straks · Not saved: No connection. Tap to open Unforget. [Done] [Snooze…]', 'choosing 1 hour offline');
+  await phone.context.setOffline(false);
+  await press(hourLater, 'snooze:ask');
+  await press(hourLater, 'snooze:1h');
+  await notes('', 'choosing 1 hour back online');
+  const minutes = (Date.parse((await itemNow(hourLater)).remindAt) - Date.now()) / 60_000;
+  if (minutes < 58 || minutes > 61) throw new Error(`"1 hour" is ${minutes} minutes away`);
+
+  // Done after all: a tap on the notification opens the app, with everything on the sheet.
+  const afterAll = await goesOff('Melding toch klaar');
+  await notes('Melding toch klaar · ⏰ 14:13 · Personal [Done] [Snooze…]', 'a third push message');
+  await press(afterAll, 'snooze:ask');
+  await press(afterAll);
+  await sheet.getByText('Melding toch klaar').waitFor({ timeout: 10000 });
+  await notes('', 'tapping the notification itself');
+  await sheet.getByRole('button', { name: 'Done', exact: true }).click();
+  for (let i = 0; i < 50 && (await itemNow(afterAll)).status !== 'done'; i++) await phone.page.waitForTimeout(100);
+  if ((await itemNow(afterAll)).status !== 'done') throw new Error('Done on the sheet did not reach the server');
+  for (const item of [tomorrow, hourLater, afterAll]) await put({ ...item, deletedAt: new Date().toISOString() });
+  await phone.context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+  await phone.page.reload();
   await phone.synced();
 
   step('thoughts: "t Anouk: …" starts a topic, "Anouk: …" then files straight into it, without the sorter');
