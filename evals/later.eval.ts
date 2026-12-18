@@ -34,7 +34,7 @@ async function run(c: LaterCase, reader: ReturnType<typeof createLaterReader>): 
   try {
     const { output } = await reader({ text: c.text, now, remindAt: local(c.set).toISOString(), settings: S }, 30_000);
     const got = show(parseLaterOutput(output, now, S.timeZone));
-    const wanted = c.expect === null ? [null] : Array.isArray(c.expect) ? c.expect : [c.expect];
+    const wanted: (string | null)[] = c.expect === null ? [null] : Array.isArray(c.expect) ? c.expect : [c.expect];
     return { case: c, got, ok: wanted.includes(got), ms: Date.now() - started };
   } catch (err) {
     return { case: c, got: null, ok: false, error: err instanceof Error ? err.message : String(err), ms: Date.now() - started };
