@@ -7,7 +7,7 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export const SETS = ['sorting', 'heard', 'titles', 'covers', 'messages', 'tidy'];
+export const SETS = ['sorting', 'heard', 'titles', 'covers', 'messages', 'tidy', 'later'];
 export const RUN_CENTS = 5;
 export const DAY_CENTS = 10;
 /** Too little to find anything out with. */
