@@ -3,7 +3,7 @@
 // Scope is /unforget/ only; another app lives on the same origin, so every cache
 // name carries the "unforget-" prefix and we never touch anything else.
 import type { PushAction } from '$shared/notify'; // a type only: this stays one self-contained file
-import { TEXT_TEST_KIND, TEXT_TEST_TAG, textTestResult } from './lib/texttest-result';
+import { LATER_ACTION, laterNote, SHOWN_MS, type LaterAnswer } from './lib/later-note';
 
 declare const self: ServiceWorkerGlobalScope;
 // Filled in after the build by app/build/precache.ts.
@@ -75,6 +75,8 @@ interface NoteData {
   kind: string;
   itemId: string | null;
   actions: PushAction[];
+  /** The text it came with, kept when a reason is put on top (Later… not understood). */
+  body?: string;
 }
 
 function show(title: string, body: string, tag: string, data: NoteData, asked: object = {}): Promise<void> {
@@ -92,16 +94,6 @@ function show(title: string, body: string, tag: string, data: NoteData, asked: o
   return self.registration.showNotification(title, options);
 }
 
-/**
- * A button that asks something, like "Snooze…": the same notification, with the choices as its
- * buttons. `data` keeps the first two, so a choice that could not be saved brings those back.
- * On the phone the notification changes where it is, without a second buzz or a new time. On a
- * computer a press takes it off the screen, so there it has to come up again.
- */
-function ask(note: Notification, choices: PushAction[]): Promise<void> {
-  const { timestamp } = note as Notification & { timestamp?: number };
-  return show(note.title, note.body, note.tag, note.data as NoteData, { actions: choices, timestamp, renotify: !/Android/.test(navigator.userAgent) });
-}
 
 self.addEventListener('push', (event) => {
   let push: PushData | null;
@@ -158,25 +150,30 @@ async function openApp(itemId: string | null): Promise<void> {
   await self.clients.openWindow(itemId ? `${scope()}?item=${encodeURIComponent(itemId)}` : scope());
 }
 
+/** Sends a button press to the server. */
+async function post(itemId: string | null, body: object): Promise<LaterAnswer> {
+  const config = await readConfig();
+  if (!config || !itemId) return { failure: 'This device is not connected.' };
+  try {
+    const res = await fetch(`${config.api}/v1/items/${itemId}/action`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${config.token}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const answer = res.ok ? ((await res.json().catch(() => ({}))) as { when?: string | null }) : {};
+    return { status: res.status, when: answer.when ?? null };
+  } catch {
+    return { failure: 'No connection.' };
+  }
+}
+
 /** A button on the notification: tell the server, without opening the app. Never fails silently. */
 async function act(note: Notification, action: string): Promise<void> {
   const data = note.data as NoteData;
-  const config = await readConfig();
+  const answer = await post(data.itemId, { action });
   let failure = '';
-  if (!config || !data.itemId) {
-    failure = 'This device is not connected.';
-  } else {
-    try {
-      const res = await fetch(`${config.api}/v1/items/${data.itemId}/action`, {
-        method: 'POST',
-        headers: { authorization: `Bearer ${config.token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ action }),
-      });
-      if (!res.ok) failure = res.status === 404 ? 'That item no longer exists.' : `The server said ${res.status}.`;
-    } catch {
-      failure = 'No connection.';
-    }
-  }
+  if ('failure' in answer) failure = answer.failure;
+  else if (answer.status < 200 || answer.status >= 300) failure = answer.status === 404 ? 'That item no longer exists.' : `The server said ${answer.status}.`;
   if (failure) {
     // Put the reminder back with the reason, so it is not lost.
     await show(note.title, `Not saved: ${failure} Tap to open Unforget.`, note.tag, data);
@@ -185,23 +182,52 @@ async function act(note: Notification, action: string): Promise<void> {
   for (const client of await appWindows()) client.postMessage({ type: 'sync' });
 }
 
+/**
+ * "Later…": the words typed into the notification go to the server. The same notification then
+ * says where the reminder went, quietly, and goes after a few seconds. When the words are no
+ * moment it stays, with the reason on top and the text field, so he can type again; the reminder
+ * keeps its time.
+ */
+const SNOOZED = 'snoozed';
+
+async function later(note: Notification, typed: string): Promise<void> {
+  const data = note.data as NoteData;
+  const result = laterNote(await post(data.itemId, { action: LATER_ACTION, text: typed }), typed);
+  const { timestamp } = note as Notification & { timestamp?: number };
+  const quiet = { timestamp, renotify: false, silent: true };
+  const body = data.body ?? note.body;
+  if (!result.done) {
+    await show(note.title, `${result.body}\n${body}`, note.tag, { ...data, body }, quiet);
+    return;
+  }
+  // Its own kind: the app takes away notifications of reminders it sees dealt with (closeReminders),
+  // and this one should first say where the reminder went.
+  await show(note.title, result.body, note.tag, { ...data, kind: SNOOZED, actions: [] }, { ...quiet, actions: [] });
+  for (const client of await appWindows()) client.postMessage({ type: 'sync' });
+  await new Promise((resolve) => setTimeout(resolve, SHOWN_MS));
+  for (const shown of await self.registration.getNotifications({ tag: note.tag })) {
+    // Only the confirmation: a new reminder for this item may have come in meanwhile.
+    if ((shown.data as NoteData | null)?.kind === SNOOZED) shown.close();
+  }
+}
+
 self.addEventListener('notificationclick', (event) => {
   const note = event.notification;
   const data = (note.data ?? { kind: 'reminder', itemId: null, actions: [] }) as NoteData;
-  const choices = data.actions.find((a) => a.action === event.action)?.choices;
-  if (choices) {
-    event.waitUntil(ask(note, choices)); // not closed first: that would take it out of the panel
+  if (event.action === LATER_ACTION) {
+    // `reply` (the words typed into the notification) is not in TypeScript's NotificationEvent yet.
+    const typed = ((event as NotificationEvent & { reply?: string | null }).reply ?? '').trim();
+    // Not closed first: the notification itself answers. A Chrome that shows a plain button
+    // instead of a text field (or an older Snooze… notification) sends no words: open the sheet.
+    if (typed) {
+      event.waitUntil(later(note, typed));
+      return;
+    }
+    note.close();
+    event.waitUntil(openApp(data.itemId));
     return;
   }
   note.close();
-  if (data.kind === TEXT_TEST_KIND) {
-    // `reply` (the words typed into the notification) is not in TypeScript's NotificationEvent yet.
-    const reply = (event as NotificationEvent & { reply?: string | null }).reply;
-    const result = textTestResult(event.action, reply, 'reply' in NotificationEvent.prototype);
-    // Its own tag: closing the test notification above could otherwise take the answer with it.
-    event.waitUntil(show(result.title, result.body, `${TEXT_TEST_TAG}-result`, { kind: 'test-result', itemId: null, actions: [] }));
-    return;
-  }
   event.waitUntil(event.action ? act(note, event.action) : openApp(data.kind === 'reminder' ? data.itemId : null));
 });
 

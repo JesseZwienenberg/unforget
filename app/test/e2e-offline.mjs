@@ -52,69 +52,48 @@ try {
   const expected = { title: 'oven uit', body: '⏰ 14:13 · Personal', tag: 'item-1', itemId: '1', actions: ['done', 'snooze:1h'] };
   if (JSON.stringify(shown) !== JSON.stringify(expected)) throw new Error(`notification was ${JSON.stringify(shown)}`);
 
-  // "Snooze…" asks how long. Its choices take the place of the two buttons in the same notification,
-  // which on a phone stays as it was otherwise: never closed, the same time, and no second buzz.
-  const choices = [
-    { action: 'snooze:1h', title: '1 hour' },
-    { action: 'snooze:1d', title: '1 day' },
-  ];
-  const asks = { ...push, actions: [push.actions[0], { action: 'snooze:ask', title: 'Snooze…', choices }] };
-  await cdp.send('ServiceWorker.deliverPushMessage', { origin: 'http://localhost:4173', registrationId, data: JSON.stringify(asks) });
-  /** The notifications that show, once there is one with these buttons. */
-  const withButtons = async (buttons) => {
+  // "Later…" is a text field. Words typed there go to the server; when that can't be done (here:
+  // no server at all), the same notification stays where it is with the reason on top and its
+  // buttons: never closed, the same time, and no second buzz. The words come as Chrome on a phone
+  // passes them; this Chrome may not, so they are put on the event by hand.
+  const later = { action: 'snooze:ask', title: 'Later…', type: 'text', placeholder: '2 uur, morgen, na het eten…' };
+  const typed = { ...push, actions: [push.actions[0], later] };
+  await cdp.send('ServiceWorker.deliverPushMessage', { origin: 'http://localhost:4173', registrationId, data: JSON.stringify(typed) });
+  /** The notifications that show, once there is one that says `body`, with the buttons Done and Later…. */
+  const saying = async (body) => {
     let all = [];
-    for (let i = 0; i < 50 && all[0]?.buttons !== buttons; i++) {
+    for (let i = 0; i < 50 && (all[0]?.body !== body || all[0]?.buttons !== 'Done/Later…'); i++) {
       if (i) await page.waitForTimeout(100);
       all = await page.evaluate(async () => {
         const notes = await (await navigator.serviceWorker.ready).getNotifications();
         return notes.map((n) => ({ title: n.title, body: n.body, tag: n.tag, at: n.timestamp, buzz: n.renotify, buttons: n.actions.map((a) => a.title).join('/') }));
       });
     }
-    if (all.length !== 1 || all[0].buttons !== buttons) throw new Error(`expected one notification with ${buttons}, got ${JSON.stringify(all)}`);
+    if (all.length !== 1 || all[0].body !== body || all[0].buttons !== 'Done/Later…') throw new Error(`expected one notification saying ${JSON.stringify(body)}, got ${JSON.stringify(all)}`);
     return all[0];
   };
-  const before = await withButtons('Done/Snooze…');
-  const closed = await context.serviceWorkers()[0].evaluate(async () => {
-    const [notification] = await self.registration.getNotifications();
-    let closed = false;
-    notification.close = () => (closed = true);
-    self.dispatchEvent(new NotificationEvent('notificationclick', { notification, action: 'snooze:ask' }));
-    return closed;
+  const before = await saying('⏰ 14:13 · Personal');
+  const typeInto = (words) =>
+    context.serviceWorkers()[0].evaluate(async (words) => {
+      const [notification] = await self.registration.getNotifications();
+      let closed = false;
+      notification.close = () => (closed = true);
+      const event = new NotificationEvent('notificationclick', { notification, action: 'snooze:ask' });
+      Object.defineProperty(event, 'reply', { value: words });
+      self.dispatchEvent(event);
+      return closed;
+    }, words);
+  if (await typeInto('2 uur')) throw new Error('"Later…" closed the notification before the answer');
+  const after = await saying('Not snoozed: This device is not connected.\n⏰ 14:13 · Personal');
+  const same = { ...before, body: after.body, buzz: false };
+  if (JSON.stringify(after) !== JSON.stringify(same)) throw new Error(`"Later…" made ${JSON.stringify(after)} of ${JSON.stringify(before)}`);
+  // Typed again: the reason is replaced, not stacked.
+  await typeInto('morgen');
+  await page.waitForTimeout(300);
+  await saying('Not snoozed: This device is not connected.\n⏰ 14:13 · Personal');
+  await page.evaluate(async () => {
+    for (const n of await (await navigator.serviceWorker.ready).getNotifications()) n.close();
   });
-  if (closed) throw new Error('"Snooze…" closed the notification before asking');
-  const after = await withButtons('1 hour/1 day');
-  const same = { ...before, buttons: '1 hour/1 day', buzz: false };
-  if (!before.buzz || JSON.stringify(after) !== JSON.stringify(same)) throw new Error(`"Snooze…" made ${JSON.stringify(after)} of ${JSON.stringify(before)}`);
-
-  // The text-field test (idea 7, step 1): a tap on its action shows a second notification with
-  // the outcome. Whether this Chrome passes typed words on depends on its version and flags, so
-  // both outcomes are accepted, as long as the answer matches what the service worker got.
-  // The made-up tap is tried up to three times: now and then Chrome drops the first one.
-  let outcome = null;
-  let wanted = '';
-  for (let attempt = 1; attempt <= 3 && !outcome; attempt++) {
-    await page.evaluate(async () => {
-      const reg = await navigator.serviceWorker.ready;
-      for (const n of await reg.getNotifications()) n.close();
-      const actions = [{ action: 'text-test', type: 'text', title: 'Type here' }];
-      await reg.showNotification('Test', { tag: 'unforget-text-test', data: { kind: 'text-test', itemId: null, actions }, actions });
-    });
-    const passesWords = await context.serviceWorkers()[0].evaluate(async () => {
-      const notification = (await self.registration.getNotifications()).find((n) => n.data.kind === 'text-test');
-      self.dispatchEvent(new NotificationEvent('notificationclick', { notification, action: 'text-test', reply: 'na het eten' }));
-      return 'reply' in NotificationEvent.prototype;
-    });
-    wanted = passesWords ? 'Unforget received: “na het eten”' : 'This Chrome shows a plain button, not a text field.';
-    for (let i = 0; i < 50 && !outcome; i++) {
-      outcome = await page.evaluate(async () => {
-        const n = (await (await navigator.serviceWorker.ready).getNotifications()).find((x) => x.data.kind === 'test-result');
-        return n ? { title: n.title, body: n.body } : null;
-      });
-      if (!outcome) await page.waitForTimeout(100);
-    }
-    if (!outcome) console.log(`text-field test: no answer on attempt ${attempt}`);
-  }
-  if (outcome?.body !== wanted) throw new Error(`text-field test said ${JSON.stringify(outcome)}, expected "${wanted}"`);
 
   await context.setOffline(true);
   await page.reload();

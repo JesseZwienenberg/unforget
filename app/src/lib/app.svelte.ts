@@ -17,7 +17,6 @@ import { downloadJson } from './export';
 import { CUT_OFF, feel, SAVED, SAVED_WITH_TIME } from './feel';
 import { cleanUrl, parseOpenItem, parseSetupLink, parseShare } from './launch';
 import { closeReminders, currentPushState, sendTest, subscribe, type PushState } from './push';
-import { textTestNotification } from './texttest';
 import { registerServiceWorker, requestPersistentStorage, type ShellStatus } from './pwa';
 import type { Config, Storage } from './storage/types';
 import { OfflineError, runSync, UnauthorizedError } from './sync';
@@ -331,21 +330,6 @@ class App {
           : r.delivered === r.devices
             ? `Sent to ${r.devices} ${r.devices === 1 ? 'device' : 'devices'}. It should appear within a few seconds.`
             : `Sent to ${r.delivered} of ${r.devices} devices. Problem: ${r.errors[0] ?? 'unknown'}`;
-    } catch (err) {
-      this.pushNote = `Test failed: ${err instanceof Error ? err.message : String(err)}`;
-    } finally {
-      this.pushBusy = false;
-    }
-  }
-
-  /** Idea 7, step 1: shows a notification with a text field, to see whether this phone can do that. */
-  async testTextField(): Promise<void> {
-    this.pushBusy = true;
-    this.pushNote = null;
-    try {
-      const { title, options } = textTestNotification();
-      await (await navigator.serviceWorker.ready).showNotification(title, options as NotificationOptions);
-      this.pushNote = 'Look at the notification: tap "Type here", write a few words and send. A second notification tells you what arrived.';
     } catch (err) {
       this.pushNote = `Test failed: ${err instanceof Error ? err.message : String(err)}`;
     } finally {

@@ -57,10 +57,15 @@ good moment from your own times (Personal on a workday: this evening; late at ni
 morning; Work: this afternoon or the next workday morning, never the weekend). A reminder that reaches the server after its
 time is sent at once, marked late. Phone settings that matter: [docs/PHONE.md](docs/PHONE.md).
 
-Chrome shows no more than two buttons on a notification from a web app. Another choice in Settings,
-**Snooze… (1 hour or 1 day)**, makes room for a third: pressing it turns the two buttons of that same
-notification into **1 hour** and **1 day**, without opening the app. Tapping the notification itself
-still opens the sheet with everything on it, Done included.
+Another choice in Settings, **Later… (you type when)**, makes that button a text field: type how
+long or until when, right in the notification, and send. An amount counts from now ("2 uur",
+"30 min"; "1 dag" keeps the reminder's own time), a clock time needs "om" or a colon ("om 4 uur",
+"14:30", "kwart over 7"), and code reads those at once. Anything else ("morgen", "na het eten",
+"zaterdagavond") goes to Claude Haiku, with your own morning, afternoon and evening times and
+without the reminder's text. The notification then says "Snoozed to 19:30 ✓" for a few seconds and
+goes. Words that are no moment leave the reminder as it was; the notification says so and keeps the
+field. A Chrome that shows a plain button instead (on a computer) opens the snooze sheet. Tapping the
+notification itself still opens the sheet with everything on it, Done included.
 
 Dealing with a reminder in the app (ticking it off, snoozing, moving or deleting it) also takes
 its notification away, as soon as the change is synced. On another device it goes the next time

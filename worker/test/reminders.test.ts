@@ -224,19 +224,14 @@ describe('notification buttons', () => {
     expect(await applyAction(db.d1, item.id, 'snooze:1d', at(50), DEFAULT_SETTINGS)).toMatchObject(snoozed);
   });
 
-  it('Snooze… goes out with its choices, and each of them does what it says', async () => {
+  it('Later… goes out as a text field, and what is typed there moves the reminder', async () => {
     await subscribe(PHONE);
-    const asks = withDefaults({ notificationButtons: ['done', 'snooze:ask'] });
-    const until: Record<string, string> = {};
-    for (const n of [0, 1]) {
-      const item = await add(`p vraag ${n}`, iso(10)); // 14:10 local
-      await deliverDueReminders(db.d1, send, at(10), asks);
-      const { action, title } = sent[n]!.payload.actions[1]!.choices![n]!;
-      const result = await applyAction(db.d1, item.id, action, at(45), asks);
-      expect(result).toMatchObject({ ok: true, item: { notifiedAt: null, status: 'open' } });
-      until[title] = row(item.id).remind_at as string;
-    }
-    expect(until).toEqual({ '1 hour': iso(45, 14), '1 day': '2026-11-28T13:10:00.000Z' });
+    const typed = withDefaults({ notificationButtons: ['done', 'snooze:ask'] });
+    const item = await add('p vraag', iso(10)); // 14:10 local
+    await deliverDueReminders(db.d1, send, at(10), typed);
+    expect(sent[0]!.payload.actions[1]).toMatchObject({ action: 'snooze:ask', title: 'Later…', type: 'text' });
+    const result = await applyAction(db.d1, item.id, 'snooze:ask', at(45), typed, { text: '2 uur', reader: null });
+    expect(result).toMatchObject({ ok: true, item: { remindAt: iso(45, 15), notifiedAt: null, status: 'open' } });
   });
 
   it('snooze presets use the settings', async () => {
