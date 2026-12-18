@@ -289,11 +289,15 @@ export function groceryView(items: Item[], settings: Settings): { starred: Item[
 /**
  * The grocery details that go with an edited item. Renaming a grocery also renames
  * what de-duplication matches on; moving it off the grocery list drops the details.
+ * `section` is given only when it was picked in the edit sheet: an item moved to Groceries
+ * by hand then gets details of its own; otherwise the stored section stays as it was.
  */
-export function groceryAfterEdit(old: Item, title: string, list: ListId): Item['grocery'] {
-  if (list !== 'groceries' || !old.grocery) return null;
-  if (title === old.title) return old.grocery;
-  return { ...old.grocery, displayName: title, canonicalName: title.trim().toLowerCase() };
+export function groceryAfterEdit(old: Item, title: string, list: ListId, section?: string): Item['grocery'] {
+  if (list !== 'groceries') return null;
+  const base = old.grocery ?? (section ? { canonicalName: title.trim().toLowerCase(), displayName: title, quantity: null, section } : null);
+  if (!base) return null;
+  const named = title === old.title ? base : { ...base, displayName: title, canonicalName: title.trim().toLowerCase() };
+  return section && section !== named.section ? { ...named, section } : named;
 }
 
 export function groceryKey(item: Item): string {

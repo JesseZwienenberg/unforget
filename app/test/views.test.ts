@@ -280,6 +280,27 @@ describe('groceryView', () => {
     expect(groceryAfterEdit(item('p iets'), 'Iets anders', 'groceries')).toBeNull();
   });
 
+  it('a section picked in the edit sheet is stored, also with a new name, and left alone when not picked', () => {
+    const old = item('g schwarzwalder schinken', { grocery: { canonicalName: 'black forest ham', displayName: 'Schwarzwalder schinken', quantity: 2, section: 'Other' } });
+    expect(groceryAfterEdit(old, old.title, 'groceries', 'Food')).toEqual({ ...old.grocery, section: 'Food' });
+    expect(groceryAfterEdit(old, 'Schwarzwälder Schinken', 'groceries', 'Food')).toEqual({ canonicalName: 'schwarzwälder schinken', displayName: 'Schwarzwälder Schinken', quantity: 2, section: 'Food' });
+    // An old section name is kept as stored unless another section was picked.
+    const dairy = item('g melk', { grocery: { canonicalName: 'milk', displayName: 'Melk', quantity: null, section: 'Dairy & eggs' } });
+    expect(groceryAfterEdit(dairy, dairy.title, 'groceries')).toBe(dairy.grocery);
+    // Moving off the list still drops the details, whatever was picked.
+    expect(groceryAfterEdit(old, old.title, 'personal', 'Food')).toBeNull();
+  });
+
+  it('an item moved to Groceries by hand gets details of its own once a section is picked', () => {
+    const moved = item('p schwarzwalder schinken');
+    expect(groceryAfterEdit(moved, moved.title, 'groceries', 'Food')).toEqual({ canonicalName: 'schwarzwalder schinken', displayName: 'Schwarzwalder schinken', quantity: null, section: 'Food' });
+    expect(groceryAfterEdit(moved, moved.title, 'groceries')).toBeNull();
+    // It then shows under Food instead of Other.
+    const shown = { ...moved, list: 'groceries' as const, grocery: groceryAfterEdit(moved, moved.title, 'groceries', 'Food') };
+    expect(groceryView([shown], DEFAULT_SETTINGS).sections.map((s) => s.name)).toEqual(['Food']);
+    expect(groceryView([{ ...moved, list: 'groceries' }], DEFAULT_SETTINGS).sections.map((s) => s.name)).toEqual(['Other']);
+  });
+
   it('labels quantities', () => {
     expect(groceryLabel(g('melk', 'Dairy & eggs'))).toBe('Melk');
     expect(groceryLabel(item('g melk', { grocery: { canonicalName: 'milk', displayName: 'melk', quantity: 2, section: 'Dairy & eggs' } }))).toBe('Melk × 2');

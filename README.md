@@ -287,7 +287,8 @@ The app stores the token on the device and removes it from the address bar.
   through, and the last row of a list leaves with one slow glow. Android's own vibration and
   "remove animations" settings are followed.
 - Tap the circle to mark something done; tap the text to change it. An item with a reminder first
-  shows its snooze options: tap one to put it off, or the text to change the item. Ticked-off items stay in
+  shows its snooze options: tap one to put it off, or the text to change the item. A grocery's
+  edit sheet also has its section (Food, Household, Drugstore, Other). Ticked-off items stay in
   the archive (tap the dot → **Open archive**).
 
 ## Rotating the token
