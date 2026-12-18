@@ -168,6 +168,10 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - A grocery's section can be changed (Jesse's report, 18 Dec: no way to put "Schwarzwalder schinken" under Food). The edit sheet of a grocery has a Section choice; an item moved to Groceries by hand can get a section too. Waiting for Jesse's phone test.
 
+- "Later…" on reminders (idea 7, step 2; Jesse picked it as his second button on 18 Dec), two PRs:
+  1. **Server**: the action endpoint takes the typed words and moves the reminder. Amounts and clock times are read by code, the rest by Haiku. Nothing visible yet.
+  2. **App**: the second button becomes "Later…" with a text field; the notification shows where it went and then goes; the Snooze… choices and the typing test go.
+
 ## Exact next step
 
 Jesse tested what was listed for him on 18 Dec and it works as he wants: PRs #49 to #58, #64 to #66, #68 to #80 and #82, the Later button and the M2 and M4 reminder checks. The exception is the Snooze… button (PR #81, above): he wants "Later…" from idea 7 as his second button instead, and Snooze… goes. Still to test: the Section choice for groceries (PR #83). No thin lines between rows: he saw both on 18 Dec and likes it better without. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).

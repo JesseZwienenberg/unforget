@@ -1,4 +1,5 @@
 import { applyAction } from './actions';
+import { createLaterReader } from './later/read';
 import { isAuthorized } from './auth';
 import type { Env } from './env';
 import { corsHeaders, json, withHeaders } from './http';
@@ -17,6 +18,7 @@ import { createTidier, tidyPending } from './tidy/apply';
 import { usageReport } from './usage';
 import { testPayload } from '../../shared/src/notify';
 import type { Settings } from '../../shared/src/settings';
+import { formatWhen } from '../../shared/src/time';
 import { parseSyncRequest } from '../../shared/src/validate';
 
 const MAX_BODY_BYTES = 2_000_000;
@@ -195,8 +197,16 @@ async function handleAction(request: Request, env: Env, id: string): Promise<Res
   const body = await readJson(request);
   if (body instanceof Response) return body;
   if (typeof body.action !== 'string') return json({ error: 'invalid action' }, 400);
-  const result = await applyAction(env.DB, id.toLowerCase(), body.action, new Date(), await loadSettings(env.DB));
-  return result.ok ? json({ ok: true, item: result.item }) : json({ error: result.error }, result.status);
+  if (body.text !== undefined && typeof body.text !== 'string') return json({ error: 'invalid text' }, 400);
+  const now = new Date();
+  const settings = await loadSettings(env.DB);
+  // "Later…": the words typed into the notification come along; the model only with a key.
+  const typed = typeof body.text === 'string' ? { text: body.text, reader: env.ANTHROPIC_API_KEY ? createLaterReader(env) : null } : undefined;
+  const result = await applyAction(env.DB, id.toLowerCase(), body.action, now, settings, typed);
+  if (!result.ok) return json({ error: result.error }, result.status);
+  // "19:30" or "tomorrow 07:45", for the notification that says where it went.
+  const when = result.item.remindAt ? formatWhen(result.item.remindAt, settings.timeZone, now) : null;
+  return json({ ok: true, item: result.item, when });
 }
 
 async function route(request: Request, env: Env, ctx: ExecutionContext | undefined): Promise<Response> {

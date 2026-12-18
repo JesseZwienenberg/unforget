@@ -925,6 +925,18 @@ Jesse had "Schwarzwalder schinken" on the grocery list outside Food and no way t
 - Snooze… gives way to "Later…" (idea 7, step 2) as his second button: he types how long. Snooze… is taken out when that ships.
 - No thin lines between rows: he saw both looks and likes it better without. The rule for the line never showed (the build dropped it as unused), so it is removed; nothing changes on screen.
 
+## After v1: Later…, typing how long into a reminder (idea 7, step 2; Jesse, 18 Dec)
+
+Jesse's second button becomes "Later…": he types into the notification when the reminder should come back. Two PRs; the first is the server.
+- The setting keeps its stored value `snooze:ask`, the one Snooze… had. His setting carries over by itself, every older version still reads it, and a revert brings Snooze… back without touching data.
+- The action endpoint takes `{ action: "snooze:ask", text }`. No text is 400 (`nothing_typed`), words that are no moment 422 (`not_understood`), and when the model can't be asked 503 (`model_unavailable`). The reminder is then left as it was. On success the answer also holds `when` ("19:30", "tomorrow 07:45"), so the phone can say where it went without its own time code.
+- **Code first** (`shared/src/typed-snooze.ts`), instantly and for free: an amount ("2 uur", "30 min", "een kwartier", "1 dag", "2 weken"), a clock time ("om 4 uur", "14:30", "half 9") or clock words ("kwart over 7", "tien voor half 6", "quarter past 7"). The clock words were the model's at first, but the eval showed it put "tien over half 6" at 18:35. In this box "2 uur" is two hours, not 14:00: he types how long. A clock time needs "om", "at" or a colon. Minutes and hours count from now; whole days and weeks keep the reminder's own clock time, like "+1 day". A clock time of 1 to 12 without a leading zero is the first of the two halves of the day still to come, skipping 00:00 to 05:59 ("om 3" at 22:00 is 15:00 tomorrow); with a leading zero or from 13 on it is as written.
+- **The model for the rest** ("morgen", "na het eten", "zaterdagavond 8 uur"): Haiku, inside the daily cap that sorting uses, and only while "Sort captures automatically" is on. It gets the moment, the reminder's time, his morning, afternoon, evening and weekend times and the next eight days with their weekdays, never the reminder's text (private items stay private). A day without a time is that day at the reminder's own time; "na het eten" is his evening time; a part of today that has passed ("vanavond" at 22:00) is not understood rather than guessed.
+- Code checks the answer: a real date and time in his time zone, at least a minute ahead and less than 400 days off; anything else counts as not understood.
+- Text over 120 characters is no moment and is not sent anywhere.
+- Eval set `later` (`evals/later.ts`): words at three moments (a Friday afternoon, the same Friday late, a Sunday morning). First run (18 Dec): 35 of 36, median 0.9 s, 0.4 cents; the miss was "tien over half 6", now read by code and out of the set.
+- Revert: clean. The phone does not use any of this until the second PR.
+
 ## Later
 
 Nothing yet.
