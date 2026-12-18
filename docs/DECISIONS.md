@@ -953,6 +953,12 @@ Jesse tested Later… ("works perfectly") and said to go on with step 3. Two PRs
 - A short title, a cover title or a WhatsApp message comes with the cron, within a minute, not in this request: the notification needs only the line.
 - Database questions: under 25 for one capture with everything else waiting (the free plan allows 50).
 - Revert: clean. Captures saved this way are ordinary captures and stay.
+- **The app part** (second PR): the digest goes out with one button, "Add", a text field (`ADD_BUTTON` in `shared/src/digest.ts`). The digest had no buttons before; a tap on it still opens Home.
+- After typing, the digest itself says "Saved → Personal · Fietsband plakken ✓" for 4 seconds and goes, like Later…, quietly and with its own kind so the app doesn't take it away first. The digest is gone then; Home has the same.
+- When the server can't take the words (no connection, an error, the device not connected), Unforget opens with them as if they were shared to it (`?share_text=`), and saves them on the phone, which syncs later. A capture is never lost; that is worth the app opening now and then. The digest stays as it was. If Chrome does not let the app open, the words stay in the notification ("Not saved: No connection. “…”") with the field.
+- No words (a Chrome with a plain button): the app opens, where the box is.
+- A phone that still runs the old service worker gets the field but its tap is treated as a plain button press without an item: "Not saved: This device is not connected." It goes once the app has updated.
+- Revert of the app part: the digest goes out without buttons again.
 
 ## Later
 

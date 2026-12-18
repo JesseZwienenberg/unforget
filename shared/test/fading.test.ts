@@ -184,7 +184,8 @@ describe('morning digest', () => {
       body: '⏰ 09:00 Garage bellen\nDue today: Declaraties indienen\nOverdue: Oma bellen\nFading soon: Bijna weg',
       tag: 'digest',
       itemId: null,
-      actions: [],
+      // "Add": a text field; what is typed there becomes a capture.
+      actions: [{ action: 'add', title: 'Add', type: 'text', placeholder: 'Type anything…' }],
     });
   });
 

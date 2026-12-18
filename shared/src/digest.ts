@@ -12,6 +12,13 @@ import { todayView } from './today';
 import type { Item } from './types';
 
 const MAX_LINES = 6;
+
+/**
+ * "Add" on the digest: a text field, and what is typed there becomes a capture without opening
+ * the app (POST /v1/capture, sent by app/src/sw.ts).
+ */
+export const ADD_ACTION = 'add';
+export const ADD_BUTTON = { action: ADD_ACTION, title: 'Add', type: 'text' as const, placeholder: 'Type anything…' };
 /** A line on the phone shows about 45 characters; a push message has room for about 4,000 bytes in all. */
 const MAX_NAME = 120;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -52,7 +59,7 @@ export function digestPayload(items: Item[], now: Date, settings: Settings): Pus
     ...c.fading.map((i) => `Fading soon: ${name(i)}`),
   ];
   const shown = lines.length > MAX_LINES ? [...lines.slice(0, MAX_LINES - 1), `+ ${lines.length - (MAX_LINES - 1)} more`] : lines;
-  return { kind: 'digest', title: `Today: ${counts.join(' · ')}`, body: shown.join('\n'), tag: 'digest', itemId: null, actions: [] };
+  return { kind: 'digest', title: `Today: ${counts.join(' · ')}`, body: shown.join('\n'), tag: 'digest', itemId: null, actions: [ADD_BUTTON] };
 }
 
 const minutesOf = (hhmm: string): number => {
