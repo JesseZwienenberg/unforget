@@ -1,8 +1,8 @@
 // The eval set for "Later…": words typed into a reminder that code can't read itself ("morgen",
 // "na het eten") → the moment the reminder comes back. Run against the real model with the
 // "Eval" workflow (the label "eval later"). Never run in CI.
-// Amounts and plain clock times ("2 uur", "om 4", "14:30") never reach the model; they are in
-// shared/test/typed-snooze.test.ts.
+// Amounts, clock times and clock words ("2 uur", "om 4", "14:30", "kwart over 7") never reach the model;
+// they are in shared/test/typed-snooze.test.ts. (The model put "tien over half 6" at 18:35, so code reads those.)
 export interface LaterCase {
   text: string;
   /** Local time in Amsterdam when it was typed, "YYYY-MM-DD HH:MM". */
@@ -47,9 +47,6 @@ export const LATER_CASES: LaterCase[] = [
   { text: 'morgenochtend', ...LATE, expect: '2026-12-19 07:45' },
   { text: 'vanmiddag', ...SUN, expect: '2026-12-20 13:00' },
   // --- a clock time in words
-  { text: 'kwart over 7', ...FRI, expect: '2026-12-18 19:15' },
-  { text: 'kwart voor 5', ...FRI, expect: '2026-12-18 16:45' },
-  { text: 'tien over half 6', ...FRI, expect: '2026-12-18 17:40' },
   { text: 'morgen 9 uur', ...FRI, expect: '2026-12-19 09:00' },
   { text: 'dinsdag om 10 uur', ...FRI, expect: '2026-12-22 10:00' },
   { text: 'zaterdagavond 8 uur', ...FRI, expect: '2026-12-19 20:00' },

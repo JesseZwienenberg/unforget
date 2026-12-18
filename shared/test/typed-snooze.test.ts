@@ -88,12 +88,30 @@ describe('a clock time is the first moment it comes', () => {
     expect(read('half 1', NOW, SET)).toBe('2026-12-19T11:30:00.000Z'); // 12:30 tomorrow
   });
 
+  it('reads Dutch and English clock words', () => {
+    expect(read('kwart over 7', NOW, SET)).toBe('2026-12-18T18:15:00.000Z'); // 19:15
+    expect(read('kwart voor 5', NOW, SET)).toBe('2026-12-18T15:45:00.000Z'); // 16:45
+    expect(read('tien over half 6', NOW, SET)).toBe('2026-12-18T16:40:00.000Z'); // 17:40
+    expect(read('om vijf voor half 9', NOW, SET)).toBe('2026-12-18T19:25:00.000Z'); // 20:25
+    expect(read('5 over 8', NOW, SET)).toBe('2026-12-18T19:05:00.000Z'); // 20:05
+    expect(read('twintig voor 4', NOW, SET)).toBe('2026-12-18T14:40:00.000Z'); // 15:40
+    expect(read('kwart voor 1', NOW, SET)).toBe('2026-12-19T11:45:00.000Z'); // 12:45 tomorrow, not 00:45
+    expect(read('quarter past 7', NOW, SET)).toBe('2026-12-18T18:15:00.000Z');
+    expect(read('a quarter to 5', NOW, SET)).toBe('2026-12-18T15:45:00.000Z');
+    expect(read('ten to 9', NOW, SET)).toBe('2026-12-18T19:50:00.000Z'); // 20:50
+    expect(read('kwart over 19', NOW, SET)).toBe('2026-12-18T18:15:00.000Z');
+    // No Dutch, or too far from the hour: the model's.
+    expect(read('kwart over half 6', NOW, SET)).toBeNull();
+    expect(read('20 over half 6', NOW, SET)).toBeNull();
+    expect(read('half past 6', NOW, SET)).toBeNull();
+  });
+
   it('turns down an impossible time', () => {
     expect(read('25:00', NOW, SET)).toBeNull();
     expect(read('om 9:75', NOW, SET)).toBeNull();
   });
 
   it('leaves words to the model', () => {
-    for (const words of ['morgen', 'na het eten', 'zaterdag', 'vanavond', 'kwart over 7', 'ok']) expect(read(words, NOW, SET)).toBeNull();
+    for (const words of ['morgen', 'na het eten', 'zaterdag', 'vanavond', 'morgen 9 uur', 'ok']) expect(read(words, NOW, SET)).toBeNull();
   });
 });

@@ -1,7 +1,8 @@
 // "Later…" on a reminder: Jesse types into the notification when it should come back. What is
 // clear without the AI is read here, on the spot: an amount ("2 uur", "30 min", "1 dag") or a
 // clock time ("om 3 uur", "14:30", "half 9"). Everything else ("morgen", "na het eten",
-// "zaterdag") goes to the model (worker/src/later).
+// "zaterdag") goes to the model (worker/src/later). Dutch and English clock words ("kwart over 7",
+// "tien voor half 6", "quarter past 7") are read here too: the model got "tien over half 6" wrong.
 //
 // An amount counts from now, as with "Snooze 1h". In this box "2 uur" is two hours, not 14:00:
 // he types how long. Whole days and weeks keep the reminder's own clock time, as "+1 day" does.
@@ -77,6 +78,9 @@ function nextClock(hour: number, minute: number, twelveHour: boolean, now: Date,
   return pick ?? null;
 }
 
+const COUNT = String.raw`(?:\d{1,2}|${Object.keys(NUMBER_WORDS).join('|')})`;
+const CLOCK_WORDS = new RegExp(String.raw`^(?:om\s+|at\s+)?(?:a\s+)?(kwart|quarter|${COUNT})\s+(over|voor|past|to)\s+(half\s+)?(${COUNT})$`, 'u');
+
 function readClock(s: string, now: Date, timeZone: string): Date | null {
   // "14:30", "9.15", "om 9:15", "at 21:00", "14:30 uur"
   let m = /^(?:om\s+|at\s+)?(\d{1,2})[:.](\d{2})(?:\s*uur)?$/u.exec(s);
@@ -84,6 +88,21 @@ function readClock(s: string, now: Date, timeZone: string): Date | null {
   // "om 3", "om 3 uur", "at 9"
   m = /^(?:om|at)\s+(\d{1,2})(?:\s*(?:uur|u|o'clock))?$/u.exec(s);
   if (m) return nextClock(Number(m[1]), 0, !m[1]!.startsWith('0') && Number(m[1]) <= 12, now, timeZone);
+  // Clock words: "kwart over 7", "tien voor half 6", "5 over 8", "quarter past 7", "ten to 5".
+  m = CLOCK_WORDS.exec(s);
+  if (m) {
+    const [, rawMinutes = '', side = '', half, rawHour = ''] = m;
+    const minutes = rawMinutes === 'kwart' || rawMinutes === 'quarter' ? 15 : quantity(rawMinutes);
+    const hour = quantity(rawHour);
+    const english = side === 'past' || side === 'to';
+    if (half && (english || minutes === 15)) return null; // "kwart over half" is no Dutch
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > (half ? 14 : 29) || !Number.isInteger(hour) || hour < 1 || hour > 24) return null;
+    // Minutes after midnight of the hour it is counted from: "half 6" is 5:30.
+    const from = half ? (hour - 1) * 60 + 30 : hour * 60;
+    const total = (side === 'over' || side === 'past' ? from + minutes : from - minutes + 1440) % 1440;
+    const h = Math.floor(total / 60);
+    return nextClock(h === 0 && hour <= 12 ? 12 : h, total % 60, hour <= 12, now, timeZone);
+  }
   // Dutch "half 9" is 8:30.
   m = /^(?:om\s+)?half\s+(\d{1,2})$/u.exec(s);
   if (m) {
