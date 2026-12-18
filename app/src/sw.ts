@@ -3,6 +3,7 @@
 // Scope is /unforget/ only; another app lives on the same origin, so every cache
 // name carries the "unforget-" prefix and we never touch anything else.
 import type { PushAction } from '$shared/notify'; // a type only: this stays one self-contained file
+import { ADD_ACTION, addNote, shareUrl } from './lib/digest-add';
 import { LATER_ACTION, laterNote, SHOWN_MS, type LaterAnswer } from './lib/later-note';
 
 declare const self: ServiceWorkerGlobalScope;
@@ -150,21 +151,29 @@ async function openApp(itemId: string | null): Promise<void> {
   await self.clients.openWindow(itemId ? `${scope()}?item=${encodeURIComponent(itemId)}` : scope());
 }
 
-/** Sends a button press to the server. */
-async function post(itemId: string | null, body: object): Promise<LaterAnswer> {
+/** Sends something to the server: a status and the answer, or why it could not be sent. */
+async function send(path: string, body: object): Promise<{ status: number; answer: Record<string, unknown> } | { failure: string }> {
   const config = await readConfig();
-  if (!config || !itemId) return { failure: 'This device is not connected.' };
+  if (!config) return { failure: 'This device is not connected.' };
   try {
-    const res = await fetch(`${config.api}/v1/items/${itemId}/action`, {
+    const res = await fetch(`${config.api}${path}`, {
       method: 'POST',
       headers: { authorization: `Bearer ${config.token}`, 'content-type': 'application/json' },
       body: JSON.stringify(body),
+      // Someone is waiting with the notification open.
+      signal: AbortSignal.timeout(15_000),
     });
-    const answer = res.ok ? ((await res.json().catch(() => ({}))) as { when?: string | null }) : {};
-    return { status: res.status, when: answer.when ?? null };
+    return { status: res.status, answer: res.ok ? ((await res.json().catch(() => ({}))) as Record<string, unknown>) : {} };
   } catch {
     return { failure: 'No connection.' };
   }
+}
+
+/** Sends a button press on a reminder to the server. */
+async function post(itemId: string | null, body: object): Promise<LaterAnswer> {
+  if (!itemId) return { failure: 'This device is not connected.' };
+  const sent = await send(`/v1/items/${itemId}/action`, body);
+  return 'failure' in sent ? sent : { status: sent.status, when: typeof sent.answer.when === 'string' ? sent.answer.when : null };
 }
 
 /** A button on the notification: tell the server, without opening the app. Never fails silently. */
@@ -188,6 +197,7 @@ async function act(note: Notification, action: string): Promise<void> {
  * moment it stays, with the reason on top and the text field, so he can type again; the reminder
  * keeps its time.
  */
+/** The kind of a notification that only confirms (Snoozed to…, Saved →…) and goes by itself. */
 const SNOOZED = 'snoozed';
 
 async function later(note: Notification, typed: string): Promise<void> {
@@ -211,9 +221,62 @@ async function later(note: Notification, typed: string): Promise<void> {
   }
 }
 
+/**
+ * "Add" on the digest: the words typed there become a capture on the server, sorted at once.
+ * The digest then says where it went, quietly, and goes after a few seconds, like Later…. When the
+ * server can't be reached, the app opens with the words and saves them itself, as text shared to
+ * it: a capture is never lost.
+ */
+async function add(note: Notification, typed: string): Promise<void> {
+  const data = note.data as NoteData;
+  const sent = await send('/v1/capture', { id: crypto.randomUUID(), text: typed });
+  const result = addNote('failure' in sent ? sent : { status: sent.status, saved: typeof sent.answer.saved === 'string' ? sent.answer.saved : null });
+  const { timestamp } = note as Notification & { timestamp?: number };
+  const quiet = { timestamp, renotify: false, silent: true };
+  if (!result.done) {
+    const body = data.body ?? note.body;
+    const url = shareUrl(scope(), typed);
+    try {
+      const [client] = await appWindows();
+      if (client) {
+        const opened = await client.navigate(url);
+        if (!opened) throw new Error('not navigated');
+        // Bringing it to the front may be refused; the words are saved either way.
+        await opened.focus().catch(() => undefined);
+      } else if (!(await self.clients.openWindow(url))) {
+        throw new Error('not opened');
+      }
+      // The digest stays as it was; the app shows where the words went.
+      await show(note.title, body, note.tag, { ...data, body }, quiet);
+    } catch {
+      // Chrome did not let the app open: the words stay in sight, so they can be typed again.
+      await show(note.title, `Not saved: ${result.reason} “${typed}”\n${body}`, note.tag, { ...data, body }, quiet);
+    }
+    return;
+  }
+  await show(note.title, result.body, note.tag, { ...data, kind: SNOOZED, actions: [] }, { ...quiet, actions: [] });
+  for (const client of await appWindows()) client.postMessage({ type: 'sync' });
+  await new Promise((resolve) => setTimeout(resolve, SHOWN_MS));
+  for (const shown of await self.registration.getNotifications({ tag: note.tag })) {
+    // Only the confirmation: tomorrow's digest has the same tag.
+    if ((shown.data as NoteData | null)?.kind === SNOOZED) shown.close();
+  }
+}
+
 self.addEventListener('notificationclick', (event) => {
   const note = event.notification;
   const data = (note.data ?? { kind: 'reminder', itemId: null, actions: [] }) as NoteData;
+  if (data.kind === 'digest' && event.action === ADD_ACTION) {
+    const typed = ((event as NotificationEvent & { reply?: string | null }).reply ?? '').trim();
+    if (typed) {
+      event.waitUntil(add(note, typed));
+      return;
+    }
+    // A Chrome with a plain button: the app, where the box is.
+    note.close();
+    event.waitUntil(openApp(null));
+    return;
+  }
   if (event.action === LATER_ACTION) {
     // `reply` (the words typed into the notification) is not in TypeScript's NotificationEvent yet.
     const typed = ((event as NotificationEvent & { reply?: string | null }).reply ?? '').trim();

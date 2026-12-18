@@ -729,6 +729,54 @@ try {
   for (let i = 0; i < 50 && (await itemNow(plain)).status !== 'done'; i++) await phone.page.waitForTimeout(100);
   if ((await itemNow(plain)).status !== 'done') throw new Error('Done on the sheet did not reach the server');
   for (const item of [twoHours, tomorrow, offline, plain]) await put({ ...item, deletedAt: new Date().toISOString() });
+
+  step('notifications: "Add" on the digest saves what is typed there; without a connection the app opens and saves it');
+  const digest = JSON.stringify({
+    kind: 'digest',
+    title: 'Today: 1 reminder',
+    body: '⏰ 09:00 Garage bellen',
+    tag: 'digest',
+    itemId: null,
+    actions: [{ action: 'add', title: 'Add', type: 'text', placeholder: 'Type anything…' }],
+  });
+  const pressDigest = (reply, wait = true) =>
+    phone.context.serviceWorkers()[0].evaluate(
+      async ([reply, wait]) => {
+        const [notification] = await self.registration.getNotifications({ tag: 'digest' });
+        const event = new NotificationEvent('notificationclick', { notification, action: 'add' });
+        Object.defineProperty(event, 'reply', { value: reply });
+        let work = null;
+        event.waitUntil = (promise) => (work = promise);
+        self.dispatchEvent(event);
+        if (wait) await work;
+      },
+      [reply, wait],
+    );
+  await devtools.send('ServiceWorker.deliverPushMessage', { origin, registrationId, data: digest });
+  await notes('Today: 1 reminder · ⏰ 09:00 Garage bellen [Add]', 'the digest');
+  await pressDigest('fietsband plakken', false);
+  await notes(/^Today: 1 reminder · Saved .*Fietsband plakken ✓ \[\]$/, 'typing into the digest');
+  await notes('', 'a few seconds later');
+  await phone.synced();
+  const added = (await server({ since: 0 })).items.find((i) => i.title === 'Fietsband plakken');
+  if (!added) throw new Error('what was typed into the digest is not on the server');
+  await phone.page.locator('li', { hasText: 'Fietsband plakken' }).first().waitFor({ timeout: 10000 });
+
+  await devtools.send('ServiceWorker.deliverPushMessage', { origin, registrationId, data: digest });
+  await notes('Today: 1 reminder · ⏰ 09:00 Garage bellen [Add]', 'the digest again');
+  await phone.context.setOffline(true);
+  await pressDigest('boek terugbrengen');
+  await phone.page.getByText(/Saved.* · Boek terugbrengen/).waitFor({ timeout: 10000 });
+  await notes('Today: 1 reminder · ⏰ 09:00 Garage bellen [Add]', 'typing into the digest offline');
+  await phone.context.setOffline(false);
+  await phone.page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await phone.synced();
+  const offlineAdded = (await server({ since: 0 })).items.find((i) => i.title === 'Boek terugbrengen');
+  if (!offlineAdded) throw new Error('what was typed offline did not reach the server');
+  await phone.page.evaluate(async () => {
+    for (const n of await (await navigator.serviceWorker.ready).getNotifications()) n.close();
+  });
+  for (const item of [added, offlineAdded]) await put({ ...item, deletedAt: new Date().toISOString() });
   await phone.context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
   await phone.page.reload();
   await phone.synced();
@@ -1157,7 +1205,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 28) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 30) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 

@@ -180,7 +180,9 @@ an item also restarts its clock.
 
 At the digest time (default 08:00) one notification lists today's reminders and deadlines,
 overdue items and anything that fades within two days. It is skipped when there is nothing
-to say.
+to say. It has an **Add** field: whatever you type there is saved as a capture, as if typed into
+the box (prefixes and all), and sorted at once; the notification says "Saved → Personal · …" for a
+few seconds and goes. Without a connection Unforget opens and saves it itself, so nothing typed is lost.
 
 ## Setup
 
