@@ -2,6 +2,7 @@
   import { CODES, isCodes } from '$shared/codes';
   import { hasShortTitles, MAX_HEADLINE_LENGTH, needsHeadline } from '$shared/headline';
   import { MAX_COVER_LENGTH } from '$shared/private';
+  import { sectionFor } from '$shared/settings';
   import { textOf } from '$shared/text';
   import { dueDate, fromInputValue, toInputValue } from '$shared/time';
   import { cleanTopic, knownTopics } from '$shared/topics';
@@ -28,8 +29,12 @@
   // Shows the cover the row shows now: your own, or the one Unforget made.
   // svelte-ignore state_referenced_locally
   let cover = $state(item.ownCover ?? item.cover ?? '');
+  // Grocery sections: the one the row shows under now is picked (Other for an item without one).
+  const sections = $derived(app.settings.grocerySections);
   // svelte-ignore state_referenced_locally
-  const original = { remind, due };
+  let section = $state(sectionFor(item.grocery?.section, app.settings.grocerySections));
+  // svelte-ignore state_referenced_locally
+  const original = { remind, due, section };
   // Thoughts and Info each have their own topics. Info always has Codes.
   const topics = $derived(list === 'info' ? [CODES, ...knownTopics(app.items, 'info').filter((t) => !isCodes(t))] : knownTopics(app.items));
   const withTopic = $derived(list === 'thoughts' || list === 'info');
@@ -72,6 +77,8 @@
       // Only the topic of a thought or Info item and a short title shown here are edited; anything else keeps what it had.
       ...(withTopic ? { topic: list === 'info' && isCodes(topic) ? CODES : cleanTopic(topic) } : {}),
       ...(withShortTitle ? { shortTitle: ownTitle() } : {}),
+      // Only a section picked here is stored; one left as shown keeps the stored name.
+      ...(list === 'groceries' && section !== original.section ? { section } : {}),
       private: isPrivate,
       // Info never gets one from Unforget (it shows its label and dots), but one typed here is kept.
       ownCover: isPrivate ? ownCover() : (item.ownCover ?? null),
@@ -102,6 +109,20 @@
       {/each}
     </div>
   </fieldset>
+
+  {#if list === 'groceries'}
+    <fieldset>
+      <legend>Section</legend>
+      <div class="lists">
+        {#each sections as name (name)}
+          <label class:on={section === name}>
+            <input type="radio" name="section" value={name} bind:group={section} />
+            {name}
+          </label>
+        {/each}
+      </div>
+    </fieldset>
+  {/if}
 
   {#if withShortTitle}
     <label class="field">

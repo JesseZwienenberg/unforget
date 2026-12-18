@@ -683,8 +683,10 @@ class App {
   /** Saves a manual fix. A hand-edited item is no longer provisional: the sorter must not overwrite it. */
   async saveEdit(
     id: string,
-    patch: Pick<Item, 'title' | 'list' | 'remindAt' | 'dueAt'> & Pick<Partial<Item>, 'topic' | 'shortTitle' | 'private' | 'ownCover'>,
+    edit: Pick<Item, 'title' | 'list' | 'remindAt' | 'dueAt'> & Pick<Partial<Item>, 'topic' | 'shortTitle' | 'private' | 'ownCover'> & { section?: string },
   ): Promise<void> {
+    // A grocery section picked in the sheet; absent when it was left as shown.
+    const { section, ...patch } = edit;
     const old = this.items.find((i) => i.id === id);
     if (!old) return;
     // A hand edit is the latest word on private too: a lock from the toast is not applied again.
@@ -697,7 +699,7 @@ class App {
     const headline = same ? (old.headline ?? null) : null;
     const cover = same ? (old.cover ?? null) : null;
     const tidied = same ? (old.tidied ?? null) : null;
-    await this.change(id, { ...patch, title, tidied, headline, cover, grocery: groceryAfterEdit(old, title, patch.list), provisional: false, unsorted: false });
+    await this.change(id, { ...patch, title, tidied, headline, cover, grocery: groceryAfterEdit(old, title, patch.list, section), provisional: false, unsorted: false });
     this.stopWaiting(id);
     this.editingId = null;
   }

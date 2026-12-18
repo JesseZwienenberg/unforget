@@ -486,6 +486,30 @@ try {
   await phone.tab('Groceries');
   await phone.page.getByLabel('Mark done: Volkoren brood × 2').waitFor({ timeout: 5000 });
 
+  step('the edit sheet moves a grocery to another section, and it stays there');
+  const under = (section) => phone.page.locator(`xpath=//main//h2[normalize-space()="${section}"]/following-sibling::ul[1]`);
+  const sectionOnServer = async (title) => (await server({ since: 0 })).items.find((x) => x.title === title && !x.deletedAt)?.grocery?.section;
+  await phone.page.locator('li', { hasText: 'Volkoren brood' }).locator('button.body').click();
+  const pick = phone.page.getByRole('dialog', { name: 'Fix item' });
+  // Shown under Food: that one is picked.
+  if (!(await pick.getByRole('radio', { name: 'Food', exact: true }).isChecked())) throw new Error('the edit sheet does not show the grocery\'s section');
+  await pick.getByText('Household', { exact: true }).click();
+  await pick.getByRole('button', { name: 'Save' }).click();
+  await under('Household').getByLabel('Mark done: Volkoren brood × 2').waitFor({ timeout: 5000 });
+  if (await under('Food').getByText('Volkoren brood').count()) throw new Error('the grocery is still under Food');
+  for (let i = 0; i < 50 && (await sectionOnServer('Volkoren brood')) !== 'Household'; i++) await phone.page.waitForTimeout(200);
+  if ((await sectionOnServer('Volkoren brood')) !== 'Household') throw new Error('the section did not reach the server');
+  await phone.page.reload();
+  await phone.synced();
+  await phone.tab('Groceries');
+  await under('Household').getByLabel('Mark done: Volkoren brood × 2').waitFor({ timeout: 5000 });
+  // And back to Food, so the rest of the test sees the list as before.
+  await phone.page.locator('li', { hasText: 'Volkoren brood' }).locator('button.body').click();
+  await pick.getByText('Food', { exact: true }).click();
+  await pick.getByRole('button', { name: 'Save' }).click();
+  await under('Food').getByLabel('Mark done: Volkoren brood × 2').waitFor({ timeout: 5000 });
+  await phone.synced();
+
   step('no jump: when the model does not answer, the item waits a few seconds, then shows under Personal');
   await phone.tab('Personal');
   await phone.capture('fiets naar de maker');

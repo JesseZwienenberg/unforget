@@ -904,6 +904,17 @@ Jesse typed a message for a friend: a time in front, her name, and two sentences
 - The three messages written to someone were one thought every time, by the model itself. But the model still split 8 captures in both runs: every capture of several tasks, the thought about two people and the to-do of two sentences. Also after the tool's own description, which still said "one entry per separate thing", was changed to match. So for those it is code that makes one item, and their title is the capture as typed, time words included (a long one gets a short title on its row, as usual).
 - Revert: clean. What was sorted meanwhile stays as it is.
 
+## After v1: picking a grocery's section (Jesse, 18 Dec)
+
+Jesse had "Schwarzwalder schinken" on the grocery list outside Food and no way to put it there: the edit sheet had no section, and an item moved to Groceries by hand (it then has no grocery details) always shows under Other.
+
+- The edit sheet of a grocery has a **Section** choice, chips like the List choice, with the sections from Settings (Food · Household · Drugstore · Other). It shows the section the row is under now; moving an item to Groceries in the same sheet shows it too.
+- Only a section that was picked is stored. One left as shown keeps the stored name, so an item with an old name ("Dairy & eggs", shown under Food) is not rewritten by a save that changed something else.
+- An item moved to Groceries by hand gets grocery details of its own once a section is picked: its title as name and as what duplicates are matched on (like a rename), no quantity. Without a pick it stays without details, as before.
+- The server already took the section from the phone (`grocery_section` follows the phone's copy unless that copy is from before sorting); nothing changed there, no migration.
+- Left out: the sorter learning from a section fix (it only learns lists and topics, from `sorted_list` and `sorted_topic`; a section would need a new column). Suggest it if the same product keeps landing in the wrong section.
+- Revert: clean. Sections picked meanwhile stay stored and keep showing where they were put.
+
 ## Later
 
 Nothing yet.
