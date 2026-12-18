@@ -114,6 +114,17 @@ describe('a sync request', () => {
   });
 });
 
+describe('a capture typed into the digest', () => {
+  it('stays far below the limit, with everything else waiting', async () => {
+    await backlog();
+    t.asked();
+    const request = new Request('https://w.example/v1/capture', { method: 'POST', headers: { authorization: 'Bearer tok' }, body: JSON.stringify({ id: newId(), text: busy(30) }) });
+    const response = await worker.fetch(request, env());
+    expect(response.status).toBe(200);
+    expect(t.asked()).toBeLessThan(25);
+  });
+});
+
 describe('the every-minute job', () => {
   it('works through everything that waits, a bit each minute, below the limit', async () => {
     await backlog();

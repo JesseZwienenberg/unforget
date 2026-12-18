@@ -1,5 +1,6 @@
 import { applyAction } from './actions';
 import { createLaterReader } from './later/read';
+import { quickCapture } from './quick';
 import { isAuthorized } from './auth';
 import type { Env } from './env';
 import { corsHeaders, json, withHeaders } from './http';
@@ -209,6 +210,20 @@ async function handleAction(request: Request, env: Env, id: string): Promise<Res
   return json({ ok: true, item: result.item, when });
 }
 
+/** "Add" on the digest: words typed into the notification become a capture, sorted at once. */
+async function handleQuickCapture(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  if (body instanceof Response) return body;
+  if (typeof body.text !== 'string' || typeof body.id !== 'string') return json({ error: 'invalid capture' }, 400);
+  const now = new Date();
+  const ai = await modelSettings(env);
+  const settings = ai ?? (await loadSettings(env.DB));
+  const deps = { db: env.DB, settings, now, sort: ai ? { sorter: createSorter(env), listener: createListener(env) } : null, sortMs: INLINE_SORT_MS };
+  const result = await quickCapture(deps, body.text, body.id);
+  // A short title or a cover title follows with the cron, within a minute.
+  return result.ok ? json({ ok: true, saved: result.saved }) : json({ error: result.error }, result.status);
+}
+
 async function route(request: Request, env: Env, ctx: ExecutionContext | undefined): Promise<Response> {
   const url = new URL(request.url);
   const { pathname } = url;
@@ -224,6 +239,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext | undefin
 
   if (pathname === '/v1/ping' && method === 'GET') return json({ ok: true });
   if (pathname === '/v1/sync' && method === 'POST') return handleSync(request, env, ctx);
+  if (pathname === '/v1/capture' && method === 'POST') return handleQuickCapture(request, env);
 
   // "Clean up now" in the settings screen: the nightly job, on demand.
   if (pathname === '/v1/cleanup' && method === 'POST') return json({ archived: await runFading(env.DB, await loadSettings(env.DB), new Date()) });

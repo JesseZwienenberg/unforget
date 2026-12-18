@@ -943,6 +943,17 @@ Jesse's second button becomes "Later…": he types into the notification when th
 - A phone that still runs the old service worker and gets the new button: the field shows (Chrome draws what it is sent), but the old worker sends no words, so the server answers 400 and the notification says "Not saved". It goes once the app has updated.
 - Revert of the app part: the server sends Snooze… with its choices again; his setting is untouched.
 
+## After v1: Add on the digest, typing a capture into the notification (idea 7, step 3; Jesse, 18 Dec)
+
+Jesse tested Later… ("works perfectly") and said to go on with step 3. Two PRs; the first is the server.
+- `POST /v1/capture { id, text }` saves the words as a capture, exactly as the app would: `createCapture` with his prefixes, the private prefix, "over 10 min" read on the spot, and "Anouk: …" filed straight into a topic that exists (up to 200 topics of each kind, like the app knows them). Then it is sorted at once, inside the same request, like a sync sorts a new capture; with "Sort captures automatically" off or no key it stays as typed.
+- The phone makes up the capture id, so the same words sent twice are saved once and sorted once.
+- The source is `typed`: he typed it. A new source value would be one that older app versions don't know.
+- The answer is one line, like the toast in the app: "Saved → Personal · ⏰ 18:00 · Bel de garage", "Saved → 2 items · Melk · Brood", "Saved → Thoughts › Anouk · …". A private item is named by its cover title, never by its words (the lock screen). Still waiting for the sorter: "Saved · …" without a list.
+- A short title, a cover title or a WhatsApp message comes with the cron, within a minute, not in this request: the notification needs only the line.
+- Database questions: under 25 for one capture with everything else waiting (the free plan allows 50).
+- Revert: clean. Captures saved this way are ordinary captures and stay.
+
 ## Later
 
 Nothing yet.
