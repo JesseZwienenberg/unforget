@@ -915,6 +915,14 @@ Jesse had "Schwarzwalder schinken" on the grocery list outside Food and no way t
 - Left out: the sorter learning from a section fix (it only learns lists and topics, from `sorted_list` and `sorted_topic`; a section would need a new column). Suggest it if the same product keeps landing in the wrong section.
 - Revert: clean. Sections picked meanwhile stay stored and keep showing where they were put.
 
+## After v1: answers and test results (Jesse, 18 Dec)
+
+- "Half 12" without "vanavond", said late in the evening, stays 11:30 the next morning. Only "vanavond half 12" is tonight (PR #76).
+- The long recordings from before the tidy step (PR #65) are not tidied afterwards. They stay as they are.
+- The real name may stay in the repo's history; nothing is rewritten. Bram, Demi, Sanne and Jeroen are made-up names and stay in tests and evals.
+- Snooze… (PR #81): on his Samsung, Chrome closes the notification panel at the first tap, so picking 1 hour or 1 day means pulling the panel down again. Too many steps; he would rather snooze in the app. (The decision for PR #81 expected the panel to stay open.)
+- Typing into a notification works on his phone (the test in More). The notification he typed into must go away once the text is sent; leaving it with only a second notification that says what arrived is not what he wants. This holds for steps 2 and 3 of idea 7.
+
 ## Later
 
 Nothing yet.
