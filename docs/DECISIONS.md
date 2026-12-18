@@ -936,6 +936,12 @@ Jesse's second button becomes "Later…": he types into the notification when th
 - Text over 120 characters is no moment and is not sent anywhere.
 - Eval set `later` (`evals/later.ts`): words at three moments (a Friday afternoon, the same Friday late, a Sunday morning). First run (18 Dec): 35 of 36, median 0.9 s, 0.4 cents; the miss was "tien over half 6", now read by code and out of the set.
 - Revert: clean. The phone does not use any of this until the second PR.
+- **The app part** (second PR): the button goes out as `{ action: "snooze:ask", title: "Later…", type: "text", placeholder }`, so the Snooze… choices are gone (`ASK_CHOICES`, `choices` on a button, `ask` in the service worker), and so is the typing test in More.
+- After typing, the same notification (same tag, no buzz, its old time) says "Snoozed to 19:30 ✓" and the service worker closes it after 4 seconds. Android may keep it in the panel until the panel closes (it keeps a notification that someone just typed a reply into); a web app can't change that. The confirmation has its own kind (`snoozed`), because the app takes away notifications of reminders it sees dealt with (`closeReminders`) and would otherwise close it before it can be read.
+- Not understood, no model, no connection: the notification stays with the reason on top of its own text and keeps the field, so he can type again. Typed again, the reason is replaced, not stacked (the original text is kept in its data).
+- No words (a Chrome with a plain button, or a Snooze… notification from before the update): the app opens with the snooze sheet, like a tap on the notification.
+- A phone that still runs the old service worker and gets the new button: the field shows (Chrome draws what it is sent), but the old worker sends no words, so the server answers 400 and the notification says "Not saved". It goes once the app has updated.
+- Revert of the app part: the server sends Snooze… with its choices again; his setting is untouched.
 
 ## Later
 

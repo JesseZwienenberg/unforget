@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isLate, reminderPayload } from '../src/notify';
-import { DEFAULT_SETTINGS, isAction, withDefaults } from '../src/settings';
-import { actionLabel, ASK_CHOICES, atLocalTime, laterMoment, resolveSnooze, snoozeLabel, snoozeOptions, snoozePreset } from '../src/snooze';
+import { DEFAULT_SETTINGS, withDefaults } from '../src/settings';
+import { actionLabel, ASK_PLACEHOLDER, atLocalTime, laterMoment, resolveSnooze, snoozeLabel, snoozeOptions } from '../src/snooze';
 import { formatWhen, localClock } from '../src/time';
 
 const S = DEFAULT_SETTINGS; // Europe/Amsterdam, morning 07:45, evening 20:00
@@ -86,40 +86,26 @@ describe('the Later button picks the moment', () => {
   });
 });
 
-describe('the Snooze… button', () => {
+describe('the Later… button', () => {
+  // Stored as 'snooze:ask', the name the Snooze… button had: that setting carries over.
   const settings = withDefaults({ notificationButtons: ['done', 'snooze:ask'] });
   const reminder = { id: 'x', title: 'Zorgverzekering vergelijken', list: 'personal' as const, remindAt: '2026-11-27T09:40:00.000Z' };
 
-  it('can be picked in Settings, where it says what it asks', () => {
+  it('can be picked in Settings, where it says what it does', () => {
     expect(settings.notificationButtons).toEqual(['done', 'snooze:ask']);
     // Through storage and the server, and read again there.
     expect(withDefaults(JSON.parse(JSON.stringify(settings))).notificationButtons).toEqual(['done', 'snooze:ask']);
-    expect(actionLabel('snooze:ask')).toBe('Snooze… (1 hour or 1 day)');
+    expect(actionLabel('snooze:ask')).toBe('Later… (you type when)');
   });
 
-  it('goes out with what it asks; the other buttons ask nothing', () => {
+  it('goes out as a text field; the other buttons are plain buttons', () => {
     const now = at('2026-11-27T09:40:00.000Z');
     expect(reminderPayload(reminder, now, settings).actions).toStrictEqual([
       { action: 'done', title: 'Done' },
-      {
-        action: 'snooze:ask',
-        title: 'Snooze…',
-        choices: [
-          { action: 'snooze:1h', title: '1 hour' },
-          { action: 'snooze:1d', title: '1 day' },
-        ],
-      },
+      { action: 'snooze:ask', title: 'Later…', type: 'text', placeholder: ASK_PLACEHOLDER },
     ]);
     const others = withDefaults({ notificationButtons: ['snooze:1d', 'snooze:later'] });
-    expect(reminderPayload(reminder, now, others).actions.some((a) => 'choices' in a)).toBe(false);
-  });
-
-  it('asks no more than fits on a notification, and only what the server can do', () => {
-    expect(ASK_CHOICES).toHaveLength(2);
-    for (const { action } of ASK_CHOICES) {
-      expect(isAction(action)).toBe(true);
-      expect(resolveSnooze(snoozePreset(action)!, at('2026-11-27T09:45:00.000Z'), S, reminder)).not.toBeNull();
-    }
+    expect(reminderPayload(reminder, now, others).actions.some((a) => 'type' in a || 'choices' in a)).toBe(false);
   });
 
   it('is a question and not a time', () => {

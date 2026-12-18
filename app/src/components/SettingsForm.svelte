@@ -217,7 +217,7 @@
     grid-template-columns: 1fr 1fr;
     gap: 0.6rem;
   }
-  /* one per line: next to each other, "Snooze… (1 hour or 1 day)" would be cut off after "1 hour" */
+  /* one per line: next to each other, "Later (picks the moment)" would be cut off */
   .rows {
     grid-template-columns: 1fr;
   }

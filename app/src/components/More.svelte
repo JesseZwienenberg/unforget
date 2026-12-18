@@ -52,7 +52,6 @@
     {#if app.pushState === 'on'}
       <p>Notifications are on for this device.</p>
       <button type="button" onclick={() => app.testNotification()} disabled={app.pushBusy}>Send a test notification</button>
-      <button type="button" onclick={() => app.testTextField()} disabled={app.pushBusy}>Test typing into a notification</button>
     {:else if app.pushState === 'off'}
       <p>Reminders arrive as notifications. Turn them on for this device.</p>
       <button type="button" class="primary" onclick={() => app.enableNotifications()} disabled={app.pushBusy}>Turn on notifications</button>

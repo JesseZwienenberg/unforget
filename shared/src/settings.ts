@@ -12,7 +12,7 @@ export interface Settings {
   digest: { time: string; days: number[] };
   /** Days until an untouched item is archived; null = never. */
   fading: { personalDays: number | null; workDays: number | null; overdueDays: number | null; groceriesDays: number | null; thoughtsDays: number | null };
-  /** Two buttons on each reminder notification: 'done', 'snooze:<preset>', 'snooze:later' or 'snooze:ask'. */
+  /** Two buttons on each reminder notification: 'done', 'snooze:<preset>', 'snooze:later' or 'snooze:ask' (Later…, typed). */
   notificationButtons: [string, string];
   /** Presets offered in the snooze sheet: '<n>m', '<n>h', '<n>d', 'tonight', 'tomorrow-morning'. */
   snoozePresets: string[];

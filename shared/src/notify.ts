@@ -3,7 +3,7 @@ import { firstWords, shortTitleOf } from './headline';
 import { clip, isLong } from './long';
 import { coverOf } from './private';
 import type { Settings } from './settings';
-import { actionLabel, ASK, ASK_CHOICES, LATER, laterAction } from './snooze';
+import { actionLabel, ASK, ASK_PLACEHOLDER, LATER, laterAction } from './snooze';
 import { textOf } from './text';
 import { formatWhen } from './time';
 import { LIST_NAMES, type Item } from './types';
@@ -12,8 +12,9 @@ import { LIST_NAMES, type Item } from './types';
 export type PushAction = {
   action: string;
   title: string;
-  /** Pressing this button asks something: these buttons then take the place of the ones that are there. */
-  choices?: { action: string; title: string }[];
+  /** 'text': a text field instead of a plain button ("Later…"). Chrome sends what was typed as the click's `reply`. */
+  type?: 'text';
+  placeholder?: string;
 };
 
 export interface PushPayload {
@@ -76,7 +77,7 @@ export function reminderPayload(
     tag: `item-${item.id}`,
     itemId: item.id,
     actions: settings.notificationButtons.map((action) => {
-      if (action === `snooze:${ASK}`) return { action, title: 'Snooze…', choices: ASK_CHOICES };
+      if (action === `snooze:${ASK}`) return { action, title: 'Later…', type: 'text', placeholder: ASK_PLACEHOLDER };
       if (action !== `snooze:${LATER}`) return { action, title: actionLabel(action) };
       // The Later button says where it will go: "Later · 20:00", "Later · tomorrow 07:45".
       const later = laterAction(now, settings, item.list);
