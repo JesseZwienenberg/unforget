@@ -65,16 +65,6 @@
     align-items: stretch;
     position: relative;
   }
-  /* a thin line between rows, starting under the text */
-  li + li::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 3.1rem;
-    right: 0.9rem;
-    height: 1px;
-    background: var(--panel-line);
-  }
   li.starred {
     background: var(--star-bg);
   }
