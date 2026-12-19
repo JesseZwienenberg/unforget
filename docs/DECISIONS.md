@@ -960,6 +960,22 @@ Jesse tested Later… ("works perfectly") and said to go on with step 3. Two PRs
 - A phone that still runs the old service worker gets the field but its tap is treated as a plain button press without an item: "Not saved: This device is not connected." It goes once the app has updated.
 - Revert of the app part: the digest goes out without buttons again.
 
+## After v1: Ask Unforget, the server (idea 8; Jesse, 19 Dec)
+
+A question typed in search gets a short answer from Claude, with the item it came from. Jesse said "build it" for the plan on 19 Dec. Two PRs; the first is the server.
+- `POST /v1/ask { question, items }` answers `{ found, answer, itemIds }`. **The phone picks the items** (its 50 best matches) and sends their text along; the server looks nothing up. So what goes to Anthropic is decided in one place, on the phone, where "show all" and the Info switch live, and the server needs no search of its own.
+- **Nothing is stored or logged**: not the question, not the items, not the answer. Only the call and its tokens are counted, like every other call. A test reads every table after a question.
+- One Haiku call per question, inside the daily cap of all calls, and only while "Sort captures automatically" is on. About 2,000 tokens in: about $0.0003, up to $0.001 with 50 long items. At the cap the phone hears `daily_cap` (429), without a key or on a failure `model_unavailable` (503).
+- No items sent (nothing matched on the phone): "not found" at once, without a call.
+- The model sees the items numbered and answers with numbers, not ids: fewer tokens and no id to mistype. Each item goes as one line (list, topic, done or archived, the day it was added, reminder, deadline) and its text, at most 800 characters; of a long recording the phone sends the part around the match.
+- **Code checks the answer** (`parseAskOutput`, `numbersHold` in `shared/src/ask.ts`). It may only point to items that were sent, five at most; an answer that points to none is the model's own knowledge or a guess and counts as not found. Every number in it has to stand in an item it points to, as written there or spaced another way ("48 21", "020-555 01 23"); a code keeps its zeros ("420" is not "0420"), a time or day need not ("9 uur" for 09:00). One number may be how many items it points to ("3 dingen"). An answer that fails this, or runs over 240 characters, is dropped and only the items are shown: a code with a digit wrong is worse than none.
+- Letters are not checked (a password with one letter off passes). That is why the item itself is always shown under the answer.
+- The model is told not to work out "3 days ago" or "in 2 weeks": such a number would not be in the item and the answer would be dropped anyway.
+- Two items that disagree (an old code and a new one): the one added last, with both shown.
+- Items and question are data between tags; his own words can't close a tag, and a password keeps its characters.
+- Eval set `ask` (`evals/ask.ts`): 22 made-up questions over 26 made-up items, in Dutch and English: codes, a phone number, dates, "what did I want to tell …", yes/no from a ticked-off item, and five that his items don't answer (one of them general knowledge).
+- Revert: clean. The app does not use any of this until the second PR.
+
 ## Later
 
 Nothing yet.

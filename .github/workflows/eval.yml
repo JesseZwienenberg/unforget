@@ -9,6 +9,7 @@ name: Eval
 #   titles, covers, messages   under half a cent each
 #   tidy      4 cents    evals/tidy.ts      five long recordings; all twenty take 20 cents
 #   later     about 2 cents  evals/later.ts  words typed into "Later…" on a reminder
+#   ask       about 1 cent   evals/ask.ts    questions typed in search ("Ask Unforget")
 #
 # It never runs on its own:
 # - with a label on a pull request that says which sets, like "eval sorting" or "eval titles covers".
@@ -20,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       sets:
-        description: 'Which sets: sorting, heard, titles, covers, messages, tidy, later'
+        description: 'Which sets: sorting, heard, titles, covers, messages, tidy, later, ask'
         default: sorting
       cents:
         description: 'Stop at this many dollar cents (25 for all long recordings)'

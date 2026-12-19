@@ -156,9 +156,9 @@ to the background, and it is always off when the app starts.
 
 To tune the prompts (`worker/src/sort/prompt.ts`, `worker/src/headline/prompt.ts`,
 `worker/src/cover/prompt.ts`, `worker/src/message/prompt.ts`, `worker/src/sort/misheard.ts`,
-`worker/src/tidy/prompt.ts`, `worker/src/later/prompt.ts`): put a label on the pull request that says which set to run against the
+`worker/src/tidy/prompt.ts`, `worker/src/later/prompt.ts`, `worker/src/ask/prompt.ts`): put a label on the pull request that says which set to run against the
 real API, like `eval sorting` or `eval titles covers`. The results land in a comment on it. The sets
-are `sorting` (`evals/cases.ts`), `heard`, `titles`, `covers`, `messages`, `tidy` and `later`.
+are `sorting` (`evals/cases.ts`), `heard`, `titles`, `covers`, `messages`, `tidy`, `later` and `ask`.
 
 These are the only tests that use the real AI and cost money: under 5 cents a run. Code holds them to
 it (`evals/budget.ts`, `scripts/eval-limit.mjs`): a run started with a label stops at 5 cents, and all
@@ -317,7 +317,7 @@ device. The one deploy-time setting is the list of allowed browser origins:
 | -------------------- | ----------------------------------------------------------- |
 | GitHub Pages         | €0                                                          |
 | Cloudflare Worker+D1 | €0 (free plan: 100,000 requests and 5 million database rows read a day; the app uses a tiny fraction, and a test keeps the every-minute job from reading whole tables) |
-| Claude Haiku         | About $0.0003 per capture, twice that for a recording; capped at 300 calls/day (≈ $0.10). Short titles and cover titles are one more small call each, within the same cap; so is a word typed into "Later…" that code can't read itself |
+| Claude Haiku         | About $0.0003 per capture, twice that for a recording; capped at 300 calls/day (≈ $0.10). Short titles and cover titles are one more small call each, within the same cap; so is a word typed into "Later…" that code can't read itself, and a question asked in search (about $0.0005) |
 | Claude Sonnet        | Only for tidying up a long recording: about $0.008 a minute of talking, so ten minutes a week is about $0.35 a month. At most 40 calls a day (≈ $1.30) |
 | Speaking a capture   | €0 (Chrome's built-in speech recognition)                   |
 | Tests                | €0; only after a change to what the AI is asked a few cents, at most 10 in 24 hours (see Sorting) |

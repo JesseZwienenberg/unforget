@@ -1,4 +1,5 @@
 import { applyAction } from './actions';
+import { ask, createAsker } from './ask/answer';
 import { createLaterReader } from './later/read';
 import { quickCapture } from './quick';
 import { isAuthorized } from './auth';
@@ -18,6 +19,7 @@ import { sync } from './sync';
 import { createTidier, tidyPending } from './tidy/apply';
 import { usageReport } from './usage';
 import { testPayload } from '../../shared/src/notify';
+import { parseAskRequest } from '../../shared/src/ask';
 import type { Settings } from '../../shared/src/settings';
 import { formatWhen } from '../../shared/src/time';
 import { parseSyncRequest } from '../../shared/src/validate';
@@ -224,6 +226,16 @@ async function handleQuickCapture(request: Request, env: Env): Promise<Response>
   return result.ok ? json({ ok: true, saved: result.saved }) : json({ error: result.error }, result.status);
 }
 
+/** "Ask Unforget": a question from search, with the items the phone picked for it. Nothing is stored. */
+async function handleAsk(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  if (body instanceof Response) return body;
+  const parsed = parseAskRequest(body);
+  if (!parsed.ok) return json({ error: parsed.error }, 400);
+  const result = await ask({ db: env.DB, asker: env.ANTHROPIC_API_KEY ? createAsker(env) : null, settings: await loadSettings(env.DB), now: new Date() }, parsed.value);
+  return result.ok ? json(result) : json({ error: result.error }, result.status);
+}
+
 async function route(request: Request, env: Env, ctx: ExecutionContext | undefined): Promise<Response> {
   const url = new URL(request.url);
   const { pathname } = url;
@@ -240,6 +252,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext | undefin
   if (pathname === '/v1/ping' && method === 'GET') return json({ ok: true });
   if (pathname === '/v1/sync' && method === 'POST') return handleSync(request, env, ctx);
   if (pathname === '/v1/capture' && method === 'POST') return handleQuickCapture(request, env);
+  if (pathname === '/v1/ask' && method === 'POST') return handleAsk(request, env);
 
   // "Clean up now" in the settings screen: the nightly job, on demand.
   if (pathname === '/v1/cleanup' && method === 'POST') return json({ archived: await runFading(env.DB, await loadSettings(env.DB), new Date()) });
