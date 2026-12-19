@@ -12,6 +12,8 @@ import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from 
 import { formatDay, formatWhen, localDate } from '$shared/time';
 import { knownTopics, topicKey } from '$shared/topics';
 import { LIST_NAMES, LISTS, MAX_TEXT_LENGTH, type Capture, type CaptureSource, type Item, type VisibleList } from '$shared/types';
+import type { AskResponse } from '$shared/ask';
+import { askItem, askProblem, askWords, pickForAsk, type Answer } from './ask';
 import { BackStack } from './back';
 import { downloadJson } from './export';
 import { CUT_OFF, feel, SAVED, SAVED_WITH_TIME } from './feel';
@@ -124,6 +126,8 @@ class App {
   constructor() {
     const hide = () => {
       this.showPrivate = false;
+      // An answer may hold the words of a private item.
+      if (this.answer?.state === 'answered' && this.answer.items.some((i) => i.private)) this.answer = null;
       // A private item open in the popup is closed too: its text is what the popup shows.
       if (this.viewing?.private) this.viewingId = null;
     };
@@ -145,6 +149,8 @@ class App {
   searching = $state(false);
   /** Faded items, read from the database when search opens, so search covers the archive. */
   searchArchive = $state.raw<Item[]>([]);
+  /** "Ask Unforget": the answer to the question in the box, or that it is being asked. */
+  answer = $state.raw<Answer | null>(null);
   /** Half-typed text that was in the box when the magnifier opened search; it comes back after. */
   private draftBeforeSearch = '';
   private back = new BackStack(history);
@@ -746,10 +752,54 @@ class App {
   closeSearch(follow = true): void {
     if (!this.searching) return;
     this.searching = false;
+    this.answer = null;
     this.boxText = this.draftBeforeSearch;
     this.draftBeforeSearch = '';
     this.searchArchive = [];
     if (follow) this.followBack();
+  }
+
+  /** The answer that belongs to what is in the box now; typing on makes it go. */
+  get shownAnswer(): Answer | null {
+    return this.answer && this.answer.query === this.query ? this.answer : null;
+  }
+
+  /**
+   * "Ask Unforget": sends the question in the search box, with the items that match it best, to
+   * the server, which asks Claude. Private items stay on the phone unless "show all" is on, and
+   * Info unless the switch in Settings is on. Nothing is asked when nothing matches.
+   */
+  async ask(): Promise<void> {
+    const query = this.query;
+    if (!query || (this.answer?.query === query && this.answer.state === 'asking')) return;
+    const fail = (why: string) => {
+      if (this.query === query) this.answer = { query, state: 'failed', why };
+    };
+    if (!this.config) return fail('This device is not connected, so there is nobody to ask.');
+    if (!this.settings.llm.enabled) return fail('Asking is off while “Sort captures automatically” is off in Settings.');
+    const picked = pickForAsk(query, this.items, this.searchArchive, { showPrivate: this.showPrivate, info: this.settings.llm.askInfo });
+    if (!picked.length) {
+      this.answer = { query, state: 'none' };
+      return;
+    }
+    if (!navigator.onLine) return fail('Asking needs a connection. Search works without one.');
+    this.answer = { query, state: 'asking' };
+    const words = askWords(query);
+    try {
+      const res = await fetch(`${this.config.api}/v1/ask`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${this.config.token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ question: query, items: picked.map((i) => askItem(i, words, this.timeZone)) }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) return fail(askProblem(res.status));
+      const body = (await res.json()) as AskResponse;
+      if (this.query !== query) return; // he typed on: the answer is to another question
+      const items = body.itemIds.map((id) => picked.find((i) => i.id === id)).filter((i): i is Item => i !== undefined);
+      this.answer = body.found && items.length ? { query, state: 'answered', answer: body.answer, items } : { query, state: 'none' };
+    } catch {
+      fail(navigator.onLine ? 'Could not reach the server. Search still works.' : 'Asking needs a connection. Search works without one.');
+    }
   }
 
   private async loadSearchArchive(): Promise<void> {

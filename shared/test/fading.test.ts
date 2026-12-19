@@ -276,7 +276,7 @@ describe('settings validation', () => {
     expect(s.snoozePresets).toEqual(['2h', '1d']);
     expect(s.prefixes).toEqual(S.prefixes);
     expect(s.grocerySections).toEqual(['Groente']);
-    expect(s.llm).toEqual({ enabled: true, dailyCap: 50, learnFromFixes: true });
+    expect(s.llm).toEqual({ enabled: true, dailyCap: 50, learnFromFixes: true, askInfo: false });
   });
 
   it('offers "+1 day" by itself, also next to snooze options saved before it existed', () => {

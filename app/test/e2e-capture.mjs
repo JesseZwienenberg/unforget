@@ -95,6 +95,15 @@ const model = createServer((req, res) => {
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't6', name: tool, input }], usage }));
       return;
     }
+    if (tool === 'answer_question') {
+      // "Ask Unforget": knows the bike lock's code when that item was sent along, and nothing else.
+      const content = request.messages[0].content;
+      modelCalls[modelCalls.length - 1].capture = content;
+      const n = /\[(\d+)\][^\n]*\n[^\n]*Fietsslot 4821/.exec(content)?.[1];
+      const input = n ? { found: true, answer: '4821', sources: [Number(n)] } : { found: false, sources: [] };
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't7', name: tool, input }], usage }));
+      return;
+    }
     if (tool === 'write_message') {
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't4', name: tool, input: { message: APP_MESSAGE } }], usage }));
       return;
@@ -1294,6 +1303,47 @@ try {
   await phone.synced();
   await new Promise((r) => setTimeout(r, 1500));
   if (modelCalls.slice(codeCalls).some((c) => /4821|lente#2024|Gast-2026/.test(c.capture ?? ''))) throw new Error('a code was sent to the model');
+
+  step('ask: a question in search is answered from the items, and Info only goes along once the switch is on');
+  const askBox = phone.page.locator('form input');
+  const answerCard = phone.page.getByRole('region', { name: 'Answer' });
+  const askCalls = () => modelCalls.filter((c) => c.tool === 'answer_question');
+  const QUESTION = 'wat is de code van mijn fietsslot?';
+  await phone.page.getByRole('button', { name: 'Search', exact: true }).click();
+  await askBox.fill(QUESTION);
+  // Nothing has every word of a question: the closest items show instead, the code among them.
+  await phone.page.getByRole('heading', { name: 'Closest matches' }).waitFor({ timeout: 5000 });
+  await phone.page.locator('main li', { hasText: 'Fietsslot 4821' }).first().waitFor({ timeout: 5000 });
+  await phone.page.getByRole('button', { name: /^Ask Unforget/ }).waitFor({ timeout: 5000 });
+  await askBox.press('Enter');
+  await answerCard.getByText('Nothing about that in Unforget.').waitFor({ timeout: 10000 });
+  if (askCalls().some((c) => /4821|lente#2024|Gast-2026/.test(c.capture))) throw new Error('Info was sent with a question while the switch is off');
+  const asksBefore = askCalls().length;
+  // Typing on takes the answer away: it belonged to the other question.
+  await askBox.fill('fietsslot');
+  await answerCard.waitFor({ state: 'detached', timeout: 5000 });
+  if (await phone.page.getByRole('button', { name: /^Ask Unforget/ }).count()) throw new Error('one word offers to ask');
+  await askBox.press('Enter');
+  await new Promise((r) => setTimeout(r, 500));
+  if (askCalls().length !== asksBefore) throw new Error('a plain search of one word was sent to the model');
+  await phone.page.getByRole('button', { name: 'Close search' }).click();
+
+  await phone.openSettings();
+  await phone.settings.getByRole('checkbox', { name: 'Answer questions from Info too' }).check();
+  await phone.saveSettings();
+  await phone.synced();
+  await phone.page.getByRole('button', { name: 'Search', exact: true }).click();
+  await askBox.fill(QUESTION);
+  await phone.page.getByRole('button', { name: /^Ask Unforget/ }).click(); // the button asks too
+  await answerCard.getByText('4821', { exact: true }).waitFor({ timeout: 10000 });
+  await answerCard.locator('li', { hasText: 'Fietsslot 4821' }).waitFor({ timeout: 5000 });
+  const sent = askCalls().at(-1).capture;
+  if (!/\[\d+\] Info › Codes · added \d{4}-\d\d-\d\d\nFietsslot 4821/.test(sent)) throw new Error(`the item did not go to the model as expected:\n${sent.slice(0, 600)}`);
+  if (/Gast-2026/.test(sent)) throw new Error('a private item was sent with a question');
+  if (!sent.includes(`<question>${QUESTION}</question>`)) throw new Error('the question did not reach the model');
+  // The server kept nothing of it.
+  await phone.page.getByRole('button', { name: 'Close search' }).click();
+  await answerCard.waitFor({ state: 'detached', timeout: 5000 });
 
   if (failed) throw new Error('page errors (see above)');
   console.log('e2e capture: ok');

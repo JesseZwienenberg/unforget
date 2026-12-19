@@ -1,6 +1,7 @@
 <script lang="ts">
   import { flushSync, onMount } from 'svelte';
   import { app } from '../lib/app.svelte';
+  import { isQuestion } from '../lib/ask';
   import { keepAwake } from '../lib/awake';
   import { DONE, feel } from '../lib/feel';
   import { KeyboardWatch } from '../lib/keyboard';
@@ -82,8 +83,13 @@
   function submit(event: SubmitEvent) {
     event.preventDefault();
     if (listening) return;
-    // In search, Enter only closes the keyboard, so the results can be read.
-    if (app.searching) return input.blur();
+    // In search, Enter closes the keyboard, so the results can be read; nothing is ever saved.
+    // A question (three words or more, or a "?" at the end) is also asked ("Ask Unforget").
+    if (app.searching) {
+      input.blur();
+      if (isQuestion(app.query)) void app.ask();
+      return;
+    }
     const value = app.boxText;
     if (!value.trim()) return;
     app.boxText = '';

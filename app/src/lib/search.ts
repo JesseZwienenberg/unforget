@@ -13,7 +13,11 @@ export function fold(text: string): string {
 
 /** The words of a query; every one of them must occur in an item. */
 export function searchWords(query: string): string[] {
-  return fold(query).split(/\s+/).filter(Boolean);
+  // A question mark after a word is how a question ends, not something to find.
+  return fold(query)
+    .split(/\s+/)
+    .map((w) => w.replace(/(?<=.)\?+$/, ''))
+    .filter(Boolean);
 }
 
 // Items are never changed in place (an edit makes a new object), so the folded text of each
@@ -25,7 +29,7 @@ const folded = new WeakMap<Item, string>();
  * heard), its short titles, its topic and its grocery name. A
  * private item is found by its real text too (and by its cover); the result shows the cover.
  */
-function searchText(item: Item): string {
+export function searchText(item: Item): string {
   let text = folded.get(item);
   if (text === undefined) {
     text = fold([item.title, item.tidied, item.shortTitle, item.headline, item.ownCover, item.cover, item.topic, item.grocery?.displayName].filter(Boolean).join('\n'));
