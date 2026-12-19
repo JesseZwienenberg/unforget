@@ -177,6 +177,11 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
   2. **App** (PR #88): the digest gets an "Add" text field; the notification says "Saved → …" for 4 seconds and goes. Without a connection Unforget opens with the words and saves them itself. Waiting for Jesse's phone test (the next digest, or More → "Send a test notification" does not show it: the digest comes at its time).
   Idea 7 is then done. Next: number 8 (Ask Unforget) and 9 (Photo to items), each with a short plan first.
 
+- Ask Unforget (idea 8; Jesse agreed to the plan and said "build it" on 19 Dec). His choices: Enter asks (a question of 3 or more words, or one that ends in "?"), and Info stays out of answers unless he switches it on in Settings (off by default). Two PRs:
+  1. **Server** (this PR): `POST /v1/ask` takes the question and the items the phone picked, asks Haiku once, and code checks the answer (only items that were sent; every number must stand in one of them). Nothing is stored. Nothing visible yet. Eval `ask`: see the pull request.
+  2. **App**: the phone picks its 50 best matches (looser than search: any order, small words ignored), Enter asks, the answer shows above the results with its item, and the Info switch in Settings. Private items stay out unless "show all" is on.
+  Left out: follow-up questions, asking by voice or from a notification, a history of questions.
+
 ## Exact next step
 
 Jesse tested what was listed for him on 18 Dec and it works as he wants: PRs #49 to #58, #64 to #66, #68 to #80 and #82, the Later button and the M2 and M4 reminder checks. The exception is the Snooze… button (PR #81, above): he wants "Later…" from idea 7 as his second button instead, and Snooze… goes. Still to test: the Section choice for groceries (PR #83). No thin lines between rows: he saw both on 18 Dec and likes it better without. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
