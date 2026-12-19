@@ -542,7 +542,7 @@
     --seg: rgb(255 255 255 / 0.7);
     --seg-on: #ffffff;
     /* one colour per list, for the dots on Home */
-    --c-work: #3d7bff;
+    --c-work: #06b6d4;
     --c-personal: #a35cff;
     --c-groceries: #10b981;
     --c-thoughts: #f59e0b;
@@ -612,15 +612,16 @@
     /* the glow below is wider than the screen; never let it make the page scroll sideways */
     overflow: clip;
   }
-  /* The glow takes the colour of the open tab. Home keeps the blue/purple from :root. */
+  /* The glow takes the colour of the open tab. Home keeps the blue/purple from :root;
+     Work is cyan so it can't be mistaken for Home. */
   .shell[data-tab='work'] {
-    --g1: #2f6bff;
-    --g2: #22b4f0;
-    --g3: #6c7bff;
-    --glow: rgb(47 107 255 / 0.22);
-    --pool: rgb(47 120 255 / 0.15);
-    --chip: rgb(47 107 255 / 0.12);
-    --chip-ink: #1d58d0;
+    --g1: #0891b2;
+    --g2: #06b6d4;
+    --g3: #2dd4bf;
+    --glow: rgb(6 182 212 / 0.24);
+    --pool: rgb(6 182 212 / 0.15);
+    --chip: rgb(6 182 212 / 0.13);
+    --chip-ink: #0b6b80;
   }
   .shell[data-tab='personal'] {
     --g1: #9a5cff;
@@ -666,10 +667,10 @@
       --chip-ink: #fda4af;
     }
     .shell[data-tab='work'] {
-      --glow: rgb(47 120 255 / 0.45);
-      --pool: rgb(47 120 255 / 0.2);
-      --chip: rgb(47 120 255 / 0.17);
-      --chip-ink: #9cc4ff;
+      --glow: rgb(6 182 212 / 0.42);
+      --pool: rgb(6 182 212 / 0.18);
+      --chip: rgb(6 182 212 / 0.16);
+      --chip-ink: #67e8f9;
     }
     .shell[data-tab='personal'] {
       --glow: rgb(170 90 255 / 0.45);
