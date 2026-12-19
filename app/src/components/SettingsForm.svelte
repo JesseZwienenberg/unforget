@@ -165,6 +165,14 @@
       On: when you move an item to another list or topic, similar captures are filed that way from then on, and a word you put right in something
       you said is understood in the next long recording. Delete an item to drop its fix.
     </p>
+    <label class="toggle">
+      <input type="checkbox" bind:checked={s.llm.askInfo} />
+      <span>Answer questions from Info too</span>
+    </label>
+    <p class="muted">
+      A question typed in search (three words or more, or ending in “?”) is answered by Claude Haiku from your items that match it. Off: Info, your
+      codes and passwords, is never sent along; it still shows in the results. Private items only go along while “show all” is on.
+    </p>
     <label class="wide">Most captures sorted per day <input type="number" min="0" max="5000" step="1" inputmode="numeric" bind:value={s.llm.dailyCap} /></label>
   </section>
 

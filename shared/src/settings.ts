@@ -25,8 +25,12 @@ export interface Settings {
   /** Makes a capture private: alone ("x …") or joined to a list prefix ("xw …", "wx …"). */
   privatePrefix: string;
   grocerySections: string[];
-  /** learnFromFixes: the sorter gets Jesse's recent fixes (an item moved to another list or topic) as examples. */
-  llm: { enabled: boolean; dailyCap: number; learnFromFixes: boolean };
+  /**
+   * learnFromFixes: the sorter gets Jesse's recent fixes (an item moved to another list or topic) as examples.
+   * askInfo: a question asked in search may take Info items along to Claude. Off unless he turns it on:
+   * Info holds codes and passwords, and what was filed with its prefix has never left the phone.
+   */
+  llm: { enabled: boolean; dailyCap: number; learnFromFixes: boolean; askInfo: boolean };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -43,7 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   privatePrefix: 'x',
   // By where Jesse buys it (7 Dec): all food and drinks come from the supermarket.
   grocerySections: ['Food', 'Household', 'Drugstore', 'Other'],
-  llm: { enabled: true, dailyCap: 300, learnFromFixes: true },
+  llm: { enabled: true, dailyCap: 300, learnFromFixes: true, askInfo: false },
 };
 
 /** The sections before 9 Dec. A stored list exactly like this one counts as never edited. */
@@ -174,6 +178,7 @@ export function withDefaults(stored: unknown): Settings {
       enabled: typeof llm.enabled === 'boolean' ? llm.enabled : d.llm.enabled,
       dailyCap: typeof llm.dailyCap === 'number' && Number.isInteger(llm.dailyCap) && llm.dailyCap >= 0 && llm.dailyCap <= 5000 ? llm.dailyCap : d.llm.dailyCap,
       learnFromFixes: typeof llm.learnFromFixes === 'boolean' ? llm.learnFromFixes : d.llm.learnFromFixes,
+      askInfo: typeof llm.askInfo === 'boolean' ? llm.askInfo : d.llm.askInfo,
     },
   };
 }

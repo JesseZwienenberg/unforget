@@ -94,6 +94,18 @@ try {
   await box.fill('zebra');
   await results.getByText('Nothing found for “zebra”.').waitFor();
 
+  // A question: no item has all its words, so the closest ones show. Asking needs a connected
+  // device; here it says so, and nothing is saved.
+  await box.fill('wat was de parkeercode van kantoor');
+  await results.getByRole('heading', { name: 'Closest matches' }).waitFor();
+  if (!(await results.locator('li').first().innerText()).includes('Parkeercode kantoor 4821#')) throw new Error('the best match for a question is not on top');
+  await results.getByRole('button', { name: /^Ask Unforget/ }).waitFor();
+  await box.press('Enter');
+  await results.getByRole('region', { name: 'Answer' }).getByText(/not connected/).waitFor();
+  if ((await itemCount()) !== saved) throw new Error('a question was saved as a capture');
+  await box.fill('kantoor?');
+  await results.locator('li', { hasText: 'Wifi kantoor: Gast-2026' }).waitFor(); // the question mark is not searched for
+
   // ✕ closes search and gives the half-typed text back.
   await page.getByRole('button', { name: 'Close search' }).tap();
   await heading('Home');

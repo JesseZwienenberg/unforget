@@ -976,6 +976,22 @@ A question typed in search gets a short answer from Claude, with the item it cam
 - Eval set `ask` (`evals/ask.ts`): 22 made-up questions over 26 made-up items, in Dutch and English: codes, a phone number, dates, "what did I want to tell …", yes/no from a ticked-off item, and five that his items don't answer (one of them general knowledge).
 - Revert: clean. The app does not use any of this until the second PR.
 
+## After v1: Ask Unforget, the app (idea 8; Jesse, 19 Dec)
+
+- **Enter asks** (Jesse's choice over a button only), when the text in search reads as a question: three words or more, or a question mark at the end. One or two words stay a plain search and send nothing anywhere. A small **Ask Unforget** button above the results does the same, for when the keyboard is already closed, and shows that asking exists.
+- **The phone picks what goes along** (`app/src/lib/ask.ts`): the 50 best matches from open, ticked-off and faded items. Looser than search, because no item has every word of a question: small words are left out ("wat", "het", "my"), a word found whole counts in full, a stretch of four letters shared with the item for less ("slotnummer" finds "Fietsslot"), and a word few items have counts for more than a common one. A number only matches whole.
+- **Private items stay on the phone unless "show all" is on.** Then they go with their real text, and the answer goes away with "show all" (the app to the background), like the popup of a private item.
+- **Info stays on the phone unless he switches it on**: "Answer questions from Info too" in Settings → Smart sorting, off by default (Jesse agreed, 19 Dec). It covers all of Info, not only what was typed with `c`: the phone can't tell cheaply which Info item the sorter filed, and one rule ("Info never goes along") is easier to trust than two. With it off a question about a code gets "Nothing about that in Unforget", and the code still shows in the results under it. Stored as `settings.llm.askInfo`; settings saved before it, or by an older app, read as off.
+- Short thoughts typed with `t` go along when they match (told Jesse in the plan): until now only long ones reached Anthropic, for their short title.
+- Nothing matches on the phone: "Nothing about that in Unforget" at once, without a call.
+- Of a text over 800 characters (a long recording) the part around the first word of the question goes along.
+- The answer shows above the results in its own card: large when it is short (a code), smaller for a sentence, with the items it came from as normal rows under it (tick, open, Restore). When code turned the answer down, the card says "Have a look at:" and shows the items only. Typing on takes the answer away: it belonged to the other question. Nothing is kept: no history of questions.
+- **Closest matches**: when no item has every word of the query, search now shows the 20 closest items instead of only "Nothing found". Needed for questions (the code has to be visible under the answer, also with the Info switch off), and it helps a plain search with a word too many. On the phone, nothing sent, so Info and private items (as their cover) are in it.
+- A question mark at the end of a word is no longer searched for ("kantoor?" finds "kantoor").
+- Asking needs a connection, a connected device and "Sort captures automatically" on; the card says which is missing. At the daily cap: "Today's limit for Claude is reached."
+- Frontend: 65.0 KB of the 80 KB budget (+2.1 KB).
+- Revert: clean. The switch stays in the stored settings and is ignored; the server's `/v1/ask` stays until PR #89 is reverted too.
+
 ## Later
 
 Nothing yet.

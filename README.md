@@ -271,6 +271,16 @@ The app stores the token on the device and removes it from the address bar.
   becomes the search field and finds open items, ticked-off ones and the archive, by any word
   (capitals and accents don't matter, "park" also finds "Parkeercode"). It runs on the phone,
   also offline. Enter closes the keyboard; nothing is saved. ✕, the back gesture or a tab closes it.
+  When no item has every word, the closest matches show instead.
+- **Ask Unforget**: type a question in search ("wat was het slotnummer van mijn fiets?") and press
+  Enter, or tap **Ask Unforget**. A short answer shows above the results, with the item it came
+  from; "Nothing about that in Unforget" when your items don't say it. It asks when the text has
+  three words or more, or ends in "?"; a shorter search sends nothing anywhere. The question and
+  the 50 items that match it best go to Claude Haiku through the server, which keeps nothing.
+  Private items only go along while "show all" is on, and Info (your codes and passwords) only
+  after you switch on **Answer questions from Info too** in Settings → Smart sorting. Code checks
+  the answer: every number in it must stand in the item shown under it, or only the items show.
+  Needs a connection and "Sort captures automatically"; counts toward the daily cap.
 - The dot in the top right shows sync status; tap it for Sync now, notifications and Export.
 - The keyboard does not open by itself, so you can read Home first: tap the box, or any empty
   space, to type. After a capture the keyboard closes, so you see the toast and your list; tap

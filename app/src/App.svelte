@@ -2,13 +2,14 @@
   import { CODES, isCodes, splitCode } from '$shared/codes';
   import { capitalizeFirst } from '$shared/text';
   import { formatDay, formatWhen, localDate } from '$shared/time';
-  import { LIST_NAMES, LISTS } from '$shared/types';
+  import { LIST_NAMES, LISTS, type Item } from '$shared/types';
   import CaptureBar from './components/CaptureBar.svelte';
   import CodeTile from './components/CodeTile.svelte';
   import ItemRow from './components/ItemRow.svelte';
   import Sheet from './components/Sheet.svelte';
   import { tick, untrack } from 'svelte';
   import { app, TAB_ORDER, type Tab } from './lib/app.svelte';
+  import { closestMatches, isQuestion } from './lib/ask';
   import { searchView } from './lib/search';
   import { addSample, dragAxis, dragOffset, neighbour, settleMs, settleStep, speed, type Sample } from './lib/swipe';
   import { codesView, dayLine, groceryLabel, groceryView, homeView, infoView, itemLabel, listItems, nextUp, shownText, thoughtsView, untilText } from './lib/views';
@@ -29,6 +30,11 @@
   const dateLine = $derived(new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: app.timeZone }).format(app.now));
   const groceries = $derived(groceryView(settled, app.settings));
   const found = $derived(app.searching ? searchView(app.query, app.items, app.searchArchive) : null);
+  // No item has every word (a question never does): the ones that come closest instead.
+  const closest = $derived(found && app.query && !found.open.length && !found.closed.length ? closestMatches(app.query, app.items, app.searchArchive) : []);
+  // "Ask Unforget": the answer to the question in the box, with the items as they are now.
+  const answered = $derived(app.shownAnswer);
+  const sources = $derived(answered?.state === 'answered' ? answered.items.map((i) => app.items.find((now) => now.id === i.id) ?? i).filter((i) => i.deletedAt === null) : []);
 
   const place = (tab: Tab) => TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(app.tab);
 
@@ -186,6 +192,20 @@
     app.showTab('home');
   }
 </script>
+
+<!-- A search result: an open item as its row, a ticked-off or faded one with Restore. -->
+{#snippet closedRow(item: Item)}
+  <li class="closed">
+    <span>
+      {item.list === 'groceries' ? groceryLabel(item, app.showPrivate) : shownText(item, app.showPrivate)}
+      <small>{item.list === 'thoughts' && item.topic ? `${LIST_NAMES.thoughts} › ${item.topic}` : LIST_NAMES[item.list]} · {item.status === 'done' ? 'done' : 'faded'} {formatWhen(item.updatedAt, app.timeZone, app.now)}</small>
+    </span>
+    <button type="button" aria-label="Restore: {shownText(item, app.showPrivate)}" onclick={() => app.restore(item)}>Restore</button>
+  </li>
+{/snippet}
+{#snippet hit(item: Item)}
+  {#if item.status === 'open'}<ItemRow {item} showList />{:else}{@render closedRow(item)}{/if}
+{/snippet}
 
 {#snippet page(tab: Tab)}
   {#if !app.ready}
@@ -352,24 +372,41 @@
           {#if !app.query}
             <p class="empty">Type a word to find anything you saved: every list, ticked-off items and the archive.</p>
           {:else}
+            {#if answered}
+              <section class="answer" aria-label="Answer" aria-live="polite">
+                {#if answered.state === 'asking'}
+                  <p class="asking">Asking…</p>
+                {:else if answered.state === 'none'}
+                  <p>Nothing about that in Unforget.</p>
+                {:else if answered.state === 'failed'}
+                  <p>{answered.why}</p>
+                {:else}
+                  <p class:say={answered.answer} class:long={(answered.answer?.length ?? 0) > 24}>{answered.answer ?? 'Have a look at:'}</p>
+                  <ul>
+                    {#each sources as item (item.id)}{@render hit(item)}{/each}
+                  </ul>
+                {/if}
+              </section>
+            {:else if isQuestion(app.query)}
+              <button type="button" class="ask" onclick={() => void app.ask()}>Ask Unforget <small>or press Enter</small></button>
+            {/if}
             <ul>
               {#each found.open as item (item.id)}<ItemRow {item} showList />{/each}
             </ul>
             {#if found.closed.length}
               <h2>Ticked off and archived</h2>
               <ul>
-                {#each found.closed as item (item.id)}
-                  <li class="closed">
-                    <span>
-                      {item.list === 'groceries' ? groceryLabel(item, app.showPrivate) : shownText(item, app.showPrivate)}
-                      <small>{item.list === 'thoughts' && item.topic ? `${LIST_NAMES.thoughts} › ${item.topic}` : LIST_NAMES[item.list]} · {item.status === 'done' ? 'done' : 'faded'} {formatWhen(item.updatedAt, app.timeZone, app.now)}</small>
-                    </span>
-                    <button type="button" aria-label="Restore: {shownText(item, app.showPrivate)}" onclick={() => app.restore(item)}>Restore</button>
-                  </li>
-                {/each}
+                {#each found.closed as item (item.id)}{@render closedRow(item)}{/each}
               </ul>
             {/if}
-            {#if !found.open.length && !found.closed.length}<p class="empty">Nothing found for “{app.query}”.</p>{/if}
+            {#if closest.length}
+              <h2>Closest matches</h2>
+              <ul>
+                {#each closest as item (item.id)}{@render hit(item)}{/each}
+              </ul>
+            {:else if !found.open.length && !found.closed.length && !answered}
+              <p class="empty">Nothing found for “{app.query}”.</p>
+            {/if}
           {/if}
         </div>
       {:else}
@@ -892,6 +929,74 @@
     font-size: 0.85rem;
   }
   /* Ticked-off and faded search results: the full text, and a button to put it back. */
+  /* "Ask Unforget": the answer above the results, and the button that asks. */
+  .answer {
+    margin: 0 0 0.9rem;
+    padding: 0.75rem 0.25rem 0.25rem;
+    border-radius: 1.1rem;
+    border: 1px solid var(--g2);
+    background: var(--panel);
+    box-shadow: 0 0 1.2rem -0.5rem var(--glow);
+  }
+  .view > .answer:first-child,
+  .view > .ask:first-child {
+    margin-top: 0.75rem;
+  }
+  .answer p {
+    margin: 0 0.75rem 0.5rem;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .answer p.say {
+    color: var(--fg);
+    font-size: 1.35rem;
+    font-weight: 650;
+    line-height: 1.25;
+    user-select: text;
+  }
+  /* a sentence, not a code */
+  .answer p.say.long {
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+  .answer ul {
+    margin: 0 0.5rem 0 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .asking {
+    animation: asking 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes asking {
+    to {
+      opacity: 0.45;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .asking {
+      animation: none;
+    }
+  }
+  .ask {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    margin: 0 0 0.9rem;
+    padding: 0.6rem 1rem;
+    border-radius: 1.1rem;
+    border: 1px solid var(--g2);
+    background: var(--panel);
+    color: var(--fg);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+  }
+  .ask small {
+    color: var(--muted);
+    font-weight: 400;
+    margin-left: 0.4rem;
+  }
   .closed {
     display: flex;
     align-items: center;
