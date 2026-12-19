@@ -302,7 +302,7 @@ One line each: the decision, then why. Newest at the bottom of each milestone.
 
 ## After v1: the Glow look, step 2: list colours (Jesse, 1 Dec)
 
-- The open tab is written on the page (`data-tab` on the app's outer box); CSS swaps the glow colours for it. Home keeps the blue/purple of step 1; Work is blue/cyan, Personal purple/pink, Groceries green/teal, Thoughts amber/orange.
+- The open tab is written on the page (`data-tab` on the app's outer box); CSS swaps the glow colours for it. Home keeps the blue/purple of step 1; Work is blue/cyan (cyan since 19 Dec, see below), Personal purple/pink, Groceries green/teal, Thoughts amber/orange.
 - Everything that uses the glow colours follows the tab: the box's edge and glow, the send button, the light behind the bottom of the screen, the time pills, the open tab in the tab pill, the Home count badge and the "+" on Recent groceries. The pop-up sheets keep the neutral colours.
 - Rows on Home show a small dot in their list's colour before the list name. The dot colours are fixed per list (`--c-work`, …), so they don't change with the open tab. An item still being sorted shows no dot.
 - Contrast: the coloured text (open tab, time pills) has its own darker shade in light mode, so it stays readable.
@@ -991,6 +991,12 @@ A question typed in search gets a short answer from Claude, with the item it cam
 - Asking needs a connection, a connected device and "Sort captures automatically" on; the card says which is missing. At the daily cap: "Today's limit for Claude is reached."
 - Frontend: 65.0 KB of the 80 KB budget (+2.1 KB).
 - Revert: clean. The switch stays in the stored settings and is ignored; the server's `/v1/ask` stays until PR #89 is reverted too.
+
+## After v1: Work in cyan (Jesse, 19 Dec)
+
+- Work was blue, like Home, so the two looked the same (Jesse's report). Work is now cyan (`#06b6d4`, gradient cyan → teal); Home keeps blue/purple. Measured as OKLCH hue, cyan (about 215°) sits in the middle of the widest gap left between the list colours: Groceries' green (162°) and Home's blue (265°). The other free spots were too close to a list already: lime to Groceries, orange to Thoughts, red to Info, magenta to Personal.
+- Text in Work's colour keeps AA contrast: the time pills use a dark cyan `#0b6b80` in light mode (5.3:1 on the pill) and a light cyan `#67e8f9` in dark mode (9.8:1).
+- Only Work's colours changed; the other lists' colours are as they were.
 
 ## Later
 
