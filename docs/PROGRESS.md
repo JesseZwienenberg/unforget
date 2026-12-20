@@ -190,6 +190,8 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - A clock time that is not the reminder stays in the title (Jesse picked it from the known issues, 20 Dec): "vanavond tegen Demi zeggen dat we om 10 uur bij het station afspreken" keeps "om 10 uur" (reminder this evening). Code puts a dropped clock time back where it stood, for Personal, Work and Thoughts; not for "over 6 uur" or quoted words. Server only. Waiting for Jesse's phone test.
 
+- Undo after a grocery merge lowers the quantity again (Jesse picked it from the known issues, 20 Dec): "melk" while Melk is on the list makes it ×2; Undo in the toast brings it back to no number. Each capture remembers what it added (new nullable D1 column `captures.merged`), and only that is taken off, also when the line grew again later. Server only. Waiting for Jesse's phone test.
+
 ## Exact next step
 
 Jesse tested what was listed for him on 18 Dec and it works as he wants: PRs #49 to #58, #64 to #66, #68 to #80 and #82, the Later button and the M2 and M4 reminder checks. The exception is the Snooze… button (PR #81, above): he wants "Later…" from idea 7 as his second button instead, and Snooze… goes. Still to test: the Section choice for groceries (PR #83). No thin lines between rows: he saw both on 18 Dec and likes it better without. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).
@@ -209,7 +211,6 @@ Not wanted (Jesse, 18 Dec): tidying up the long recordings he already had. They 
 
 ## Known issues
 
-- Undo after a grocery merge does not lower the merged quantity again.
 - Items created before 27 Nov keep a lowercase first letter.
 - The installed app picks up a new version on the second open after a deploy.
 - A change made in the very instant a sync finishes can jump back on the screen for up to 33 ms, then comes right by itself (measured 16 Dec: 8 of 400 taps aimed at a running sync). Nothing is lost. Cause: `sync()` in `app.svelte.ts` reads all items from the database while the tap is still being written. If it ever shows: read again when something was written meanwhile.

@@ -244,7 +244,55 @@ function settingsFromRow(r: SettingsRow): SettingsDoc {
   return { value: withDefaults(JSON.parse(r.json)), updatedAt: r.updated_at };
 }
 
+/** Undone captures (sent deleted, newer than ours) whose groceries were merged into lines already on the list. */
+const MERGED_UNDONE = `
+SELECT c.id, c.merged FROM captures c JOIN json_each(?1) AS j ON c.id = json_extract(j.value, '$.id')
+WHERE c.merged IS NOT NULL AND c.deleted_at IS NULL
+  AND json_extract(j.value, '$.deletedAt') IS NOT NULL AND json_extract(j.value, '$.updatedAt') > c.updated_at`;
+
+/**
+ * Undo of a capture whose grocery was merged ("melk" while Melk was on the list) lowers that line's
+ * quantity again; at 1 or less it shows no number, as before the merge. Runs before the sync's own
+ * batch, so the phone gets the line back in this same response. Each line changes only while the
+ * capture still holds its merge, and the merge is cleared in the same transaction: twice is once.
+ */
+async function undoMerges(db: D1Database, captures: SyncRequest['captures'], now: Date): Promise<void> {
+  const undone = captures.filter((c) => c.deletedAt);
+  if (!undone.length) return;
+  const { results } = await db.prepare(MERGED_UNDONE).bind(JSON.stringify(undone.map((c) => ({ id: c.id, deletedAt: c.deletedAt, updatedAt: c.updatedAt })))).all<{ id: string; merged: string }>();
+  const lines: { capture: string; id: string; amount: number }[] = [];
+  for (const row of results ?? []) {
+    try {
+      for (const m of JSON.parse(row.merged) as { id: string; amount: number }[]) {
+        if (typeof m.id === 'string' && Number.isFinite(m.amount) && m.amount > 0) lines.push({ capture: row.id, id: m.id, amount: m.amount });
+      }
+    } catch {
+      // Not ours to guess: the line stays as it is.
+    }
+  }
+  if (!results?.length) return;
+  const stamp = now.toISOString();
+  const statements = [db.prepare('UPDATE sync_state SET seq = seq + ?1 WHERE id = 1').bind(Math.max(lines.length, 1))];
+  lines.forEach((line, k) => {
+    statements.push(
+      db
+        .prepare(
+          `UPDATE items SET
+             grocery_quantity = CASE WHEN coalesce(grocery_quantity, 1) - ?2 > 1 THEN coalesce(grocery_quantity, 1) - ?2 ELSE NULL END,
+             updated_at = CASE WHEN updated_at < ?3 THEN ?3 ELSE strftime('%Y-%m-%dT%H:%M:%fZ', updated_at, '+0.001 seconds') END,
+             rev = (SELECT seq FROM sync_state WHERE id = 1) - ?4
+           WHERE id = ?1 AND list = 'groceries' AND status = 'open' AND deleted_at IS NULL
+             AND EXISTS (SELECT 1 FROM captures WHERE id = ?5 AND merged IS NOT NULL)`,
+        )
+        .bind(line.id, line.amount, stamp, k, line.capture),
+    );
+  });
+  for (const row of results) statements.push(db.prepare('UPDATE captures SET merged = NULL WHERE id = ?1').bind(row.id));
+  await db.batch(statements);
+}
+
 export async function sync(db: D1Database, req: SyncRequest, now: Date, pageSize = PAGE_SIZE): Promise<SyncResponse> {
+  await undoMerges(db, req.captures, now);
   const nCaptures = req.captures.length;
   const nItems = req.items.length;
   const nSettings = req.settings ? 1 : 0;
