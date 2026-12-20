@@ -186,7 +186,7 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 - Work is cyan instead of blue (Jesse's report, 19 Dec: Work looked almost the same as Home). The glow, the box's edge, the send button, the time pills and the dots on Home. Waiting for Jesse's phone test.
 
 - Snooze all overdue (PR #92; Jesse's request, 20 Dec): a **Snooze all** button next to Overdue on Home opens his snooze options for everything there at once; "+1 day" keeps each reminder's own time, a deadline that has passed moves to that day, an item with only a deadline gets no reminder. No Undo (as for a single snooze).
-- Snooze all also covers reminders under Due today that have gone off (Jesse's report, 20 Dec: his red 13:00 items had no button). With nothing under Overdue, the button sits next to Due today. Waiting for Jesse's phone test.
+- Snooze all also covers reminders under Due today that have gone off (PR #93; Jesse's report, 20 Dec: his red 13:00 items had no button). With nothing under Overdue, the button sits next to Due today. Waiting for Jesse's phone test.
 
 ## Exact next step
 
