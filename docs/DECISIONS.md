@@ -1016,6 +1016,14 @@ A question typed in search gets a short answer from Claude, with the item it cam
 - Uses the clock finder of `daypart.ts` (only times it is sure of); "over 6 uur"-style durations and quoted words are skipped.
 - Revert: clean.
 
+## After v1: Undo after a grocery merge (known issue; Jesse, 20 Dec)
+
+- The sorter stores on the capture which grocery lines it raised and by how much (`captures.merged`, JSON, nullable; migration 0017 only adds the column). A sync that brings the capture back deleted, newer than the server's copy, takes that amount off again and clears `merged` in the same transaction, so a repeated sync changes nothing. Why on the server: the phone never sees which line a capture was merged into.
+- At 1 or less the line gets no number (null), as before the merge; a ticked-off or deleted line is left alone.
+- It runs before the sync's own batch, so the phone gets the lowered line in the same answer.
+- Captures merged before this change have no `merged`: their Undo still leaves the quantity as it is.
+- Revert: the code goes back; the column stays (unused).
+
 ## Later
 
 Nothing yet.
