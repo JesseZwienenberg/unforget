@@ -111,7 +111,7 @@ class App {
   pushNote = $state<string | null>(null);
   /** The item whose snooze sheet is open (after tapping a notification). */
   snoozingId = $state<string | null>(null);
-  /** The "Snooze all" sheet for Home's Overdue is open. */
+  /** The "Snooze all" sheet on Home is open. */
   snoozeAllOpen = $state(false);
   /** Set by the capture box, so a tap anywhere can open the keyboard. */
   focusBox: () => void = () => {};
@@ -385,7 +385,8 @@ class App {
   }
 
   /**
-   * "Snooze all" on Home: puts everything under Overdue off at once. The sheet works out where
+   * "Snooze all" on Home: puts everything in red (Overdue, and reminders under Due today that
+   * have gone off) off at once. The sheet works out where
    * each item goes (snoozeAll in shared/snooze.ts) and says it in `when`. Saved and synced together.
    * No Undo, like a single snooze: putting a reminder back would arm it again, and the server
    * would send a second, late notification for it.

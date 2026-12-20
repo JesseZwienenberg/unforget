@@ -25,6 +25,15 @@ export interface TodayView {
   today: Item[];
 }
 
+/**
+ * Everything Home shows in red: all of Overdue, and items under Due today whose reminder has gone
+ * off. This is what "Snooze all" puts off.
+ */
+export function lateItems(view: TodayView, now: Date): Item[] {
+  const at = now.toISOString();
+  return [...view.overdue, ...view.today.filter((i) => i.remindAt && i.remindAt < at)];
+}
+
 /** Today = reminders today and deadlines today. Overdue = anything dated before today and still open. */
 export function todayView(items: Item[], now: Date, timeZone: string): TodayView {
   const today = localDate(now, timeZone);

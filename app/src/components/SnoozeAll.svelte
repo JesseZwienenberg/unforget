@@ -1,11 +1,11 @@
 <script lang="ts">
-  // "Snooze all" on Home: one choice puts everything under Overdue off (snoozeAll in shared/snooze.ts).
+  // "Snooze all" on Home: one choice puts everything in red off (snoozeAll in shared/snooze.ts).
   import { snoozeAll, snoozeAllWhen, snoozeLabel } from '$shared/snooze';
   import { dueDate, fromInputValue, localDate, toInputValue } from '$shared/time';
-  import { todayView } from '$shared/today';
+  import { lateItems, todayView } from '$shared/today';
   import { app } from '../lib/app.svelte';
 
-  const overdue = $derived(todayView(app.items, app.now, app.timeZone).overdue);
+  const overdue = $derived(lateItems(todayView(app.items, app.now, app.timeZone), app.now));
   // Each option with where it puts them. One that moves nothing (they are all later already) is left out.
   const options = $derived(
     app.settings.snoozePresets.flatMap((id) => {
@@ -23,7 +23,7 @@
   /** Works out each item's new time at the tap, so the toast says what really happened. */
   function go(choice: string | Date) {
     const now = new Date();
-    const items = todayView(app.items, now, app.timeZone).overdue;
+    const items = lateItems(todayView(app.items, now, app.timeZone), now);
     const moved = snoozeAll(items, choice, now, app.settings);
     void app.snoozeOverdue(moved, snoozeAllWhen(moved, now, app.timeZone));
   }

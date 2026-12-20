@@ -396,7 +396,14 @@ try {
   await reminder.getByText('Oven uit', { exact: true }).click();
   await phone.page.getByRole('dialog', { name: 'Fix item' }).getByRole('button', { name: 'Close' }).click();
 
-  step('Home: "Snooze all" puts everything overdue off at once, a passed deadline too');
+  step('Home: "Snooze all" shows under Due today too, once a reminder there has gone off');
+  const wentOff = await goneOff('Net afgegaan'); // five minutes ago: under Due today (just after midnight: Overdue)
+  await phone.page.reload();
+  await phone.synced();
+  await phone.tab('Home');
+  await phone.page.getByRole('button', { name: 'Snooze all overdue' }).waitFor({ timeout: 5000 });
+
+  step('Home: "Snooze all" puts everything in red off at once, a passed deadline too');
   const amsterdamDay = (ms) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
   const minuteAgo = (hours) => new Date(Math.floor((Date.now() - hours * 3_600_000) / 60_000) * 60_000).toISOString();
   const overdue = [
@@ -416,9 +423,10 @@ try {
   await phone.page.getByText(/^Snoozed \d+ → ⏰ /).waitFor({ timeout: 5000 });
   await snoozeAll.waitFor({ state: 'hidden' });
   if (await phone.page.getByRole('heading', { name: 'Overdue' }).count()) throw new Error('something is still overdue after Snooze all');
+  if (await phone.page.locator('main li.late').count()) throw new Error('something is still red on Home after Snooze all');
   await phone.synced();
   const afterAll = (await server({ since: 0 })).items;
-  for (const before of overdue.slice(0, 2)) {
+  for (const before of [wentOff, ...overdue.slice(0, 2)]) {
     const now = afterAll.find((i) => i.id === before.id);
     if (clock(now.remindAt) !== clock(before.remindAt) || Date.parse(now.remindAt) <= Date.now() || now.notifiedAt) {
       throw new Error(`"Snooze all" moved ${before.title} from ${before.remindAt} to ${now.remindAt} (notified ${now.notifiedAt})`);
@@ -427,7 +435,7 @@ try {
   const deadline = afterAll.find((i) => i.id === overdue[2].id);
   const tomorrowDay = new Date(Date.parse(`${amsterdamDay(Date.now())}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
   if (deadline.remindAt || deadline.dueAt !== tomorrowDay) throw new Error(`"Snooze all" made the deadline ${deadline.dueAt}, reminder ${deadline.remindAt}`);
-  for (const item of afterAll.filter((i) => overdue.some((o) => o.id === i.id))) await put({ ...item, deletedAt: new Date().toISOString() });
+  for (const item of afterAll.filter((i) => [wentOff, ...overdue].some((o) => o.id === i.id))) await put({ ...item, deletedAt: new Date().toISOString() });
 
   step('notification button: Done on the server shows up in the app');
   const acted = await fetch(`${API}/v1/items/${oven.id}/action`, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}` }, body: JSON.stringify({ action: 'done' }) });

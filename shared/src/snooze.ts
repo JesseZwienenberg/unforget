@@ -148,8 +148,9 @@ export interface SnoozedItem {
 }
 
 /**
- * "Snooze all" on Home's Overdue: one choice for every item there, a snooze option ('1h', '1d', …)
- * or a moment picked by hand.
+ * "Snooze all" on Home: one choice for every item in red there (lateItems in today.ts: all of
+ * Overdue, and reminders under Due today that have gone off), a snooze option ('1h', '1d', …) or
+ * a moment picked by hand.
  *  - A reminder moves as it would on its own (snoozeOptions): "+1 day" keeps each one's own time.
  *    An option that would not make it later (it is already later than "Tonight") leaves it as it is.
  *  - A deadline that has passed moves to the day the item comes back, with its own clock time if it

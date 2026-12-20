@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS, withDefaults } from '../src/settings';
 import { createCapture } from '../src/capture';
 import { actionLabel, ASK_PLACEHOLDER, atLocalTime, laterMoment, resolveSnooze, snoozeAll, snoozeAllWhen, snoozeLabel, snoozeOptions, type SnoozedItem } from '../src/snooze';
 import { formatWhen, localClock } from '../src/time';
-import { todayView } from '../src/today';
+import { lateItems, todayView } from '../src/today';
 import type { Item } from '../src/types';
 
 const S = DEFAULT_SETTINGS; // Europe/Amsterdam, morning 07:45, evening 20:00
@@ -308,6 +308,33 @@ describe('Snooze all (Home, Overdue)', () => {
     for (const choice of ['1h', 'tonight', 'tomorrow-morning', '1d', at('2026-12-20T13:00:00.000Z')]) {
       const after = apply(all, snoozeAll(all, choice, NOW, S));
       expect(todayView(after, NOW, S.timeZone).overdue, String(choice)).toEqual([]);
+    }
+  });
+
+  // Under Due today: one reminder that went off at 13:00, one still to come at 18:00.
+  const went1300 = item({ title: 'G', remindAt: '2026-12-20T12:00:00.000Z' });
+  const comes1800 = item({ title: 'H', remindAt: '2026-12-20T17:00:00.000Z' });
+  const dueToday = item({ title: 'I', dueAt: '2026-12-20' });
+
+  it('covers everything in red: Overdue, and reminders under Due today that have gone off', () => {
+    const view = todayView([...all, went1300, comes1800, dueToday], NOW, S.timeZone);
+    expect(view.today.map((i) => i.title).sort()).toEqual(['G', 'H', 'I']);
+    expect(lateItems(view, NOW).map((i) => i.title).sort()).toEqual(['A', 'B', 'C', 'D', 'E', 'G']);
+    expect(lateItems(todayView([went1300, comes1800, dueToday], NOW, S.timeZone), NOW).map((i) => i.title)).toEqual(['G']);
+    expect(lateItems(todayView([comes1800, dueToday], NOW, S.timeZone), NOW)).toEqual([]);
+  });
+
+  it('a reminder that went off today: "+1 day" is tomorrow at its time, "Tonight" 20:00, "+1 hour" from now', () => {
+    expect(moves('1d', [went1300])).toEqual({ G: { remindAt: '2026-12-21T12:00:00.000Z' } });
+    expect(moves('tonight', [went1300])).toEqual({ G: { remindAt: '2026-12-20T19:00:00.000Z' } });
+    expect(moves('1h', [went1300])).toEqual({ G: { remindAt: '2026-12-20T13:40:00.000Z' } });
+  });
+
+  it('afterwards nothing is red, whatever was picked', () => {
+    const items = [...all, went1300, comes1800, dueToday];
+    for (const choice of ['1h', 'tonight', 'tomorrow-morning', '1d', at('2026-12-20T13:00:00.000Z')]) {
+      const after = apply(items, snoozeAll(lateItems(todayView(items, NOW, S.timeZone), NOW), choice, NOW, S));
+      expect(lateItems(todayView(after, NOW, S.timeZone), NOW), String(choice)).toEqual([]);
     }
   });
 

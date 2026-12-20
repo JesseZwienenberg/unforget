@@ -23,6 +23,8 @@
   const settled = $derived(app.sorting.size ? app.items.filter((i) => !app.sorting.has(i.id)) : app.items);
   const home = $derived(homeView(app.items, app.now, app.timeZone));
   const todayCount = $derived(home.overdue.length + home.today.length);
+  // A reminder under Due today that has gone off is red like Overdue, so "Snooze all" shows there too.
+  const lateToday = $derived(home.today.some((i) => i.remindAt && i.remindAt < app.now.toISOString()));
   const todayDate = $derived(localDate(app.now, app.timeZone));
   // Next up: the first reminder still to come today, big, with the day in one line above it.
   const next = $derived(nextUp(app.items, app.now, app.timeZone));
@@ -229,7 +231,14 @@
       </ul>
     {/if}
     {#if home.today.length}
-      <h2>Due today</h2>
+      {#if !home.overdue.length && lateToday}
+        <div class="topic">
+          <h2>Due today</h2>
+          <button type="button" aria-label="Snooze all overdue" onclick={() => (app.snoozeAllOpen = true)}>Snooze all</button>
+        </div>
+      {:else}
+        <h2>Due today</h2>
+      {/if}
       <ul>
         {#each home.today as item (item.id)}<ItemRow {item} showList />{/each}
       </ul>
