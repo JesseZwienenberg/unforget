@@ -6,19 +6,19 @@ import { parseCapture, splitPrefix } from '../../../shared/src/parse';
 import { splitPrivate } from '../../../shared/src/private';
 import { addUsage, NO_USAGE } from '../../../shared/src/cost';
 import { groceryFallbackSection, type Settings } from '../../../shared/src/settings';
-import { localDate } from '../../../shared/src/time';
+import { localDate, toWallTime } from '../../../shared/src/time';
 import type { ListId } from '../../../shared/src/types';
 import { bracketedPassages, capitalizeFirst, quotedPassages } from '../../../shared/src/text';
 import { matchTopic, splitTopic } from '../../../shared/src/topics';
 import { knownWords } from '../tidy/words';
 import { recordTokens } from '../usage';
-import { heldToWords } from './daypart';
+import { clockTimes, heldToWords } from './daypart';
 import { fixesIn, fixesQuery } from './fixes';
 import type { ModelAnswer, Sorter } from './llm';
 import { asMeant, canBeChecked, type Listener } from './misheard';
 import { oneBesideGroceries } from './one';
 import { parseSortOutput, type SortedItem } from './output';
-import { holdsWords, withoutTimeWords } from './timewords';
+import { bareWords, holdsWords, withoutTimeWords } from './timewords';
 import { holdsMost } from './whole';
 
 export type SortOutcome =
@@ -260,6 +260,17 @@ export function settle(
       if (!holdsWords(only.title, passage, timed)) only.title = `${only.title} (${squash(passage)})`;
     }
   }
+  // A clock time that did not become the reminder or deadline is part of what Jesse wants to
+  // do or say: "vanavond tegen Demi zeggen dat we om 10 uur bij het station afspreken" keeps
+  // "om 10 uur" (the reminder is this evening). The model dropped it in about half of the eval
+  // runs, so code puts it back as typed, after the last word that came before it.
+  if ((only?.list === 'personal' || only?.list === 'work' || only?.list === 'thoughts') && context.text?.trim()) {
+    for (const clock of clockTimes(context.text)) {
+      if (holdsWords(only.title, clock.words, false)) continue;
+      if (isTimeOf(only, clock, settings.timeZone)) continue;
+      only.title = insertWords(only.title, context.text, clock);
+    }
+  }
   // Split into groceries, a long message may hold words that are in none of their titles. Then the
   // message itself is kept whole: in its one item that is not a grocery, or as a thought next to
   // them (only groceries are split). No word and no reminder is lost.
@@ -275,6 +286,36 @@ export function settle(
 }
 
 const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+/** Whether the item's reminder or deadline is at that clock time (as "10 uur" may be 22:00). */
+function isTimeOf(item: SortedItem, clock: { minutes: number; exact: boolean }, timeZone: string): boolean {
+  const times = [item.remindAt, item.dueAt && item.dueAt.length > 10 ? item.dueAt : null];
+  return times.some((time) => {
+    if (!time) return false;
+    const { hour, minute } = toWallTime(new Date(time), timeZone);
+    const minutes = hour * 60 + minute;
+    return clock.exact ? minutes === clock.minutes % (24 * 60) : minutes % (12 * 60) === clock.minutes % (12 * 60);
+  });
+}
+
+/** The title with a passage of the text put back: after the last title word that came before it in the text, else at the end. */
+function insertWords(title: string, text: string, passage: { start: number; words: string }): string {
+  const tokens = title.split(/\s+/).filter(Boolean);
+  const have = tokens.map((t) => bareWords(t)[0] ?? '');
+  let next = 0;
+  let after = -1;
+  for (const m of text.slice(0, passage.start).matchAll(/\S+/g)) {
+    const word = bareWords(m[0])[0];
+    if (!word) continue;
+    const at = have.indexOf(word, next);
+    if (at < 0) continue;
+    after = at;
+    next = at + 1;
+  }
+  const words = squash(passage.words);
+  if (after < 0 || after === tokens.length - 1) return `${title.replace(/[.!]$/, '')} ${words}`;
+  return [...tokens.slice(0, after + 1), words, ...tokens.slice(after + 1)].join(' ');
+}
 
 /** Whether a title is literally part of the text (spacing aside; the first letter may have been capitalised). */
 function literallyIn(text: string, title: string): boolean {

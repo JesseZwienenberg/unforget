@@ -1010,6 +1010,12 @@ A question typed in search gets a short answer from Claude, with the item it cam
 - The sheet is loaded when it first opens. Frontend: 66.4 KB of the 80 KB budget (+1.3 KB).
 - Revert: clean. Reminders and deadlines that were moved keep their new times.
 
+## After v1: a clock time stays in the title (known issue; Jesse, 20 Dec)
+
+- A clock time in the capture ("om 10 uur", "half 12", "17:30") that is not the item's reminder or deadline (same time on the 12-hour clock) and is missing from a Personal, Work or Thought title is put back by code, as typed, after the last title word that came before it in the text (else at the end). Why: the model dropped it in about half of the eval runs; a time that is part of the message must not get lost.
+- Uses the clock finder of `daypart.ts` (only times it is sure of); "over 6 uur"-style durations and quoted words are skipped.
+- Revert: clean.
+
 ## Later
 
 Nothing yet.
