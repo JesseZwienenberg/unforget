@@ -10,7 +10,7 @@ import { coverOf } from '../../shared/src/private';
 import type { Settings } from '../../shared/src/settings';
 import { textOf } from '../../shared/src/text';
 import { formatWhen } from '../../shared/src/time';
-import { LIST_NAMES, MAX_TEXT_LENGTH, type Item } from '../../shared/src/types';
+import { LIST_NAMES, MAX_TEXT_LENGTH, type CaptureSource, type Item } from '../../shared/src/types';
 import { knownTopics, sortCapture, type SortDeps } from './sort/apply';
 import { itemFromRow, sync } from './sync';
 
@@ -47,7 +47,7 @@ export function savedLine(items: Item[], settings: Settings, now: Date): string 
  * Saves `text` as a capture. `id` comes from the phone, so the same words sent twice (a retry)
  * are saved once.
  */
-export async function quickCapture(deps: QuickDeps, text: string, id: string): Promise<QuickResult> {
+export async function quickCapture(deps: QuickDeps, text: string, id: string, source: CaptureSource = 'typed'): Promise<QuickResult> {
   const { db, settings, now } = deps;
   const words = text.trim();
   if (!words) return { ok: false, status: 400, error: 'nothing_typed' };
@@ -59,7 +59,7 @@ export async function quickCapture(deps: QuickDeps, text: string, id: string): P
   if (!known) {
     const [topics, infoTopics] = await Promise.all([knownTopics(db, TOPICS, 'thoughts'), knownTopics(db, TOPICS, 'info')]);
     const ids = [captureId];
-    const { capture, item } = createCapture(words, 'typed', now, settings, () => ids.shift() ?? crypto.randomUUID(), topics, infoTopics);
+    const { capture, item } = createCapture(words, source, now, settings, () => ids.shift() ?? crypto.randomUUID(), topics, infoTopics);
     // Stored the way a sync stores it; nothing is read back (no rev is that high).
     await sync(db, { since: Number.MAX_SAFE_INTEGER, captures: [capture], items: [item], settings: null }, now);
     if (deps.sort && item.provisional) {

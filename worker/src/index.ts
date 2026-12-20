@@ -2,6 +2,7 @@ import { applyAction } from './actions';
 import { ask, createAsker } from './ask/answer';
 import { createLaterReader } from './later/read';
 import { quickCapture } from './quick';
+import { createPhotoReader, readPhoto } from './photo/read';
 import { isAuthorized } from './auth';
 import type { Env } from './env';
 import { corsHeaders, json, withHeaders } from './http';
@@ -20,6 +21,7 @@ import { createTidier, tidyPending } from './tidy/apply';
 import { usageReport } from './usage';
 import { testPayload } from '../../shared/src/notify';
 import { parseAskRequest } from '../../shared/src/ask';
+import { parsePhotoRequest } from '../../shared/src/photo';
 import type { Settings } from '../../shared/src/settings';
 import { formatWhen } from '../../shared/src/time';
 import { parseSyncRequest } from '../../shared/src/validate';
@@ -226,6 +228,29 @@ async function handleQuickCapture(request: Request, env: Env): Promise<Response>
   return result.ok ? json({ ok: true, saved: result.saved }) : json({ error: result.error }, result.status);
 }
 
+/** "Photo to items": a shared photo, read by the model into notes that are saved and sorted like typed words. */
+async function handlePhoto(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  if (body instanceof Response) return body;
+  const parsed = parsePhotoRequest(body);
+  if (!parsed.ok) return json({ error: parsed.error }, parsed.error === 'too_large' ? 413 : 400);
+  const now = new Date();
+  const ai = await modelSettings(env);
+  const settings = ai ?? (await loadSettings(env.DB));
+  const result = await readPhoto(
+    {
+      db: env.DB,
+      reader: ai ? createPhotoReader(env) : null,
+      settings,
+      now,
+      sort: ai ? { sorter: createSorter(env), listener: createListener(env) } : null,
+      sortMs: INLINE_SORT_MS,
+    },
+    parsed.value,
+  );
+  return result.ok ? json(result) : json({ error: result.error }, result.status);
+}
+
 /** "Ask Unforget": a question from search, with the items the phone picked for it. Nothing is stored. */
 async function handleAsk(request: Request, env: Env): Promise<Response> {
   const body = await readJson(request);
@@ -253,6 +278,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext | undefin
   if (pathname === '/v1/sync' && method === 'POST') return handleSync(request, env, ctx);
   if (pathname === '/v1/capture' && method === 'POST') return handleQuickCapture(request, env);
   if (pathname === '/v1/ask' && method === 'POST') return handleAsk(request, env);
+  if (pathname === '/v1/photo' && method === 'POST') return handlePhoto(request, env);
 
   // "Clean up now" in the settings screen: the nightly job, on demand.
   if (pathname === '/v1/cleanup' && method === 'POST') return json({ archived: await runFading(env.DB, await loadSettings(env.DB), new Date()) });
