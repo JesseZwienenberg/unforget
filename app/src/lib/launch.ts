@@ -42,7 +42,7 @@ export function parseOpenItem(search: string): string | null {
 /** The URL with setup and share details removed, so a reload or a screenshot never repeats or leaks them. */
 export function cleanUrl(href: string): string {
   const url = new URL(href);
-  for (const name of [...Object.values(SHARE_PARAMS), 'item']) url.searchParams.delete(name);
+  for (const name of [...Object.values(SHARE_PARAMS), 'item', 'shared_photo']) url.searchParams.delete(name);
   if (parseSetupLink(url.hash)) url.hash = '';
   return url.pathname + url.search + url.hash;
 }

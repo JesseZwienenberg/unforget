@@ -36,12 +36,14 @@
     }
   ],
   "share_target": {
-    "action": "/unforget/",
-    "method": "GET",
+    "action": "/unforget/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
     "params": {
       "title": "share_title",
       "text": "share_text",
-      "url": "share_url"
+      "url": "share_url",
+      "files": [{ "name": "share_image", "accept": ["image/*"] }]
     }
   }
 }

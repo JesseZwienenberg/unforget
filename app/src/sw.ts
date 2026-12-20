@@ -4,6 +4,7 @@
 // name carries the "unforget-" prefix and we never touch anything else.
 import type { PushAction } from '$shared/notify'; // a type only: this stays one self-contained file
 import { ADD_ACTION, addNote, shareUrl } from './lib/digest-add';
+import { CAPTION_HEADER, PHOTO_CACHE, PHOTO_FIELD, photoKey, SHARE_PATH, SHARED_PHOTO_PARAM, shareText } from './lib/share-target';
 import { LATER_ACTION, laterNote, SHOWN_MS, type LaterAnswer } from './lib/later-note';
 
 declare const self: ServiceWorkerGlobalScope;
@@ -39,8 +40,12 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  if (request.method === 'POST' && url.href === new URL(SHARE_PATH, scope()).href) {
+    event.respondWith(receiveShare(request));
+    return;
+  }
+  if (request.method !== 'GET') return;
   if (url.origin !== self.location.origin || !url.href.startsWith(scope())) return;
 
   event.respondWith(
@@ -56,6 +61,29 @@ self.addEventListener('fetch', (event) => {
     })(),
   );
 });
+
+/**
+ * Something shared from another app (the manifest's share target posts it here). A photo is kept
+ * in its own cache and the app opens to send it (photo.ts); text opens the app as it always did.
+ * Only the first photo: several at once is left out for now.
+ */
+async function receiveShare(request: Request): Promise<Response> {
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return Response.redirect(scope(), 303);
+  }
+  const text = shareText(form);
+  const file = form.get(PHOTO_FIELD);
+  if (file instanceof File && file.size > 0 && file.type.startsWith('image/')) {
+    const id = crypto.randomUUID();
+    const cache = await caches.open(PHOTO_CACHE);
+    await cache.put(photoKey(scope(), id), new Response(file, { headers: { 'content-type': file.type, [CAPTION_HEADER]: encodeURIComponent(text ?? '') } }));
+    return Response.redirect(`${scope()}?${SHARED_PHOTO_PARAM}=${id}`, 303);
+  }
+  return Response.redirect(text ? shareUrl(scope(), text) : scope(), 303);
+}
 
 self.addEventListener('message', (event) => {
   if (event.data === 'version') event.source?.postMessage({ version: __UF_VERSION__ });

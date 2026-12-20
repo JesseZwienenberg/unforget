@@ -250,6 +250,13 @@ The app stores the token on the device and removes it from the address bar.
   second row: the one that is there gets a star and a fresh clock, and the toast says "Already
   there since Monday · starred it". Undo keeps both as separate items.
 - Share text or a link from any Android app to Unforget to capture it.
+- Share a photo or screenshot to Unforget (an appointment card, a chat, a bill, a shopping list):
+  Claude reads it and writes down what you would have typed, one note per appointment or task, and
+  each note is filed and gets its reminder like typed words. The toast says what was saved; Undo
+  takes all of it back. The photo is made smaller on the phone (1568 px) and goes to Anthropic
+  through the server, which keeps only the notes, never the photo. Offline, or past the daily cap,
+  it waits on the phone and is read when you open the app again. One photo at a time; a HEIC photo
+  can't be opened by Chrome (a screenshot or JPEG works). Needs "Sort captures automatically".
 - Or speak it: while the box is empty, tap the mic and talk in Dutch, or hold it until it
   says **EN** and talk in English. The words show in the box; it keeps listening through
   pauses and saves once you have been quiet for 4 seconds (or tap the square), with the

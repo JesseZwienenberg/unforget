@@ -19,6 +19,7 @@ import { BackStack } from './back';
 import { downloadJson } from './export';
 import { CUT_OFF, feel, SAVED, SAVED_WITH_TIME } from './feel';
 import { cleanUrl, parseOpenItem, parseSetupLink, parseShare } from './launch';
+import { parseSharedPhoto, waitingPhotos } from './share-target';
 import { closeReminders, currentPushState, sendTest, subscribe, type PushState } from './push';
 import { registerServiceWorker, requestPersistentStorage, type ShellStatus } from './pwa';
 import type { Config, Storage } from './storage/types';
@@ -224,8 +225,9 @@ class App {
     // The one-time setup link: keep the token locally, then scrub it from the address bar.
     const setup = parseSetupLink(location.hash);
     const shared = parseShare(location.search);
+    const photo = parseSharedPhoto(location.search);
     this.wantedItemId = parseOpenItem(location.search);
-    if (setup || shared || this.wantedItemId) history.replaceState(null, '', cleanUrl(location.href));
+    if (setup || shared || photo || this.wantedItemId) history.replaceState(null, '', cleanUrl(location.href));
 
     if (setup) await this.storage.saveConfig(setup);
     const [config, settings, items] = await Promise.all([
@@ -245,11 +247,14 @@ class App {
 
     if (setup) this.showToast({ text: 'Connected. Syncing…', itemId: null, undo: null });
     if (shared) void this.capture(shared, 'share');
+    if (photo) this.showToast({ text: 'Reading photo…', itemId: null, undo: null });
+    void this.readPhotos(photo);
     this.saveCutOffSpeech();
 
     window.addEventListener('online', () => {
       this.online = true;
       this.requestSync();
+      void this.readPhotos(null);
     });
     window.addEventListener('offline', () => {
       this.online = false;
@@ -259,6 +264,7 @@ class App {
       if (document.visibilityState === 'visible') {
         this.now = new Date();
         this.requestSync();
+        void this.readPhotos(null);
       }
     });
     setInterval(() => {
@@ -593,6 +599,57 @@ class App {
       if (capture) await this.storage.saveCapture({ ...capture, deletedAt: stamp, updatedAt: this.bump(capture, stamp) }, gone);
     });
     this.afterWrite();
+  }
+
+  // ---- shared photos -----------------------------------------------------
+
+  private readingPhotos = false;
+
+  /**
+   * Sends the photos shared to the app that are still waiting on the phone (photo.ts). `fresh` is
+   * the one just shared: its toast says what came of it, also when it has to wait. A photo that
+   * waits keeps the ones after it waiting too; they go when the app is opened or back online.
+   */
+  private async readPhotos(fresh: string | null): Promise<void> {
+    if (this.readingPhotos) return;
+    this.readingPhotos = true;
+    try {
+      const scope = new URL(import.meta.env.BASE_URL, location.origin).href;
+      const ids = await waitingPhotos(scope);
+      if (!ids.length) return;
+      if (!this.config) {
+        if (fresh) this.say('Photo kept on this phone', 'This device is not connected yet. It is read once it is.');
+        return;
+      }
+      const { sendPhoto } = await import('./photo');
+      for (const id of ids) {
+        const result = await sendPhoto(this.config, scope, id);
+        if (result.kind === 'saved') {
+          this.requestSync();
+          const { captureIds } = result;
+          this.showToast({ text: result.saved, itemId: null, undo: captureIds.length ? () => void this.undoPhoto(captureIds) : null });
+          continue;
+        }
+        if (id === fresh || result.kind === 'failed') this.say(result.kind === 'later' ? 'Photo kept on this phone' : 'Photo not saved', result.why);
+        if (result.kind === 'later') return;
+      }
+    } catch (err) {
+      console.error(err);
+      if (fresh) this.say('Photo kept on this phone', 'Something went wrong while reading it. It is tried again later.');
+    } finally {
+      this.readingPhotos = false;
+    }
+  }
+
+  /** Undo for a photo: everything it became. The captures were made on the server, so they may need a sync first. */
+  private async undoPhoto(captureIds: string[]): Promise<void> {
+    this.dismissToast();
+    const missing = () => captureIds.some((id) => !this.items.some((i) => i.captureId === id));
+    if (missing() && this.config && navigator.onLine) {
+      while (this.syncing) await new Promise((resolve) => setTimeout(resolve, 100));
+      await this.sync(this.config);
+    }
+    for (const id of captureIds) await this.undoCapture(id);
   }
 
   // ---- screen and storage ------------------------------------------------

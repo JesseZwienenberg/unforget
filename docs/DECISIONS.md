@@ -1035,6 +1035,16 @@ A question typed in search gets a short answer from Claude, with the item it cam
 - Haiku, not Sonnet: it reads printed text and screenshots well, and costs about $0.0003 a photo at 1568 px (the phone shrinks it first). Eval: `evals/photos.ts`, made-up photos drawn by code.
 - Revert: clean (nothing in the database changes).
 
+## After v1: Photo to items, the app (idea 9; Jesse, 20 Dec: "ship both")
+
+- The share target is now a POST with a form (`/unforget/share`, multipart), because only that carries files. The service worker answers it: a photo goes into a cache of its own (`unforget-shared-photos`, not under `unforget-shell-`, so a new version never clears it) and the app opens with `?shared_photo=<id>`; text opens the app with `?share_text=…` exactly as before, so shared text and links behave as they did.
+- Changes the manifest (Jesse agreed, 20 Dec). A revert does not undo this on the phone straight away: Chrome keeps posting shares to `/unforget/share` until it picks up the old manifest, and without this service worker GitHub Pages answers that with an error.
+- The app sends the photo, not the service worker: it shrinks it first (long side 1568 px, JPEG 0.85, EXIF rotation applied) with OffscreenCanvas, and the toast is where the answer shows. `photo.ts` is loaded only when a photo waits; start-up is unchanged.
+- A photo stays on the phone until the server answers: offline, no model, or past the daily cap, it is sent when the app is opened, comes back to the front, or goes back online. It is dropped only once saved, or when it can never be read (a format Chrome can't open, such as HEIC, or a 400/413/422).
+- The photo's id is the first capture's id, so a retry never reads it twice.
+- Undo takes back every capture the photo became. Those were made on the server, so Undo syncs first when they are not on the phone yet.
+- Left out: a camera button in the app, several photos at once (only the first is read), PDFs.
+
 ## Later
 
 Nothing yet.
