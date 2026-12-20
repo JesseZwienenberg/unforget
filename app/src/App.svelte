@@ -220,7 +220,10 @@
       </button>
     {/if}
     {#if home.overdue.length}
-      <h2 class="late">Overdue</h2>
+      <div class="topic">
+        <h2 class="late">Overdue</h2>
+        <button type="button" aria-label="Snooze all overdue" onclick={() => (app.snoozeAllOpen = true)}>Snooze all</button>
+      </div>
       <ul>
         {#each home.overdue as item (item.id)}<ItemRow {item} showList />{/each}
       </ul>
@@ -495,6 +498,12 @@
     {#await import('./components/SnoozeForm.svelte') then { default: SnoozeForm }}
       {#key item.id}<SnoozeForm {item} />{/key}
     {/await}
+  {/if}
+</Sheet>
+
+<Sheet open={app.snoozeAllOpen} title="Snooze all" onclose={() => (app.snoozeAllOpen = false)}>
+  {#if app.snoozeAllOpen}
+    {#await import('./components/SnoozeAll.svelte') then { default: SnoozeAll }}<SnoozeAll />{/await}
   {/if}
 </Sheet>
 

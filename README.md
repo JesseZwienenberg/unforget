@@ -304,7 +304,9 @@ The app stores the token on the device and removes it from the address bar.
   through, and the last row of a list leaves with one slow glow. Android's own vibration and
   "remove animations" settings are followed.
 - Tap the circle to mark something done; tap the text to change it. An item with a reminder first
-  shows its snooze options: tap one to put it off, or the text to change the item. A grocery's
+  shows its snooze options: tap one to put it off, or the text to change the item. **Snooze all**
+  next to Overdue on Home puts everything there off with one choice (+1 day keeps each reminder's
+  own time; a deadline that has passed moves to that day). A grocery's
   edit sheet also has its section (Food, Household, Drugstore, Other). Ticked-off items stay in
   the archive (tap the dot → **Open archive**).
 

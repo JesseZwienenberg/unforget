@@ -2,7 +2,7 @@
 // and by the Worker (a button pressed on a notification), so both agree on times.
 import type { Settings } from './settings';
 import { roundToMinute } from './parse';
-import { addDays, fromWallTime, localClock, localDate } from './time';
+import { addDays, dueDate, formatDay, formatWhen, fromWallTime, localClock, localDate } from './time';
 import type { Item, ListId } from './types';
 
 function parseClock(hhmm: string): { hour: number; minute: number } {
@@ -138,6 +138,58 @@ export function snoozeOptions(item: Pick<Item, 'list' | 'remindAt'>, now: Date, 
     const at = resolveSnooze(id, AMOUNT.test(id) ? from : now, settings, item);
     return at && at > from ? [{ id, label: snoozeLabel(id), at }] : [];
   });
+}
+
+/** Where "Snooze all" puts one item: only the fields that change. */
+export interface SnoozedItem {
+  id: string;
+  remindAt?: string;
+  dueAt?: string;
+}
+
+/**
+ * "Snooze all" on Home's Overdue: one choice for every item there, a snooze option ('1h', '1d', …)
+ * or a moment picked by hand.
+ *  - A reminder moves as it would on its own (snoozeOptions): "+1 day" keeps each one's own time.
+ *    An option that would not make it later (it is already later than "Tonight") leaves it as it is.
+ *  - A deadline that has passed moves to the day the item comes back, with its own clock time if it
+ *    has one. So afterwards nothing of it is overdue.
+ *  - An item with only a deadline gets no reminder: snoozing it doesn't invent a notification.
+ * Returns the items that change.
+ */
+export function snoozeAll(items: readonly Item[], choice: string | Date, now: Date, settings: Settings): SnoozedItem[] {
+  const { timeZone } = settings;
+  const today = localDate(now, timeZone);
+  return items.flatMap((item) => {
+    const picked = !item.remindAt ? null : typeof choice === 'string' ? snoozeOptions(item, now, settings).find((o) => o.id === choice)?.at : choice;
+    const remindAt = picked ? picked.toISOString() : item.remindAt;
+    // The moment it comes back: its reminder, or for a deadline alone where the choice leads.
+    const back = remindAt ? new Date(remindAt) : typeof choice === 'string' ? resolveSnooze(choice, now, settings, { list: item.list }) : choice;
+    let dueAt = item.dueAt;
+    if (item.dueAt && back && dueDate(item.dueAt, timeZone) < today) {
+      const day = localDate(back, timeZone);
+      dueAt = item.dueAt.length === 10 ? day : atLocalTime(day, localClock(new Date(item.dueAt), timeZone), timeZone).toISOString();
+    }
+    const moved: SnoozedItem = { id: item.id };
+    if (remindAt !== item.remindAt && remindAt) moved.remindAt = remindAt;
+    if (dueAt !== item.dueAt && dueAt) moved.dueAt = dueAt;
+    return moved.remindAt || moved.dueAt ? [moved] : [];
+  });
+}
+
+/**
+ * Where "Snooze all" puts them, in a few words: "tomorrow 07:45", "tomorrow, each at its own
+ * time" (+1 day), or "due tomorrow" when they only have deadlines.
+ */
+export function snoozeAllWhen(moved: readonly SnoozedItem[], now: Date, timeZone: string): string {
+  const today = localDate(now, timeZone);
+  const times = [...new Set(moved.flatMap((m) => (m.remindAt ? [m.remindAt] : [])))];
+  const days = [...new Set(times.map((t) => localDate(new Date(t), timeZone)))];
+  if (times.length === 1) return formatWhen(times[0]!, timeZone, now);
+  if (days.length === 1) return `${formatDay(days[0]!, today)}, each at its own time`;
+  if (times.length) return 'each at its own time';
+  const due = [...new Set(moved.flatMap((m) => (m.dueAt ? [dueDate(m.dueAt, timeZone)] : [])))];
+  return due.length === 1 ? `due ${formatDay(due[0]!, today)}` : 'later';
 }
 
 export function snoozeLabel(preset: string): string {

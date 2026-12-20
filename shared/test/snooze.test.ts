@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { isLate, reminderPayload } from '../src/notify';
 import { DEFAULT_SETTINGS, withDefaults } from '../src/settings';
-import { actionLabel, ASK_PLACEHOLDER, atLocalTime, laterMoment, resolveSnooze, snoozeLabel, snoozeOptions } from '../src/snooze';
+import { createCapture } from '../src/capture';
+import { actionLabel, ASK_PLACEHOLDER, atLocalTime, laterMoment, resolveSnooze, snoozeAll, snoozeAllWhen, snoozeLabel, snoozeOptions, type SnoozedItem } from '../src/snooze';
 import { formatWhen, localClock } from '../src/time';
+import { todayView } from '../src/today';
+import type { Item } from '../src/types';
 
 const S = DEFAULT_SETTINGS; // Europe/Amsterdam, morning 07:45, evening 20:00
 const at = (iso: string) => new Date(iso);
@@ -233,6 +236,106 @@ describe('+1 day', () => {
       const clock = localClock(remindAt, S.timeZone);
       if (!/^02:/.test(clock)) expect(localClock(until, S.timeZone), seen).toBe(clock);
     }
+  });
+});
+
+describe('Snooze all (Home, Overdue)', () => {
+  // Sunday 20 Dec 2026, 13:40 in Amsterdam (UTC+1).
+  const NOW = at('2026-12-20T12:40:00.000Z');
+  let n = 0;
+  const item = (patch: Partial<Item>): Item => ({ ...createCapture('p iets', 'typed', at('2026-12-10T09:00:00.000Z'), S, () => `id${++n}`).item, ...patch });
+  const fri1800 = item({ title: 'A', remindAt: '2026-12-18T17:00:00.000Z' });
+  const sat0830 = item({ title: 'B', remindAt: '2026-12-19T07:30:00.000Z' });
+  const dueFri = item({ title: 'C', dueAt: '2026-12-18' });
+  const dueThu1700 = item({ title: 'D', dueAt: '2026-12-17T16:00:00.000Z' });
+  // Its reminder is still to come (Tuesday 10:00), but its deadline (Saturday) has passed.
+  const remindTueDueSat = item({ title: 'E', remindAt: '2026-12-22T09:00:00.000Z', dueAt: '2026-12-19' });
+  const all = [fri1800, sat0830, dueFri, dueThu1700, remindTueDueSat];
+  const moves = (choice: string | Date, items = all, now = NOW) => Object.fromEntries(snoozeAll(items, choice, now, S).map(({ id, ...rest }) => [items.find((i) => i.id === id)!.title, rest]));
+  const apply = (items: Item[], moved: SnoozedItem[]) => items.map((i) => ({ ...i, ...moved.find((m) => m.id === i.id), id: i.id }));
+
+  it('the test items are all overdue', () => {
+    expect(todayView(all, NOW, S.timeZone).overdue.map((i) => i.title).sort()).toEqual(['A', 'B', 'C', 'D', 'E']);
+  });
+
+  it('"+1 day": tomorrow, each reminder at its own time; passed deadlines move along', () => {
+    expect(moves('1d')).toEqual({
+      A: { remindAt: '2026-12-21T17:00:00.000Z' },
+      B: { remindAt: '2026-12-21T07:30:00.000Z' },
+      C: { dueAt: '2026-12-21' },
+      D: { dueAt: '2026-12-21T16:00:00.000Z' }, // its own 17:00
+      // A reminder still to come counts from its own time, as in the app; the deadline goes to that day.
+      E: { remindAt: '2026-12-23T09:00:00.000Z', dueAt: '2026-12-23' },
+    });
+  });
+
+  it('"Tonight": every reminder at 20:00; one that is later already stays, its deadline goes to its day', () => {
+    expect(moves('tonight')).toEqual({
+      A: { remindAt: '2026-12-20T19:00:00.000Z' },
+      B: { remindAt: '2026-12-20T19:00:00.000Z' },
+      C: { dueAt: '2026-12-20' },
+      D: { dueAt: '2026-12-20T16:00:00.000Z' },
+      E: { dueAt: '2026-12-22' },
+    });
+  });
+
+  it('"+1 hour" and "Tomorrow morning"', () => {
+    expect(moves('1h').A).toEqual({ remindAt: '2026-12-20T13:40:00.000Z' });
+    expect(moves('1h').C).toEqual({ dueAt: '2026-12-20' });
+    expect(moves('tomorrow-morning').B).toEqual({ remindAt: '2026-12-21T06:45:00.000Z' });
+    expect(moves('tomorrow-morning').D).toEqual({ dueAt: '2026-12-21T16:00:00.000Z' });
+  });
+
+  it('a moment picked by hand: every reminder goes there, every passed deadline to that day', () => {
+    const picked = at('2026-12-24T08:00:00.000Z');
+    expect(moves(picked)).toEqual({
+      A: { remindAt: '2026-12-24T08:00:00.000Z' },
+      B: { remindAt: '2026-12-24T08:00:00.000Z' },
+      C: { dueAt: '2026-12-24' },
+      D: { dueAt: '2026-12-24T16:00:00.000Z' },
+      E: { remindAt: '2026-12-24T08:00:00.000Z', dueAt: '2026-12-24' },
+    });
+  });
+
+  it('an item with only a deadline gets no reminder', () => {
+    for (const choice of ['1h', 'tonight', 'tomorrow-morning', '1d', at('2026-12-24T08:00:00.000Z')]) {
+      expect(moves(choice).C).not.toHaveProperty('remindAt');
+      expect(moves(choice).D).not.toHaveProperty('remindAt');
+    }
+  });
+
+  it('afterwards nothing is overdue, whatever was picked', () => {
+    for (const choice of ['1h', 'tonight', 'tomorrow-morning', '1d', at('2026-12-20T13:00:00.000Z')]) {
+      const after = apply(all, snoozeAll(all, choice, NOW, S));
+      expect(todayView(after, NOW, S.timeZone).overdue, String(choice)).toEqual([]);
+    }
+  });
+
+  it('a deadline that has not passed stays where it is', () => {
+    const dueNextWeek = item({ title: 'F', remindAt: '2026-12-18T17:00:00.000Z', dueAt: '2026-12-28' });
+    expect(moves('1d', [dueNextWeek])).toEqual({ F: { remindAt: '2026-12-21T17:00:00.000Z' } });
+  });
+
+  it('keeps the clock times across both clock changes', () => {
+    // Spring: Saturday 27 Mar 2027 13:00 CET; tomorrow is summer time.
+    const spring = at('2027-03-27T12:00:00.000Z');
+    const items = [item({ title: 'R', remindAt: '2027-03-26T17:00:00.000Z' }), item({ title: 'D', dueAt: '2027-03-25T16:00:00.000Z' })];
+    expect(moves('1d', items, spring)).toEqual({ R: { remindAt: '2027-03-28T16:00:00.000Z' }, D: { dueAt: '2027-03-28T15:00:00.000Z' } }); // 18:00 and 17:00 CEST
+    // Autumn: Saturday 24 Oct 2026 14:00 CEST; tomorrow is winter time.
+    const autumn = at('2026-10-24T12:00:00.000Z');
+    const later = [item({ title: 'R', remindAt: '2026-10-23T16:00:00.000Z' }), item({ title: 'D', dueAt: '2026-10-22T15:00:00.000Z' })];
+    expect(moves('1d', later, autumn)).toEqual({ R: { remindAt: '2026-10-25T17:00:00.000Z' }, D: { dueAt: '2026-10-25T16:00:00.000Z' } }); // 18:00 and 17:00 CET
+  });
+
+  it('says where they go in a few words', () => {
+    const when = (choice: string, items = all) => snoozeAllWhen(snoozeAll(items, choice, NOW, S), NOW, S.timeZone);
+    expect(when('tonight')).toBe('20:00');
+    expect(when('tomorrow-morning')).toBe('tomorrow 07:45');
+    expect(when('1d', [fri1800, sat0830])).toBe('tomorrow, each at its own time');
+    expect(when('1d')).toBe('each at its own time'); // E goes to Wednesday
+    expect(when('1d', [fri1800])).toBe('tomorrow 18:00');
+    expect(when('1d', [dueFri, dueThu1700])).toBe('due tomorrow');
+    expect(when('1h', [dueFri])).toBe('due today');
   });
 });
 
