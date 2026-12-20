@@ -330,7 +330,7 @@ device. The one deploy-time setting is the list of allowed browser origins:
 | -------------------- | ----------------------------------------------------------- |
 | GitHub Pages         | €0                                                          |
 | Cloudflare Worker+D1 | €0 (free plan: 100,000 requests and 5 million database rows read a day; the app uses a tiny fraction, and a test keeps the every-minute job from reading whole tables) |
-| Claude Haiku         | About $0.0003 per capture, twice that for a recording; capped at 300 calls/day (≈ $0.10). Short titles and cover titles are one more small call each, within the same cap; so is a word typed into "Later…" that code can't read itself, and a question asked in search (about $0.0005) |
+| Claude Haiku         | About $0.0003 per capture, twice that for a recording; capped at 300 calls/day (≈ $0.10). Short titles and cover titles are one more small call each, within the same cap; so is a word typed into "Later…" that code can't read itself, a question asked in search (about $0.0005), and a shared photo (about $0.0003 to read it, then a sorting call per note) |
 | Claude Sonnet        | Only for tidying up a long recording: about $0.008 a minute of talking, so ten minutes a week is about $0.35 a month. At most 40 calls a day (≈ $1.30) |
 | Speaking a capture   | €0 (Chrome's built-in speech recognition)                   |
 | Tests                | €0; only after a change to what the AI is asked a few cents, at most 10 in 24 hours (see Sorting) |
