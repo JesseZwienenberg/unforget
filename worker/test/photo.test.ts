@@ -88,6 +88,14 @@ describe('the model’s notes', () => {
     expect(parsePhotoOutput({ entries: 'Tandarts' })).toEqual([]);
     expect(parsePhotoOutput(null)).toEqual([]);
   });
+
+  it('lose a shopping-list heading, which would make a topic of it', () => {
+    expect(parsePhotoOutput({ entries: ['Boodschappen: 2 liter melk, brood', 'Shopping list:\nmilk\nbread', 'Anouk: zaterdag 14:00'] })).toEqual([
+      '2 liter melk, brood',
+      'milk\nbread',
+      'Anouk: zaterdag 14:00',
+    ]);
+  });
 });
 
 describe('reading a shared photo', () => {

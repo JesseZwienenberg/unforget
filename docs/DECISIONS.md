@@ -1031,6 +1031,7 @@ A question typed in search gets a short answer from Claude, with the item it cam
 - The photo is never stored or logged; the notes are kept as the captures' text (the spec keeps every raw capture). Source `share`, not a new `photo`: the app and older Workers know that word.
 - Capture ids: the first is the phone's id, the rest are derived from it, so a photo sent twice is read once and the second answer is the first one's.
 - No model (no key, sorting off, a failed call): 503; past the daily cap: 429. The phone keeps the photo and tries again later. With sorting temporarily without a sorter the notes are still saved, for the cron.
+- A heading such as "Boodschappen:" in front of a note is taken off by code: a word and a colon at the start file a capture under a topic, and the model kept copying it from the paper despite the prompt.
 - Haiku, not Sonnet: it reads printed text and screenshots well, and costs about $0.0003 a photo at 1568 px (the phone shrinks it first). Eval: `evals/photos.ts`, made-up photos drawn by code.
 - Revert: clean (nothing in the database changes).
 

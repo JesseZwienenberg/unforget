@@ -26,13 +26,20 @@ const TIMEOUT_MS = 20_000;
 
 export const NOTHING_SAVED = 'Nothing to save in this photo';
 
-/** The notes the model wrote: trimmed, empty ones left out, at most MAX_PHOTO_ENTRIES. */
+/**
+ * "Boodschappen:" above a shopping list, copied from the photo. A word and a colon at the start
+ * would file the note under a topic of that name, so code takes the heading off (the prompt asks
+ * for none, but the model copies what the paper says).
+ */
+const LIST_HEADING = /^(?:boodschappen(?:lijst(?:je)?)?|shopping(?:\s+list)?|groceries|grocery\s+list)\s*:\s*/i;
+
+/** The notes the model wrote: trimmed, without a shopping-list heading, empty ones left out, at most MAX_PHOTO_ENTRIES. */
 export function parsePhotoOutput(output: unknown): string[] {
   const entries = (output as { entries?: unknown } | null)?.entries;
   if (!Array.isArray(entries)) return [];
   return entries
     .filter((e): e is string => typeof e === 'string')
-    .map((e) => clip(e.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim(), MAX_TEXT_LENGTH))
+    .map((e) => clip(e.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().replace(LIST_HEADING, ''), MAX_TEXT_LENGTH))
     .filter(Boolean)
     .slice(0, MAX_PHOTO_ENTRIES);
 }
