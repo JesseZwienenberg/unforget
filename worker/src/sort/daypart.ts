@@ -138,6 +138,20 @@ function clocksIn(text: string): Clock[] {
   return found;
 }
 
+/** "over 6 uur", "in 3 hours": how long until, not a clock time. */
+const UNTIL = /(?<!\p{L})(?:over|in|binnen|within|for|duurt|takes)\s+$/iu;
+
+/**
+ * Every clock time written outside quotation marks that is surely one ("om 10 uur", "half 12",
+ * "17:30"), with its minutes on the 12-hour clock (or the 24-hour one when it is exact).
+ */
+export function clockTimes(text: string): { start: number; end: number; words: string; minutes: number; exact: boolean }[] {
+  const open = text.replace(QUOTED, (quote) => '|'.repeat(quote.length));
+  return clocksIn(open)
+    .filter((c) => c.sure && !UNTIL.test(open.slice(0, c.start)))
+    .map((c) => ({ start: c.start, end: c.end, words: text.slice(c.start, c.end), minutes: c.minutes, exact: c.exact }));
+}
+
 /** What may stand between a part of the day and its clock time. */
 const BETWEEN = /^\s+(?:(?:laat|vroeg|ergens|late|early)\s+)*$/iu;
 /** "voor vanavond half 12" is a deadline. */

@@ -37,7 +37,9 @@ describe('quoted passages', () => {
 describe('settling a message to send', () => {
   it('keeps the model title when the quoted words are in it, whatever quotation marks it used', () => {
     const title = `send Anouk message: “${MESSAGE}”`;
-    expect(settle([{ ...base, title }], null, null, S, { text: CAPTURE })[0]!.title).toBe(`Send Anouk message: “${MESSAGE}”`);
+    // The model made "Tomorrow 18:00" its reminder, as it does.
+    const remindAt = '2026-12-02T18:00:00+01:00';
+    expect(settle([{ ...base, title, remindAt }], null, null, S, { text: CAPTURE })[0]!.title).toBe(`Send Anouk message: “${MESSAGE}”`);
   });
 
   it('uses the capture as typed when the model changed or dropped the quoted words', () => {
