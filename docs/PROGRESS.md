@@ -193,8 +193,8 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 - Undo after a grocery merge lowers the quantity again (Jesse picked it from the known issues, 20 Dec): "melk" while Melk is on the list makes it ×2; Undo in the toast brings it back to no number. Each capture remembers what it added (new nullable D1 column `captures.merged`), and only that is taken off, also when the line grew again later. Server only. Waiting for Jesse's phone test.
 
 - Photo to items (idea 9; Jesse said "go" on 20 Dec, and "ship both" for the manifest change). Two PRs:
-  1. **Server** (this PR): `POST /v1/photo` reads a shared photo into notes (Haiku), and saves and sorts each like typed words. Nothing visible yet.
-  2. **App**: the share target accepts images (the manifest changes: Chrome on the phone picks it up after a while, and a revert does not undo that straight away), the service worker shrinks the photo and sends it, it waits on the phone while offline, toast with Undo.
+  1. **Server** (PR #96): `POST /v1/photo` reads a shared photo into notes (Haiku), and saves and sorts each like typed words. Photo eval: 7 of 7 made-up photos.
+  2. **App** (this PR): the share target accepts images (the manifest changes: Chrome on the phone picks it up after a while, and a revert does not undo that straight away); the photo waits on the phone until it is read, the app shrinks it and sends it; the toast says what was saved, Undo takes it all back. Waiting for Jesse's phone test.
   Left out: a camera button in the app, several photos at once, PDFs.
 
 ## Exact next step

@@ -104,6 +104,13 @@ const model = createServer((req, res) => {
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't7', name: tool, input }], usage }));
       return;
     }
+    if (tool === 'write_down') {
+      // A shared photo: one note, whatever it shows. The note then goes to the sorter like typed words.
+      const image = request.messages[0].content.find((c) => c.type === 'image');
+      modelCalls[modelCalls.length - 1].capture = `photo ${image?.source?.media_type} ${image?.source?.data?.length ?? 0}`;
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't8', name: tool, input: { entries: ['sorteer briefje tandarts 10:30'] } }], usage }));
+      return;
+    }
     if (tool === 'write_message') {
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't4', name: tool, input: { message: APP_MESSAGE } }], usage }));
       return;
@@ -1258,6 +1265,39 @@ try {
   if (data.captures.length !== 30) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
+
+  step('share target: a shared photo is read, saved and taken back with Undo');
+  // Android posts a share as a form to /unforget/share; the service worker keeps the photo and opens the app.
+  await phone.page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2400;
+    canvas.height = 1200;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#c33';
+    context.fillRect(0, 0, 2400, 1200);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg'));
+    const form = Object.assign(document.createElement('form'), { method: 'POST', action: '/unforget/share', enctype: 'multipart/form-data' });
+    const file = Object.assign(document.createElement('input'), { type: 'file', name: 'share_image' });
+    const files = new DataTransfer();
+    files.items.add(new File([blob], 'IMG_2041.jpg', { type: 'image/jpeg' }));
+    file.files = files.files;
+    const caption = Object.assign(document.createElement('input'), { name: 'share_text', value: 'kijk' });
+    form.append(file, caption);
+    document.body.append(form);
+    form.submit();
+  });
+  await phone.page.getByText('Saved → Personal · Sorteer briefje tandarts 10:30').waitFor({ timeout: 15000 });
+  if (phone.page.url() !== APP) throw new Error(`the photo's id is still in the URL: ${phone.page.url()}`);
+  const read = modelCalls.find((c) => c.tool === 'write_down');
+  if (!read || !/^photo image\/jpeg \d+$/.test(read.capture)) throw new Error(`the photo did not reach the model: ${JSON.stringify(read)}`);
+  const photosLeft = await phone.page.evaluate(async () => (await (await caches.open('unforget-shared-photos')).keys()).length);
+  if (photosLeft !== 0) throw new Error('the photo stayed on the phone after it was read');
+  await phone.tab('Personal');
+  const photoRow = phone.page.locator('main li', { hasText: 'Sorteer briefje tandarts 10:30' });
+  await photoRow.waitFor({ timeout: 5000 });
+  await phone.page.getByRole('button', { name: 'Undo' }).click();
+  await photoRow.waitFor({ state: 'detached', timeout: 5000 });
+  await phone.openSettings(); // the opening of the app closed it; the next steps expect it open, as the export left it
 
   step('server: rejects a wrong token, and the app says so');
   const stranger = await device('stranger');
