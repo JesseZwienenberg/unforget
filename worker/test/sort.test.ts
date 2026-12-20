@@ -342,6 +342,52 @@ describe('grocery de-duplication', () => {
     expect((await live())[0]!.grocery!.quantity).toBe(5);
   });
 
+  it('lowers the quantity again when a merged capture is undone, once', async () => {
+    const first = await captureText('g melk');
+    answer = () => out(groc('milk', 'melk'));
+    await sortCapture(deps(), first.capture.id, 1000);
+    const second = await captureText('2 melk', 5);
+    answer = () => out(groc('milk', 'melk', 2));
+    await sortCapture(deps(6), second.capture.id, 1000);
+    expect((await live())[0]!.grocery!.quantity).toBe(3);
+
+    // Undo on the phone: the capture comes back deleted, its own (already deleted) item too.
+    const undone = { ...second.capture, deletedAt: at(7).toISOString(), updatedAt: at(7).toISOString() };
+    const res = await sync(db.d1, { since: 0, captures: [undone], items: [], settings: null }, at(7));
+    expect(res.items.find((i) => i.id === first.item.id)!.grocery!.quantity).toBeNull();
+    // Sent again (no answer reached the phone): nothing more changes.
+    await sync(db.d1, { since: 0, captures: [undone], items: [], settings: null }, at(8));
+    expect((await live())[0]!.grocery!.quantity).toBeNull();
+    expect(captureRow(second.capture.id).merged).toBeNull();
+  });
+
+  it('takes only its own amount off a line that grew again later', async () => {
+    const first = await captureText('2 melk');
+    answer = () => out(groc('milk', 'melk', 2));
+    await sortCapture(deps(), first.capture.id, 1000);
+    const second = await captureText('melk', 5);
+    answer = () => out(groc('milk', 'melk'));
+    await sortCapture(deps(6), second.capture.id, 1000);
+    const third = await captureText('3 melk', 8);
+    answer = () => out(groc('milk', 'melk', 3));
+    await sortCapture(deps(9), third.capture.id, 1000);
+    expect((await live())[0]!.grocery!.quantity).toBe(6);
+
+    const undone = { ...second.capture, deletedAt: at(10).toISOString(), updatedAt: at(10).toISOString() };
+    await sync(db.d1, { since: 0, captures: [undone], items: [], settings: null }, at(10));
+    expect((await live())[0]!.grocery!.quantity).toBe(5);
+  });
+
+  it('leaves a line alone when the capture was not a merge, or the line is ticked off', async () => {
+    const first = await captureText('g melk');
+    answer = () => out(groc('milk', 'melk'));
+    await sortCapture(deps(), first.capture.id, 1000);
+    const undone = { ...first.capture, deletedAt: at(7).toISOString(), updatedAt: at(7).toISOString() };
+    await sync(db.d1, { since: 0, captures: [undone], items: [], settings: null }, at(7));
+    expect(captureRow(first.capture.id).merged).toBeNull();
+    expect((await allItems()).find((i) => i.id === first.item.id)!.grocery!.quantity).toBeNull();
+  });
+
   it('merges only the duplicate when a capture mixes new and known groceries', async () => {
     const first = await captureText('melk');
     answer = () => out(groc('milk', 'melk'));

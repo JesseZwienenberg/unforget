@@ -387,7 +387,7 @@ async function apply(
     item: SortedItem & { unsorted: boolean };
   }
   const rows: NewRow[] = [];
-  const bumps = new Map<string, { quantity: number; updatedAt: string }>();
+  const bumps = new Map<string, { quantity: number; updatedAt: string; added: number }>();
   const created = new Map<string, NewRow>(); // groceries made in this same capture
   let usedProvisional = false;
   let extra = 0;
@@ -398,8 +398,9 @@ async function apply(
     // Already on the list: bump its quantity instead of adding a duplicate.
     const existing = key ? onList.get(key) : undefined;
     if (existing) {
-      const current = bumps.get(existing.id)?.quantity ?? existing.grocery_quantity ?? 1;
-      bumps.set(existing.id, { quantity: current + add, updatedAt: after(existing.updated_at, now) });
+      const before = bumps.get(existing.id);
+      const current = before?.quantity ?? existing.grocery_quantity ?? 1;
+      bumps.set(existing.id, { quantity: current + add, updatedAt: after(existing.updated_at, now), added: (before?.added ?? 0) + add });
       continue;
     }
     const twin = key ? created.get(key) : undefined;
@@ -454,6 +455,11 @@ async function apply(
         .prepare(`UPDATE items SET grocery_quantity = ?2, touched_at = ?3, updated_at = ?4, rev = ${REV} - ?5, starred = max(starred, ?6) WHERE id = ?1`)
         .bind(id, bump.quantity, now.toISOString(), bump.updatedAt, k++, provisional.starred),
     );
+  }
+  if (bumps.size) {
+    // What this capture added to lines already on the list: Undo takes it off again (sync.ts).
+    const merged = [...bumps].map(([id, bump]) => ({ id, amount: bump.added }));
+    statements.push(db.prepare('UPDATE captures SET merged = ?2 WHERE id = ?1').bind(capture.id, JSON.stringify(merged)));
   }
   if (!usedProvisional) {
     // Everything merged into existing groceries: the provisional item has no reason to exist.
