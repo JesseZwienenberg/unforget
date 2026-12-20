@@ -998,6 +998,18 @@ A question typed in search gets a short answer from Claude, with the item it cam
 - Text in Work's colour keeps AA contrast: the time pills use a dark cyan `#0b6b80` in light mode (5.3:1 on the pill) and a light cyan `#67e8f9` in dark mode (9.8:1).
 - Only Work's colours changed; the other lists' colours are as they were.
 
+## After v1: Snooze all overdue (Jesse, 20 Dec)
+
+- A **Snooze all** button next to the Overdue heading on Home (only while something is overdue), like **Talked about** on a topic. It opens a sheet with his snooze options and Pick a time; each option says where they go ("20:00", "tomorrow, each at its own time").
+- "Overdue" is exactly what Home lists under Overdue (`todayView`): dated before today and still open. A reminder that went off earlier today is under Due today and is left alone.
+- **Each reminder moves as it would on its own** (`snoozeAll` in `shared/src/snooze.ts`, built on `snoozeOptions`): "+1 day" keeps each one's own time; an option that would not make a reminder later (one already set for Tuesday, with "Tonight") leaves it as it is. Pick a time puts every reminder at that moment, and can't be a moment that has passed.
+- **A deadline that has passed moves to the day the item comes back**, with its own clock time if it has one. Otherwise an item with a reminder and an old deadline would stay under Overdue after Snooze all.
+- **An item with only a deadline gets no reminder**: its deadline moves to the day of the choice ("+1 hour" and "Tonight": today, so it shows under Due today). Snoozing doesn't invent a notification; the digest still lists it.
+- **No Undo**, as with a single snooze: the sheet is the step that asks, and putting the reminders back would arm them again, so the server would send a second, late notification for any less than a day late (M1: an edit never causes a second notification).
+- The sheet works out the new times at the tap; the app saves them together (`changeMany` now also takes a change per item) and syncs once. The toast says "Snoozed 3 → ⏰ tomorrow, each at its own time".
+- The sheet is loaded when it first opens. Frontend: 66.4 KB of the 80 KB budget (+1.3 KB).
+- Revert: clean. Reminders and deadlines that were moved keep their new times.
+
 ## Later
 
 Nothing yet.

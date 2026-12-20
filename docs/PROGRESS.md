@@ -185,6 +185,8 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - Work is cyan instead of blue (Jesse's report, 19 Dec: Work looked almost the same as Home). The glow, the box's edge, the send button, the time pills and the dots on Home. Waiting for Jesse's phone test.
 
+- Snooze all overdue (Jesse's request, 20 Dec): a **Snooze all** button next to Overdue on Home opens his snooze options for everything there at once; "+1 day" keeps each reminder's own time, a deadline that has passed moves to that day, an item with only a deadline gets no reminder. No Undo (as for a single snooze). Waiting for Jesse's phone test.
+
 ## Exact next step
 
 Jesse tested what was listed for him on 18 Dec and it works as he wants: PRs #49 to #58, #64 to #66, #68 to #80 and #82, the Later button and the M2 and M4 reminder checks. The exception is the Snooze… button (PR #81, above): he wants "Later…" from idea 7 as his second button instead, and Snooze… goes. Still to test: the Section choice for groceries (PR #83). No thin lines between rows: he saw both on 18 Dec and likes it better without. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).

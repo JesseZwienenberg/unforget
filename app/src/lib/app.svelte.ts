@@ -9,6 +9,7 @@ import { splitPrefix } from '$shared/parse';
 import { splitPrivate } from '$shared/private';
 import { capitalizeFirst } from '$shared/text';
 import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from '$shared/settings';
+import type { SnoozedItem } from '$shared/snooze';
 import { formatDay, formatWhen, localDate } from '$shared/time';
 import { knownTopics, topicKey } from '$shared/topics';
 import { LIST_NAMES, LISTS, MAX_TEXT_LENGTH, type Capture, type CaptureSource, type Item, type VisibleList } from '$shared/types';
@@ -110,6 +111,8 @@ class App {
   pushNote = $state<string | null>(null);
   /** The item whose snooze sheet is open (after tapping a notification). */
   snoozingId = $state<string | null>(null);
+  /** The "Snooze all" sheet for Home's Overdue is open. */
+  snoozeAllOpen = $state(false);
   /** Set by the capture box, so a tap anywhere can open the keyboard. */
   focusBox: () => void = () => {};
   /** Set by the capture box: ends listening and saves what was heard. True when it was listening. */
@@ -381,6 +384,25 @@ class App {
     }
   }
 
+  /**
+   * "Snooze all" on Home: puts everything under Overdue off at once. The sheet works out where
+   * each item goes (snoozeAll in shared/snooze.ts) and says it in `when`. Saved and synced together.
+   * No Undo, like a single snooze: putting a reminder back would arm it again, and the server
+   * would send a second, late notification for it.
+   */
+  async snoozeOverdue(moved: readonly SnoozedItem[], when: string): Promise<void> {
+    this.snoozeAllOpen = false;
+    const byId = new Map(moved.map((m) => [m.id, m]));
+    const ids = this.items.filter((i) => byId.has(i.id) && i.status === 'open' && !i.deletedAt).map((i) => i.id);
+    if (!ids.length) return;
+    await this.changeMany(ids, (item) => {
+      const { remindAt, dueAt } = byId.get(item.id)!;
+      return { ...(remindAt ? { remindAt, notifiedAt: null } : {}), ...(dueAt ? { dueAt } : {}) };
+    });
+    const alarm = moved.some((m) => m.remindAt) ? '⏰ ' : '';
+    this.showToast({ text: `Snoozed ${ids.length} → ${alarm}${when}`, warning: this.offlineWarning(), itemId: null, undo: null });
+  }
+
   private offlineWarning(): string | null {
     if (!this.config) return 'not scheduled: this device is not connected';
     return navigator.onLine ? null : 'not scheduled yet: offline';
@@ -631,10 +653,12 @@ class App {
     else if (item) this.dismissToast();
   }
 
-  /** The same change to several items, saved and synced together. */
-  private async changeMany(ids: readonly string[], patch: Partial<Item>): Promise<void> {
+  /** The same change (or a change per item) to several items, saved and synced together. */
+  private async changeMany(ids: readonly string[], patch: Partial<Item> | ((item: Item) => Partial<Item>)): Promise<void> {
     const stamp = new Date().toISOString();
-    const next = this.items.filter((i) => ids.includes(i.id)).map((i) => ({ ...i, ...patch, updatedAt: this.bump(i, stamp), touchedAt: stamp }));
+    const next = this.items
+      .filter((i) => ids.includes(i.id))
+      .map((i) => ({ ...i, ...(typeof patch === 'function' ? patch(i) : patch), updatedAt: this.bump(i, stamp), touchedAt: stamp }));
     const byId = new Map(next.map((i) => [i.id, i]));
     this.items = this.items.map((i) => byId.get(i.id) ?? i);
     await this.store(() => this.storage.saveItems(next));
