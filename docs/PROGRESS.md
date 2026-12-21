@@ -209,6 +209,8 @@ Not wanted (Jesse, 18 Dec): tidying up the long recordings he already had. They 
 2. Still open from M5: Jesse's report on a normal day of use (anything slow or awkward, the "Ready to type in … ms" number, and the M2 and M4 phone checks: a reminder with the phone locked, the overnight reminder, the digest, clean-up). Fix what he reports.
 3. v1 is then done. The spec's success test: two weeks later Jesse no longer texts himself on WhatsApp. v2 ideas are in SPEC.md section 8; do not start them without him asking.
 
+New idea, only written down (Jesse, 21 Dec): a Google Calendar link, with standing reminders around events ("5 minutes before padel: start Garmin"). See "Later" in DECISIONS.md; plan first, and only when he asks.
+
 ## Useful commands
 
 - Test with the real AI (costs money): put a label on a pull request that says which sets, like `eval sorting` (4 cents; since 17 Dec the 5-cent limit leaves its last case unasked), `eval heard` (3), `eval tidy` (4) or `eval titles covers messages` (1). The report comes back as a comment; remove and add the label to run it again. A run stops at 5 cents and all together at 10 in 24 hours. Need more, for example to compare models? Ask Jesse first, with the amount; he starts it himself (Actions → Eval → Run workflow).
