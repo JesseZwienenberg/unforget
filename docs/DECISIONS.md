@@ -1047,4 +1047,9 @@ A question typed in search gets a short answer from Claude, with the item it cam
 
 ## Later
 
-Nothing yet.
+Ideas Jesse wants to keep. Nothing here is planned or built; give a short plan first and wait for his go.
+
+- **Google Calendar link** (Jesse's idea, 21 Dec 2026). Unforget knows what is in his Google Calendar and sends a reminder of his own around an event. His example: always, 5 minutes before a padel match, "start Garmin". So a standing rule (a word in the event's title, how long before, the text), not a reminder he makes each time.
+  - Fits what is there: the Worker's cron runs every minute and could turn a matching event into a normal reminder.
+  - To settle in the plan: how the Worker reads the calendar (not looked into yet; reading only is enough for this idea), how he makes a rule (typed in the box, like "altijd 5 min voor padel Garmin starten", or in Settings), and what happens when a match moves or is cancelled (the reminder has to follow).
+  - Needs a one-time setup step from Jesse and a new secret. The repo is public: no calendar address or event texts in it.
