@@ -85,6 +85,9 @@ export function heardText(results: Results, sentences = false): string {
   return join(done, current);
 }
 
+/** "High rocks" is how the recogniser writes Hyrox, in Dutch and in English. Jesse always means Hyrox. */
+export const hyrox = (text: string): string => text.replace(/(?<![\p{L}\p{N}])(?:high|hy)[\s-]*(?:rocks|rox)(?![\p{L}\p{N}])/giu, 'Hyrox');
+
 export interface Outcome {
   /** Save this as a capture right away. */
   save?: string;
@@ -225,7 +228,7 @@ export function listen(lang: SpeechLang, heard: (text: string) => void, done: (r
         failures = 0;
         // After a stop an older Chrome marks words as unfinished too, so that says nothing.
         if (!stopping && results[results.length - 1]?.isFinal === false) sentences = true;
-        text = join(earlier, heardText(results, sentences));
+        text = hyrox(join(earlier, heardText(results, sentences)));
         heard(text);
         if (stopping) return;
         wait(SILENCE_MS);
