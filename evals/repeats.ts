@@ -21,11 +21,15 @@ export const REPEAT_CASES: RepeatCase[] = [
   { text: 'elke maandag en donderdag 7 uur sporttas inpakken', list: 'personal', title: 'sporttas inpakken', remindAt: '2026-11-30 07:00', repeat: 'weekly:1,4@07:00' },
   { text: 'elke 25e van de maand om 9 uur huur overmaken', list: 'personal', title: 'huur overmaken', remindAt: '2026-12-25 09:00', repeat: 'monthly:25@09:00' },
   { text: 'elke ochtend vitamine d', list: 'personal', title: 'vitamine d', remindAt: '2026-11-27 07:45', repeat: 'daily@07:45' },
-  { text: 'every weekday 5pm close the laptop', list: 'work', title: 'laptop', remindAt: '2026-11-26 17:00', repeat: 'weekly:1,2,3,4,5@17:00' },
+  { text: 'every weekday 5pm update the client report', list: 'work', title: 'client report', remindAt: '2026-11-26 17:00', repeat: 'weekly:1,2,3,4,5@17:00' },
   { text: 'blijf me herinneren aan de tandarts bellen om 4 uur', list: 'personal', title: 'tandarts bellen', remindAt: '2026-11-26 16:00', nag: true },
   { text: 'over 45 minuten de was uit de machine halen blijf zeuren', list: 'personal', title: 'was uit de machine', remindAt: '2026-11-26 14:48', nag: true },
   { text: 'herinner me eraan dat ik elke zondag om 18 uur de planten water geef', list: 'personal', title: 'planten', remindAt: '2026-11-29 18:00', repeat: 'weekly:7@18:00' },
   { text: 'elke dag om 8 uur pillen innemen en blijf me eraan herinneren', list: 'personal', title: 'pillen innemen', remindAt: '2026-11-27 08:00', repeat: 'daily@08:00', nag: true, spoken: true },
+  // A bare hour typed in the afternoon is not this evening: every day at 8 is the morning.
+  { text: 'elke dag om 8 uur pillen innemen', list: 'personal', title: 'pillen innemen', remindAt: '2026-11-27 08:00', repeat: 'daily@08:00' },
+  { text: 'every day at 7 feed the cat', list: 'personal', title: 'feed the cat', remindAt: '2026-11-27 07:00', repeat: 'daily@07:00' },
+  { text: 'elke avond om 8 uur pillen innemen', list: 'personal', title: 'pillen innemen', remindAt: '2026-11-26 20:00', repeat: 'daily@20:00' },
   // Not repeating.
   { text: 'Anouk vragen of ze elke dinsdag wil trainen', list: 'personal', title: 'elke dinsdag', remindAt: null },
   { text: 'ik vraag me af hoe Bram het volhoudt om elke dag te hardlopen', list: 'thoughts', title: 'elke dag', remindAt: null },

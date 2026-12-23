@@ -80,6 +80,21 @@ describe('what becomes of the item', () => {
   it('starts today when that time is still to come', () => {
     expect(settled('elke avond 22:00 lenzen uit', { title: 'lenzen uit', remindAt: '2026-12-24T21:00:00.000Z' })).toMatchObject({ repeat: 'daily@22:00', remindAt: '2026-12-23T21:00:00.000Z' });
   });
+  it.each([
+    ['elke dag om 8 uur pillen', '2026-12-23T19:00:00.000Z', 'daily@08:00'],
+    ['elke dag om 8 uur pillen', '2026-12-24T07:00:00.000Z', 'daily@08:00'],
+    ['elke dag half 8 pillen', '2026-12-23T18:30:00.000Z', 'daily@07:30'],
+    ['every day at 7 pills', '2026-12-23T18:00:00.000Z', 'daily@07:00'],
+    ['elke dag om 3 uur thee', '2026-12-24T02:00:00.000Z', 'daily@15:00'],
+    ['elke dag om 12 uur lunch', '2026-12-24T11:00:00.000Z', 'daily@12:00'],
+    ['elke dag 20:00 pillen', '2026-12-23T19:00:00.000Z', 'daily@20:00'],
+    ['every day at 8pm pills', '2026-12-23T19:00:00.000Z', 'daily@20:00'],
+    ['elke avond om 8 uur pillen', '2026-12-24T19:00:00.000Z', 'daily@20:00'],
+    ["elke dag 's avonds om 8 uur pillen", '2026-12-23T19:00:00.000Z', 'daily@20:00'],
+    ['elke dinsdagavond 8 uur bak buiten', '2026-12-24T19:00:00.000Z', 'weekly:2@20:00'],
+  ])('a bare hour: %s, read as %s', (text, remindAt, repeat) => {
+    expect(settled(text, { title: 'pillen', remindAt }).repeat).toBe(repeat);
+  });
   it('without a clock time: the morning; "elke week" and "elke maand" count from today', () => {
     expect(settled('elke dag pillen', { title: 'pillen' })).toMatchObject({ repeat: 'daily@07:45', remindAt: '2026-12-24T06:45:00.000Z' });
     expect(settled('elke week planten', { title: 'planten' })).toMatchObject({ repeat: 'weekly:3@07:45', remindAt: '2026-12-30T06:45:00.000Z' });

@@ -11,6 +11,7 @@ import { formatRepeat, parseRepeat, timeFrom, type Repeat } from '../../../share
 import type { Settings } from '../../../shared/src/settings';
 import { capitalizeFirst, QUOTED } from '../../../shared/src/text';
 import { localClock, localDate } from '../../../shared/src/time';
+import { clockTimes } from './daypart';
 import type { SortedItem } from './output';
 
 export interface Said {
@@ -114,7 +115,7 @@ export function withEvery<T extends SortedItem>(items: readonly T[], said: Said,
   if (said.every) {
     // A clock time after "voor" came back as a deadline: then that is when it reminds.
     const time = todo.remindAt ?? (todo.dueAt && todo.dueAt.length > 10 ? todo.dueAt : null);
-    const clock = time ? localClock(new Date(time), timeZone) : settings.vagueTimes.morning;
+    const clock = time ? inTheDay(localClock(new Date(time), timeZone), said.text) : settings.vagueTimes.morning;
     const today = localDate(capturedAt, timeZone);
     const { every } = said.every;
     // "Elke week" and "elke maand" without a day: counted from today.
@@ -130,6 +131,26 @@ export function withEvery<T extends SortedItem>(items: readonly T[], said: Said,
     done.nag = true;
   }
   return items.map((i) => (i === todo ? done : i));
+}
+
+/** Says which half of the day it is. */
+const HALF = /ochtend|middag|avond|nacht|morning|afternoon|evening|night|noon|(?<![\p{L}])[ap]\.?m(?![\p{L}])/iu;
+
+/**
+ * "Elke dag om 8 uur" is 08:00. For something that happens once, a bare hour is the nearest one
+ * still to come, and in the afternoon the model made this 20:00 (eval, 23 Dec). For something that
+ * repeats, the moment of typing says nothing: 7 to 11 is the morning, 12 to 6 the afternoon.
+ */
+function inTheDay(clock: string, text: string): string {
+  const clocks = clockTimes(text);
+  const [said] = clocks;
+  if (clocks.length !== 1 || !said || said.exact || HALF.test(text)) return clock;
+  const half = 12 * 60;
+  const found = Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
+  const meant = said.minutes % half;
+  if (found % half !== meant) return clock; // the model read another time: not ours to change
+  const minutes = meant < 7 * 60 ? meant + half : meant;
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
 /** The stand-in is not his word: it never stays in a title. */

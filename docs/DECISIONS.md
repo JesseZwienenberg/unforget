@@ -1091,6 +1091,7 @@ His question: something so he does not forget his medication, that keeps bugging
 - It only applies to Personal and Work. A thought ("elke dinsdag traint Anouk") or a grocery is filed as typed, without a time made up for it.
 - "Elke week" and "elke maand" without a day count from the day of the capture. "Elk weekend" is Saturday at his weekend time.
 - "Blijf herinneren", "blijf zeuren", "keep reminding me", "keep bugging me until it's done" turn Keep reminding on. Without a time there is nothing to repeat, so then the words stay in the title.
+- **A bare hour is read by code** for something that repeats: 7 to 11 is the morning, 12 to 6 the afternoon, unless a part of the day, am/pm or 24-hour clock says otherwise. The first eval run (13 of 15) made "elke dag om 8 uur", typed in the afternoon, 20:00: right for something once, wrong for a daily dose.
 - Eval set `repeats` (the label `eval repeats`), through the same code as the app.
 - Revert: clean. Items made this way keep repeating.
 
