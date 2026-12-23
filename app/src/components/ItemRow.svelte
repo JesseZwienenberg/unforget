@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ink } from '$shared/fading';
+  import { repeatText } from '$shared/repeat';
   import { dueDate, formatDay, formatWhen, localDate } from '$shared/time';
   import { LIST_NAMES, type Item } from '$shared/types';
   import { app } from '../lib/app.svelte';
@@ -13,6 +14,8 @@
   const remindLate = $derived(Boolean(item.remindAt && item.remindAt < app.now.toISOString()));
   const due = $derived(item.dueAt ? dueDate(item.dueAt, app.timeZone) : null);
   const dueLate = $derived(Boolean(due && due < today));
+  // "Did I take it already?" at a glance: a repeating item says so for the rest of the day.
+  const doneToday = $derived(item.repeat && item.lastDoneAt && localDate(new Date(item.lastDoneAt), app.timeZone) === today ? formatWhen(item.lastDoneAt, app.timeZone, app.now) : null);
   const warning = $derived(app.notScheduled(item));
   const label = $derived(itemLabel(item, app.showPrivate));
   // Private: a small lock, also while "show all" shows its text, so you see what is private.
@@ -32,7 +35,11 @@
     feel(DONE);
     if (stillMotion()) return void app.setDone(item.id, true);
     ticking = true;
-    setTimeout(() => void app.setDone(item.id, true), STROKE_MS);
+    const { id, repeat } = item;
+    setTimeout(() => {
+      void app.setDone(id, true);
+      if (repeat) ticking = false; // it stays, with its next time
+    }, STROKE_MS);
   }
 </script>
 
@@ -51,6 +58,8 @@
     {#if item.remindAt || due || showList || item.unsorted}
       <span class="meta">
         {#if item.remindAt}<span class="pill when" class:nag={item.nag} class:late={remindLate}>{formatWhen(item.remindAt, app.timeZone, app.now)}</span>{/if}
+        {#if item.repeat}<span>{repeatText(item.repeat)}</span>{/if}
+        {#if doneToday}<span>✓ done {doneToday}</span>{/if}
         {#if due}<span class="pill" class:late={dueLate}>due {formatDay(due, today)}</span>{/if}
         {#if showList}{@const sorting = app.sorting.has(item.id)}<span class="list" data-list={sorting ? undefined : item.list}>{sorting ? 'sorting…' : (item.list === 'thoughts' || item.list === 'info') && item.topic ? `${LIST_NAMES[item.list]} › ${item.topic}` : LIST_NAMES[item.list]}</span>{/if}
         {#if item.unsorted}<span>unsorted</span>{/if}

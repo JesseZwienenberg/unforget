@@ -8,6 +8,7 @@ import { isAnswered } from '$shared/notify';
 import { splitPrefix } from '$shared/parse';
 import { splitPrivate } from '$shared/private';
 import { capitalizeFirst } from '$shared/text';
+import { doneRepeating } from '$shared/repeat';
 import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from '$shared/settings';
 import type { SnoozedItem } from '$shared/snooze';
 import { formatDay, formatWhen, localDate } from '$shared/time';
@@ -702,6 +703,15 @@ class App {
 
   async setDone(id: string, done: boolean): Promise<void> {
     if (this.snoozingId === id) this.snoozingId = null;
+    const old = this.items.find((i) => i.id === id);
+    const next = done && old ? doneRepeating(old, new Date(), this.timeZone) : null;
+    if (old && next) {
+      // It repeats: done for this time, and on to the next.
+      const before = { remindAt: old.remindAt, notifiedAt: old.notifiedAt, lastDoneAt: old.lastDoneAt ?? null };
+      const moved = await this.change(id, next);
+      if (moved) this.showToast({ text: `Done · next ${formatWhen(next.remindAt!, this.timeZone, new Date())} · ${shownText(moved, this.showPrivate)}`, itemId: null, undo: () => void this.change(id, before).then(() => this.dismissToast()) });
+      return;
+    }
     const item = await this.change(id, { status: done ? 'done' : 'open' });
     if (item && done && !this.items.some((i) => i.list === item.list && i.status === 'open' && !i.deletedAt)) {
       this.cleared = item.list;
@@ -727,13 +737,17 @@ class App {
   async talkedAbout(topic: string | null): Promise<void> {
     const ids = this.items.filter((i) => i.list === 'thoughts' && i.status === 'open' && topicKey(i.topic) === topicKey(topic)).map((i) => i.id);
     if (!ids.length) return;
-    await this.changeMany(ids, { status: 'done' });
+    const before = new Map(this.items.map((i) => [i.id, i]));
+    await this.changeMany(ids, (i) => doneRepeating(i, new Date(), this.timeZone) ?? { status: 'done' });
     this.showToast({
       text: `Talked about ${topic ?? 'these'} · ${ids.length} ${ids.length === 1 ? 'thought' : 'thoughts'}`,
       itemId: null,
       undo: () => {
         this.dismissToast();
-        void this.changeMany(ids, { status: 'open' });
+        void this.changeMany(ids, (i) => {
+          const was = before.get(i.id);
+          return was?.repeat ? { remindAt: was.remindAt, notifiedAt: was.notifiedAt, lastDoneAt: was.lastDoneAt ?? null } : { status: 'open' };
+        });
       },
     });
   }
@@ -755,7 +769,7 @@ class App {
   /** Saves a manual fix. A hand-edited item is no longer provisional: the sorter must not overwrite it. */
   async saveEdit(
     id: string,
-    edit: Pick<Item, 'title' | 'list' | 'remindAt' | 'dueAt'> & Pick<Partial<Item>, 'topic' | 'shortTitle' | 'nag' | 'private' | 'ownCover'> & { section?: string },
+    edit: Pick<Item, 'title' | 'list' | 'remindAt' | 'dueAt'> & Pick<Partial<Item>, 'topic' | 'shortTitle' | 'nag' | 'repeat' | 'private' | 'ownCover'> & { section?: string },
   ): Promise<void> {
     // A grocery section picked in the sheet; absent when it was left as shown.
     const { section, ...patch } = edit;

@@ -1166,6 +1166,57 @@ try {
   await nagSheet.getByRole('button', { name: 'Save' }).click();
   await serverHas('Pillen innemen', (i) => !i.nag && !i.remindAt);
 
+  step('Repeat: every day; ticked off it stays, with tomorrow as its time and when it was done; Undo; every week starts on the picked day');
+  const comingNoon = `${new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' })}T12:00`;
+  await pills.locator('.body').click();
+  if (await nagSheet.getByRole('radio', { name: 'Every day' }).count()) throw new Error('Repeat is offered without a reminder');
+  await nagSheet.getByLabel('Remind me at').fill(comingNoon);
+  await nagSheet.getByRole('radio', { name: 'Every day' }).check({ force: true });
+  await nagSheet.getByRole('button', { name: 'Save' }).click();
+  const daily = await serverHas('Pillen innemen', (i) => i.repeat === 'daily@12:00');
+  // As if it went off yesterday: then a tick takes it to the first noon from now.
+  const passedNoon = new Date(Date.parse(daily.remindAt) - 2 * 86_400_000).toISOString();
+  const stampNow = new Date(Date.now() + 1000).toISOString();
+  await server({ since: 0, items: [{ ...daily, remindAt: passedNoon, updatedAt: stampNow, touchedAt: stampNow }] });
+  await phone.page.waitForTimeout(1200);
+  await phone.page.reload();
+  await phone.synced();
+  await phone.tab('Personal');
+  await pills.locator('.when.late').waitFor({ timeout: 5000 });
+  await pills.getByRole('button', { name: /^Mark done/ }).click();
+  await phone.page.getByText(/^Done · next .*12:00 · Pillen innemen/).waitFor({ timeout: 5000 });
+  await pills.getByText(/^✓ done \d\d:\d\d$/).waitFor({ timeout: 5000 });
+  await phone.page.waitForTimeout(500);
+  if (await phone.page.locator('main li.ticking').count()) throw new Error('a repeating item stays struck through');
+  if (process.env.SHOTS) await phone.page.screenshot({ path: `${process.env.SHOTS}/repeat-row.png` });
+  const ticked = await serverHas('Pillen innemen', (i) => i.lastDoneAt);
+  if (ticked.status !== 'open' || Date.parse(ticked.remindAt) <= Date.now() || Date.parse(ticked.remindAt) - Date.now() > 86_400_000) throw new Error(`ticked off, it went to ${ticked.remindAt} (${ticked.status})`);
+  await phone.page.getByRole('button', { name: 'Undo' }).click();
+  await serverHas('Pillen innemen', (i) => i.remindAt === passedNoon && !i.lastDoneAt);
+  await pills.getByRole('button', { name: /^Mark done/ }).click();
+  await serverHas('Pillen innemen', (i) => i.lastDoneAt);
+  await pills.locator('.body').click();
+  const pillsPopup = phone.page.getByRole('dialog', { name: 'Personal' });
+  await pillsPopup.getByText(/^last done today \d\d:\d\d$/).waitFor({ timeout: 5000 });
+  if (process.env.SHOTS) await phone.page.screenshot({ path: `${process.env.SHOTS}/repeat-popup.png` });
+  await pillsPopup.getByText('every day', { exact: true }).click();
+  await nagSheet.getByRole('radio', { name: 'Every week' }).check({ force: true });
+  const onDays = nagSheet.locator('.days button.on');
+  if ((await onDays.count()) !== 1) throw new Error('every week does not start with the day of the reminder');
+  await nagSheet.locator('.days button:not(.on)').first().click();
+  await onDays.first().click(); // the other day only
+  if (process.env.SHOTS) await phone.page.screenshot({ path: `${process.env.SHOTS}/repeat-edit.png`, fullPage: true });
+  await nagSheet.getByRole('button', { name: 'Save' }).click();
+  const weekly = await serverHas('Pillen innemen', (i) => /^weekly:\d@12:00$/.test(i.repeat));
+  if ((new Date(weekly.remindAt).getUTCDay() || 7) !== Number(weekly.repeat[7])) throw new Error(`${weekly.repeat} starts at ${weekly.remindAt}`);
+  // Off again: then a tick is just done.
+  await pills.locator('.body').click();
+  await pillsPopup.getByText(/^every \w{3}$/).click();
+  await nagSheet.getByRole('radio', { name: 'Never' }).check({ force: true });
+  await nagSheet.getByRole('button', { name: 'Clear' }).first().click();
+  await nagSheet.getByRole('button', { name: 'Save' }).click();
+  await serverHas('Pillen innemen', (i) => !i.repeat && !i.remindAt);
+
   step('private: "xt Anouk: …" shows a cover title with a lock; a tap shows the text');
   // Ten words or fewer, so it gets no short title and the row shows exactly this when revealed.
   const privateText = 'Ik voel me nog rot over zondag';

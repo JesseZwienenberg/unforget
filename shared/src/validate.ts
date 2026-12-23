@@ -1,6 +1,7 @@
 // Checks everything a client sends before it gets near the database.
 import { MAX_HEADLINE_LENGTH } from './headline';
 import { MAX_COVER_LENGTH } from './private';
+import { parseRepeat } from './repeat';
 import { withDefaults } from './settings';
 import { ALL_LISTS, MAX_SYNC_ROWS, MAX_TEXT_LENGTH, MAX_TOPIC_LENGTH } from './types';
 import type { Capture, Grocery, Item, SettingsDoc, SyncRequest } from './types';
@@ -107,6 +108,9 @@ function item(v: unknown, now: Date): Item {
     ...(r.shortTitle === undefined ? {} : { shortTitle: shortTitle(r.shortTitle) }),
     ...(r.starred === undefined ? {} : { starred: bool(r.starred, 'item.starred') }),
     ...(r.nag === undefined ? {} : { nag: bool(r.nag, 'item.nag') }),
+    // A rule this version does not know (from a newer app) is no rule.
+    ...(r.repeat === undefined ? {} : { repeat: typeof r.repeat === 'string' && parseRepeat(r.repeat) ? r.repeat : null }),
+    ...(r.lastDoneAt === undefined ? {} : { lastDoneAt: isoOrNull(r.lastDoneAt, 'item.lastDoneAt') }),
     ...(r.private === undefined ? {} : { private: bool(r.private, 'item.private') }),
     ...(r.ownCover === undefined ? {} : { ownCover: ownCover(r.ownCover) }),
     // cover is server-owned: what a device sends is ignored.

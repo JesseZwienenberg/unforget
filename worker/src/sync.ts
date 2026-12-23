@@ -44,7 +44,7 @@ const UPSERT_ITEMS = `
 INSERT INTO items (
   id, capture_id, list, title, remind_at, due_at, notified_at, status, touched_at,
   grocery_canonical, grocery_display, grocery_quantity, grocery_section,
-  unsorted, provisional, topic, short_title, starred, nag, private, own_cover, created_at, updated_at, deleted_at, rev)
+  unsorted, provisional, topic, short_title, starred, nag, repeat, last_done_at, private, own_cover, created_at, updated_at, deleted_at, rev)
 SELECT
   json_extract(j.value, '$.id'),
   json_extract(j.value, '$.captureId'),
@@ -76,6 +76,12 @@ SELECT
   CASE WHEN json_type(j.value, '$.nag') IS NULL
     THEN COALESCE((SELECT i.nag FROM items AS i WHERE i.id = json_extract(j.value, '$.id')), 0)
     ELSE json_extract(j.value, '$.nag') END,
+  CASE WHEN json_type(j.value, '$.repeat') IS NULL
+    THEN (SELECT i.repeat FROM items AS i WHERE i.id = json_extract(j.value, '$.id'))
+    ELSE json_extract(j.value, '$.repeat') END,
+  CASE WHEN json_type(j.value, '$.lastDoneAt') IS NULL
+    THEN (SELECT i.last_done_at FROM items AS i WHERE i.id = json_extract(j.value, '$.id'))
+    ELSE json_extract(j.value, '$.lastDoneAt') END,
   -- The same for private and a cover typed by hand (app versions from before them send neither).
   CASE WHEN json_type(j.value, '$.private') IS NULL
     THEN COALESCE((SELECT i.private FROM items AS i WHERE i.id = json_extract(j.value, '$.id')), 0)
@@ -128,6 +134,8 @@ ON CONFLICT (id) DO UPDATE SET
   short_title = excluded.short_title,
   starred = excluded.starred,
   nag = excluded.nag,
+  repeat = excluded.repeat,
+  last_done_at = excluded.last_done_at,
   private = excluded.private,
   own_cover = excluded.own_cover,
   updated_at = excluded.updated_at,
@@ -175,6 +183,8 @@ interface ItemRow {
   short_title?: string | null;
   starred?: number;
   nag?: number;
+  repeat?: string | null;
+  last_done_at?: string | null;
   private?: number;
   cover?: string | null;
   own_cover?: string | null;
@@ -234,6 +244,8 @@ export function itemFromRow(r: ItemRow): Item {
     // Sent only when starred, so unstarred items keep the shape older app versions know.
     ...(r.starred === 1 ? { starred: true } : {}),
     ...(r.nag === 1 ? { nag: true } : {}),
+    ...(r.repeat === null || r.repeat === undefined ? {} : { repeat: r.repeat }),
+    ...(r.last_done_at === null || r.last_done_at === undefined ? {} : { lastDoneAt: r.last_done_at }),
     // The same for private and its cover titles.
     ...(r.private === 1 ? { private: true } : {}),
     ...(r.cover === null || r.cover === undefined ? {} : { cover: r.cover }),

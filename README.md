@@ -78,6 +78,15 @@ is quiet from 23:00 to 07:00, except that night for a reminder you set at night 
 does this next to the first reminders; `notifiedAt` stays the first time, `items.nagged_at` is the
 last. Such a reminder shows a bell instead of a clock and never fades.
 
+**Repeat** (below it: every day, every week on the days you pick, every month) keeps one item.
+Ticking it off, in the app or with Done on the notification, moves it to its next time and
+remembers when: the row says "✓ done 07:52" for the rest of that day, the popup "last done …". Not
+ticked off by its next time, it moves there by itself (`worker/src/repeats.ts`, on the cron), so
+there are never two. The rule holds its own clock time (`items.repeat`, like `daily@08:00` or
+`weekly:2@20:00`; `shared/src/repeat.ts`): a snooze only shifts this one time. Ticking twice never
+skips a time. Ticking it off earlier the same day counts for that day. To stop it, set Repeat to
+Never, or delete the item.
+
 ## Sorting
 
 New captures are sorted on the server by Claude Haiku (`claude-haiku-5-5`): filed under Work,
@@ -178,7 +187,7 @@ other tests (`npm run check`, the checks on a pull request, the deploy) use made
 Nothing lives forever untouched. Every night at 03:00 local time the Worker archives items
 whose time is up: undated Personal items after 14 days, undated Work items and thoughts after
 30, and overdue items 7 days after their time. Groceries, starred items and
-reminders that keep reminding stay until ticked off, and Info never fades. You can see it coming: an undated Personal, Work or Thoughts
+reminders that keep reminding or repeat stay until ticked off, and Info never fades. You can see it coming: an undated Personal, Work or Thoughts
 row is drawn paler the longer it goes untouched, down to about half strength on its last day.
 Open a paled row and it is back at full strength with a fresh clock. Archived is never
 deleted: the archive (tap the dot in the top right → **Open archive**) lists faded and

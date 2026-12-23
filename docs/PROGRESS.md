@@ -200,9 +200,9 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 - "High rocks" heard by the mic becomes Hyrox, always (Jesse's request, 23 Dec). App only; items he already had stay as they are. Waiting for Jesse's phone test.
 
 - Keep reminding and Repeat (Jesse's idea, 23 Dec: something that keeps bugging him until he marks his medication as taken, but general; he said "build it"). Every 10 minutes, quiet from 23:00 to 07:00. Three PRs:
-  1. **Keep reminding**: a switch under the reminder in the edit sheet; it comes back every 10 minutes until Done, a snooze pauses it. Waiting for Jesse's phone test.
-  2. **Repeat**: every day, on chosen weekdays, every month; one item that moves to its next time at Done, with "Last done". Next.
-  3. **The sorter understands both** ("elke ochtend 8 uur medicijnen, blijf herinneren"), with eval cases.
+  1. **Keep reminding**: a switch under the reminder in the edit sheet; it comes back every 10 minutes until Done, a snooze pauses it. PR #100, live. Waiting for Jesse's phone test.
+  2. **Repeat**: every day, on chosen weekdays, every month; one item that moves to its next time at Done, with "Last done". PR #101. Waiting for Jesse's phone test.
+  3. **The sorter understands both** ("elke ochtend 8 uur medicijnen, blijf herinneren"), with eval cases. Next.
   Left out, under "Later" in DECISIONS.md: a history, "every 3 days", counting stock.
 
 ## Exact next step

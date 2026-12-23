@@ -3,6 +3,7 @@
   import { hasShortTitles, MAX_HEADLINE_LENGTH, needsHeadline } from '$shared/headline';
   import { NAG_EVERY_MIN } from '$shared/nag';
   import { MAX_COVER_LENGTH } from '$shared/private';
+  import { DAY_NAMES, formatRepeat, parseRepeat, timeFrom, weekdayOf, type Every } from '$shared/repeat';
   import { sectionFor } from '$shared/settings';
   import { textOf } from '$shared/text';
   import { dueDate, fromInputValue, toInputValue } from '$shared/time';
@@ -27,6 +28,38 @@
   let shortTitle = $state(item.shortTitle ?? item.headline ?? '');
   // svelte-ignore state_referenced_locally
   let nag = $state(Boolean(item.nag));
+  // How it repeats. The rule keeps its own clock time: a snoozed reminder still comes at 08:00 tomorrow.
+  // svelte-ignore state_referenced_locally
+  const rule = parseRepeat(item.repeat);
+  let every = $state<Every | 'never'>(rule?.every ?? 'never');
+  let days = $state(rule?.every === 'week' ? rule.days : []);
+  const EVERY = { never: 'Never', day: 'Every day', week: 'Every week', month: 'Every month' } as const;
+  const canRepeat = $derived(Boolean(remind) && list !== 'groceries' && list !== 'info');
+  // Until a day is picked it is the weekday of the reminder.
+  const weekdays = $derived(days.length ? days : remind ? [weekdayOf(remind.slice(0, 10))] : []);
+  function pickDay(day: number) {
+    days = weekdays.includes(day) ? weekdays.filter((d) => d !== day) : [...weekdays, day];
+  }
+
+  /** The reminder's time and rule to store. */
+  function timing(): { remindAt: string | null; repeat: string | null } {
+    const untouched = remind === original.remind;
+    const remindAt = untouched ? item.remindAt : remind ? fromInputValue(remind, app.timeZone) : null;
+    if (!remindAt || !canRepeat || every === 'never') return { remindAt, repeat: null };
+    const sameDay = remind.slice(0, 10) === original.remind.slice(0, 10);
+    const next = {
+      every,
+      days: every === 'week' ? weekdays : every === 'month' ? [sameDay && rule?.every === 'month' ? rule.days[0]! : Number(remind.slice(8, 10))] : [],
+      clock: untouched && rule ? rule.clock : remind.slice(11, 16),
+    };
+    const repeat = formatRepeat(next);
+    if (untouched && repeat === item.repeat) return { remindAt, repeat };
+    // "Every Tuesday" set on a Wednesday starts next Tuesday, and a time typed for this morning starts tomorrow.
+    const now = new Date();
+    const from = !untouched && new Date(remindAt) < now ? now : new Date(remindAt);
+    return { remindAt: timeFrom(next, from, app.timeZone).toISOString(), repeat };
+  }
+
   // svelte-ignore state_referenced_locally
   let isPrivate = $state(Boolean(item.private));
   // Shows the cover the row shows now: your own, or the one Unforget made.
@@ -75,7 +108,7 @@
       title: title.trim() || textOf(item),
       list,
       // Untouched fields keep their exact stored value.
-      remindAt: remind === original.remind ? item.remindAt : remind ? fromInputValue(remind, app.timeZone) : null,
+      ...timing(),
       dueAt: due === original.due ? item.dueAt : due || null,
       // Only the topic of a thought or Info item and a short title shown here are edited; anything else keeps what it had.
       ...(withTopic ? { topic: list === 'info' && isCodes(topic) ? CODES : cleanTopic(topic) } : {}),
@@ -178,6 +211,27 @@
       <input type="checkbox" bind:checked={nag} />
       <span>Keep reminding <small>every {NAG_EVERY_MIN} minutes until it is done, not at night</small></span>
     </label>
+  {/if}
+
+  {#if canRepeat}
+    <fieldset>
+      <legend>Repeat</legend>
+      <div class="lists">
+        {#each Object.entries(EVERY) as [id, name] (id)}
+          <label class:on={every === id}>
+            <input type="radio" name="every" value={id} bind:group={every} />
+            {name}
+          </label>
+        {/each}
+      </div>
+      {#if every === 'week'}
+        <div class="days">
+          {#each DAY_NAMES as name, k (name)}
+            <button type="button" class:on={weekdays.includes(k + 1)} aria-pressed={weekdays.includes(k + 1)} onclick={() => pickDay(k + 1)}>{name}</button>
+          {/each}
+        </div>
+      {/if}
+    </fieldset>
   {/if}
 
   <div class="field">
@@ -284,6 +338,22 @@
     background: none;
     color: inherit;
     font: inherit;
+  }
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+  }
+  .days button {
+    padding: 0;
+    font-size: 0.88rem;
+  }
+  .days button.on {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
   }
   .toggle {
     display: flex;
