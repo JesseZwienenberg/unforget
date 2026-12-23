@@ -7,6 +7,7 @@ import { createCapture } from '../../shared/src/capture';
 import { shortTitleOf } from '../../shared/src/headline';
 import { clip } from '../../shared/src/long';
 import { coverOf } from '../../shared/src/private';
+import { againText } from '../../shared/src/repeat';
 import type { Settings } from '../../shared/src/settings';
 import { textOf } from '../../shared/src/text';
 import { formatWhen } from '../../shared/src/time';
@@ -37,7 +38,7 @@ export function savedLine(items: Item[], settings: Settings, now: Date): string 
   // The same grocery again: no new line, the quantity of the one there went up.
   if (!first) return 'Saved → Groceries · already on the list, quantity raised';
   if (items.length > 1) return `Saved → ${items.length} items · ${items.map(name).join(' · ')}`;
-  const when = first.remindAt ? ` · ⏰ ${formatWhen(first.remindAt, settings.timeZone, now)}` : '';
+  const when = first.remindAt ? ` · ⏰ ${formatWhen(first.remindAt, settings.timeZone, now)}${againText(first)}` : '';
   const topic = (first.list === 'thoughts' || first.list === 'info') && first.topic ? ` › ${first.topic}` : '';
   // Still waiting for the sorter: no list is named yet, as in the app.
   return first.provisional ? `Saved${when} · ${name(first)}` : `Saved → ${LIST_NAMES[first.list]}${topic}${when} · ${name(first)}`;

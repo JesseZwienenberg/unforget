@@ -201,8 +201,8 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - Keep reminding and Repeat (Jesse's idea, 23 Dec: something that keeps bugging him until he marks his medication as taken, but general; he said "build it"). Every 10 minutes, quiet from 23:00 to 07:00. Three PRs:
   1. **Keep reminding**: a switch under the reminder in the edit sheet; it comes back every 10 minutes until Done, a snooze pauses it. PR #100, live. Waiting for Jesse's phone test.
-  2. **Repeat**: every day, on chosen weekdays, every month; one item that moves to its next time at Done, with "Last done". PR #101. Waiting for Jesse's phone test.
-  3. **The sorter understands both** ("elke ochtend 8 uur medicijnen, blijf herinneren"), with eval cases. Next.
+  2. **Repeat**: every day, on chosen weekdays, every month; one item that moves to its next time at Done, with "Last done". PR #101, live. Waiting for Jesse's phone test.
+  3. **The sorter understands both** ("elke ochtend 8 uur medicijnen, blijf herinneren"), read by code, the prompt is unchanged. Repeats eval 18 of 18 (0.9 cents for two runs). PR #102, live. Waiting for Jesse's phone test.
   Left out, under "Later" in DECISIONS.md: a history, "every 3 days", counting stock.
 
 ## Exact next step
@@ -213,9 +213,11 @@ Not wanted (Jesse, 18 Dec): tidying up the long recordings he already had. They 
 
 0. Jesse picked nine ideas on 14 Dec (section above) and said "go" for the proposed order. Live: 1 to 6 (PRs #48 to #53) and all of number 7, typing into a notification: the test (PR #58, removed again in #86), "Later…" on reminders (PRs #85 and #86; Jesse on 18 Dec: "works perfectly") and "Add" on the digest (PRs #87 and #88, waiting for his phone test). A notification he typed into goes away once the text is sent (his wish, 18 Dec). Number 8, Ask Unforget, is live too (PRs #89 and #90, 19 Dec; waiting for his phone test). Number 9 (Photo to items): Jesse said go on 20 Dec; in progress (section above). Answered (18 Dec): the real name may stay in the repo's history, and Bram, Demi, Sanne and Jeroen are made-up names.
 
-1. The Search and Info plan is done (PRs #30, #31, #32, #34, #35, all live on 7 Dec). Jesse tests search, the house and the back gesture, the Info tab (prefix `c `) and Info without the prefix; fix what he reports. Left out of that plan, to suggest later: a new code replacing the old one automatically, a long-press icon shortcut to Info. Jesse also tests Home, the archive, Thoughts, the short titles (thoughts and to-dos), Copy message, stars, the Glow look, speaking a capture and the new database code on his phone. Fix what he reports. Next candidates (2 Dec, Claude's shortlist; ask first): the "seeing Anouk" link (agreed in principle), then recurring reminders. The shortlist also had: Undo after a grocery merge, a new version on the first open, renaming topics, icon shortcuts, screen on while shopping, search, quiet hours for Work, grocery staples, learning from fixes, WhatsApp import, nightly backup.
+1. The Search and Info plan is done (PRs #30, #31, #32, #34, #35, all live on 7 Dec). Jesse tests search, the house and the back gesture, the Info tab (prefix `c `) and Info without the prefix; fix what he reports. Left out of that plan, to suggest later: a new code replacing the old one automatically, a long-press icon shortcut to Info. Jesse also tests Home, the archive, Thoughts, the short titles (thoughts and to-dos), Copy message, stars, the Glow look, speaking a capture and the new database code on his phone. Fix what he reports. Next candidates (2 Dec, Claude's shortlist; ask first): the "seeing Anouk" link (agreed in principle), then recurring reminders (done, 23 Dec). The shortlist also had: Undo after a grocery merge, a new version on the first open, renaming topics, icon shortcuts, screen on while shopping, search, quiet hours for Work, grocery staples, learning from fixes, WhatsApp import, nightly backup.
 2. Still open from M5: Jesse's report on a normal day of use (anything slow or awkward, the "Ready to type in … ms" number, and the M2 and M4 phone checks: a reminder with the phone locked, the overnight reminder, the digest, clean-up). Fix what he reports.
 3. v1 is then done. The spec's success test: two weeks later Jesse no longer texts himself on WhatsApp. v2 ideas are in SPEC.md section 8; do not start them without him asking.
+
+Keep reminding and Repeat (PRs #100 to #102, 23 Dec) are done; Jesse tests them with his morning medication. Fix what he reports.
 
 New idea, only written down (Jesse, 21 Dec): a Google Calendar link, with standing reminders around events ("5 minutes before padel: start Garmin"). See "Later" in DECISIONS.md; plan first, and only when he asks.
 

@@ -87,6 +87,13 @@ there are never two. The rule holds its own clock time (`items.repeat`, like `da
 skips a time. Ticking it off earlier the same day counts for that day. To stop it, set Repeat to
 Never, or delete the item.
 
+Both can be typed or spoken: "elke ochtend 8 uur pillen innemen, blijf herinneren", "every Tuesday
+20:00 bins out", "elke 1e van de maand huur". Code reads those words (`worker/src/sort/every.ts`),
+not the model: the sorter gets the same text for one time ("morgenochtend 8 uur pillen innemen") and
+its clock time goes into the rule. The toast says "every day · keeps reminding". Words inside a
+question, a thought or quotation marks are left alone, and so is what it can't do: every 2 weeks, two
+times a day (make two items), "every first Monday". Such an item does not repeat.
+
 ## Sorting
 
 New captures are sorted on the server by Claude Haiku (`claude-haiku-5-5`): filed under Work,
@@ -174,7 +181,7 @@ To tune the prompts (`worker/src/sort/prompt.ts`, `worker/src/headline/prompt.ts
 `worker/src/cover/prompt.ts`, `worker/src/message/prompt.ts`, `worker/src/sort/misheard.ts`,
 `worker/src/tidy/prompt.ts`, `worker/src/later/prompt.ts`, `worker/src/ask/prompt.ts`): put a label on the pull request that says which set to run against the
 real API, like `eval sorting` or `eval titles covers`. The results land in a comment on it. The sets
-are `sorting` (`evals/cases.ts`), `heard`, `titles`, `covers`, `messages`, `tidy`, `later` and `ask`.
+are `sorting` (`evals/cases.ts`), `heard`, `titles`, `covers`, `messages`, `tidy`, `later`, `ask`, `photos` and `repeats`.
 
 These are the only tests that use the real AI and cost money: under 5 cents a run. Code holds them to
 it (`evals/budget.ts`, `scripts/eval-limit.mjs`): a run started with a label stops at 5 cents, and all

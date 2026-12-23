@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doneRepeating, formatRepeat, missedTo, nextTime, parseRepeat, repeatText, timeFrom } from '../src/repeat';
+import { againText, doneRepeating, formatRepeat, missedTo, nextTime, parseRepeat, repeatText, timeFrom } from '../src/repeat';
 
 const TZ = 'Europe/Amsterdam';
 const d = (iso: string) => new Date(iso);
@@ -101,4 +101,9 @@ describe('missed', () => {
     expect(to('2026-12-23T07:00:00.000Z', '2026-12-27T12:00:00.000Z')).toBe('2026-12-27T07:00:00.000Z');
     expect(to('2024-12-23T07:00:00.000Z', '2026-12-27T12:00:00.000Z')).toBe('2026-12-27T07:00:00.000Z');
   });
+});
+
+it('the line after saving says how it comes back', () => {
+  expect(againText({ repeat: 'daily@08:00', nag: true })).toBe(' · every day · keeps reminding');
+  expect(againText({})).toBe('');
 });

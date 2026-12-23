@@ -116,3 +116,9 @@ export function repeatText(rule: string | null | undefined): string | null {
   if (repeat.days.join() === '1,2,3,4,5') return 'every weekday';
   return `every ${repeat.days.map((d) => DAY_NAMES[d - 1]).join(', ')}`;
 }
+
+/** For the line after saving: " · every day · keeps reminding", or nothing for an ordinary reminder. */
+export function againText(item: Pick<Item, 'repeat' | 'nag'>): string {
+  const often = repeatText(item.repeat);
+  return `${often ? ` · ${often}` : ''}${item.nag ? ' · keeps reminding' : ''}`;
+}

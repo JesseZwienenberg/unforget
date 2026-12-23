@@ -19,6 +19,9 @@ export interface SortedItem {
   /** Thoughts and Info only (absent for other lists): the person, subject or place, or null. */
   topic?: string | null;
   confidence: number;
+  /** Read from the text by code (every.ts), never from the model. */
+  repeat?: string;
+  nag?: boolean;
 }
 
 export class InvalidOutput extends Error {}

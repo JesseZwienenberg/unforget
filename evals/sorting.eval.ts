@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 import { parseCapture, splitPrefix } from '../shared/src/parse';
 import { DEFAULT_SETTINGS } from '../shared/src/settings';
 import { dueDate, toInputValue } from '../shared/src/time';
-import { settle } from '../worker/src/sort/apply';
+import { saidIn, settleSaid } from '../worker/src/sort/apply';
 import { createSorter } from '../worker/src/sort/llm';
 import { asMeant, canBeChecked, createListener, type Listener } from '../worker/src/sort/misheard';
 import { parseSortOutput } from '../worker/src/sort/output';
@@ -18,7 +18,7 @@ const S = DEFAULT_SETTINGS;
 const PASS_RATE_NEEDED = 0.85;
 const PARALLEL = 4;
 
-type Settled = ReturnType<typeof settle>[number];
+type Settled = ReturnType<typeof settleSaid>[number];
 interface Result {
   text: string;
   ok: boolean;
@@ -68,9 +68,9 @@ async function run(c: EvalCase, sorter: ReturnType<typeof createSorter>, listene
     // As in the app: a short recording is filed from what was said, not from what was heard.
     const text = c.spoken && canBeChecked(rest) ? await asMeant(rest, async (input) => (await listener(input, 30_000)).output, HEARD_KNOWN) : rest;
     const deviceRemindAt = parseCapture(text === rest ? c.text : text, capturedAt, S.prefixes).remindAt;
-    const { output: raw } = await sorter({ text, capturedAt, settings: S, fixedList, deviceRemindAt, topics, infoTopics, fixes: c.fixes ?? [], spoken: c.spoken ?? false }, 30_000);
+    const { output: raw } = await sorter({ text: saidIn(text, fixedList).text, capturedAt, settings: S, fixedList, deviceRemindAt, topics, infoTopics, fixes: c.fixes ?? [], spoken: c.spoken ?? false }, 30_000);
     const answered = parseSortOutput(raw, S, text);
-    const items = settle(answered, fixedList, deviceRemindAt, S, { text, topics, infoTopics, capturedAt });
+    const items = settleSaid(answered, saidIn(text, fixedList), fixedList, deviceRemindAt, S, { text, topics, infoTopics, capturedAt });
     const problems = c.expect.flatMap((e, i) => compare(e, items[i], i + 1, text));
     if (items.length !== c.expect.length) problems.unshift(`expected ${c.expect.length} items, got ${items.length}: ${items.map((i) => i.title).join(' | ')}`);
     const merged = fixedList !== 'groceries' && answered.filter((i) => fixedList || i.list !== 'groceries').length > 1;
