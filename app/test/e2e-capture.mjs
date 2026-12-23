@@ -1134,6 +1134,38 @@ try {
   await laptop.tab('Personal');
   await laptop.page.locator('main li.starred', { hasText: 'Paspoort verlengen' }).waitFor({ timeout: 5000 });
 
+  step('Keep reminding: a switch under the reminder in the edit sheet; the server knows, and it goes along with the reminder');
+  const nagSheet = phone.page.getByRole('dialog', { name: 'Fix item' });
+  const keepOn = nagSheet.getByRole('checkbox', { name: /^Keep reminding/ });
+  const serverHas = async (title, ok) => {
+    for (let i = 0; i < 50; i++) {
+      const found = (await server({ since: 0 })).items.find((x) => x.title === title && !x.deletedAt);
+      if (found && ok(found)) return found;
+      await phone.page.waitForTimeout(200);
+    }
+    throw new Error(`the server never had "${title}" as expected`);
+  };
+  await phone.tab('Personal');
+  await phone.capture('p pillen innemen');
+  const pills = phone.page.locator('main li', { hasText: 'Pillen innemen' });
+  await pills.locator('.body').click();
+  if (await keepOn.count()) throw new Error('Keep reminding is offered without a reminder');
+  const inAWeek = `${new Date(Date.now() + 7 * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' })}T08:00`;
+  await nagSheet.getByLabel('Remind me at').fill(inAWeek);
+  await keepOn.check();
+  if (process.env.SHOTS) await phone.page.screenshot({ path: `${process.env.SHOTS}/edit.png` });
+  await nagSheet.getByRole('button', { name: 'Save' }).click();
+  await pills.locator('.when.nag').waitFor({ timeout: 5000 });
+  await serverHas('Pillen innemen', (i) => i.nag === true && i.remindAt);
+  await phone.page.waitForTimeout(400);
+  if (process.env.SHOTS) await phone.page.screenshot({ path: `${process.env.SHOTS}/row.png` });
+  await pills.locator('.body').click();
+  await phone.page.getByRole('dialog', { name: 'Personal' }).getByText('keeps reminding').click();
+  if (!(await keepOn.isChecked())) throw new Error('the edit sheet forgot the switch');
+  await nagSheet.getByRole('button', { name: 'Clear' }).first().click();
+  await nagSheet.getByRole('button', { name: 'Save' }).click();
+  await serverHas('Pillen innemen', (i) => !i.nag && !i.remindAt);
+
   step('private: "xt Anouk: …" shows a cover title with a lock; a tap shows the text');
   // Ten words or fewer, so it gets no short title and the row shows exactly this when revealed.
   const privateText = 'Ik voel me nog rot over zondag';
@@ -1262,7 +1294,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 30) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 31) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 

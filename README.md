@@ -71,6 +71,13 @@ Dealing with a reminder in the app (ticking it off, snoozing, moving or deleting
 its notification away, as soon as the change is synced. On another device it goes the next time
 the app is open there.
 
+**Keep reminding** (a switch under the reminder in the edit sheet) makes a reminder come back every
+10 minutes until you tick it off (`shared/src/nag.ts`). It replaces the notification that is there,
+so they never pile up; swiping it away does not stop it. A snooze pauses it until its new time. It
+is quiet from 23:00 to 07:00, except that night for a reminder you set at night yourself. The cron
+does this next to the first reminders; `notifiedAt` stays the first time, `items.nagged_at` is the
+last. Such a reminder shows a bell instead of a clock and never fades.
+
 ## Sorting
 
 New captures are sorted on the server by Claude Haiku (`claude-haiku-5-5`): filed under Work,
@@ -170,8 +177,8 @@ other tests (`npm run check`, the checks on a pull request, the deploy) use made
 
 Nothing lives forever untouched. Every night at 03:00 local time the Worker archives items
 whose time is up: undated Personal items after 14 days, undated Work items and thoughts after
-30, and overdue items 7 days after their time. Groceries and starred items stay until ticked off,
-and Info never fades. You can see it coming: an undated Personal, Work or Thoughts
+30, and overdue items 7 days after their time. Groceries, starred items and
+reminders that keep reminding stay until ticked off, and Info never fades. You can see it coming: an undated Personal, Work or Thoughts
 row is drawn paler the longer it goes untouched, down to about half strength on its last day.
 Open a paled row and it is back at full strength with a fresh clock. Archived is never
 deleted: the archive (tap the dot in the top right → **Open archive**) lists faded and

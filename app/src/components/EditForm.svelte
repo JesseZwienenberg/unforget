@@ -1,6 +1,7 @@
 <script lang="ts">
   import { CODES, isCodes } from '$shared/codes';
   import { hasShortTitles, MAX_HEADLINE_LENGTH, needsHeadline } from '$shared/headline';
+  import { NAG_EVERY_MIN } from '$shared/nag';
   import { MAX_COVER_LENGTH } from '$shared/private';
   import { sectionFor } from '$shared/settings';
   import { textOf } from '$shared/text';
@@ -24,6 +25,8 @@
   // Shows the title the row shows now: your own, or the one Unforget made.
   // svelte-ignore state_referenced_locally
   let shortTitle = $state(item.shortTitle ?? item.headline ?? '');
+  // svelte-ignore state_referenced_locally
+  let nag = $state(Boolean(item.nag));
   // svelte-ignore state_referenced_locally
   let isPrivate = $state(Boolean(item.private));
   // Shows the cover the row shows now: your own, or the one Unforget made.
@@ -79,6 +82,8 @@
       ...(withShortTitle ? { shortTitle: ownTitle() } : {}),
       // Only a section picked here is stored; one left as shown keeps the stored name.
       ...(list === 'groceries' && section !== original.section ? { section } : {}),
+      // It belongs to the reminder: without one there is nothing to repeat.
+      nag: nag && Boolean(remind),
       private: isPrivate,
       // Info never gets one from Unforget (it shows its label and dots), but one typed here is kept.
       ownCover: isPrivate ? ownCover() : (item.ownCover ?? null),
@@ -167,6 +172,13 @@
       {#if remind}<button type="button" class="clear" onclick={() => (remind = '')}>Clear</button>{/if}
     </div>
   </div>
+
+  {#if remind}
+    <label class="toggle">
+      <input type="checkbox" bind:checked={nag} />
+      <span>Keep reminding <small>every {NAG_EVERY_MIN} minutes until it is done, not at night</small></span>
+    </label>
+  {/if}
 
   <div class="field">
     <label for="edit-due">Deadline</label>

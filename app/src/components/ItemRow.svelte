@@ -50,7 +50,7 @@
     {#if warning}<span class="warning">⚠ {warning}</span>{/if}
     {#if item.remindAt || due || showList || item.unsorted}
       <span class="meta">
-        {#if item.remindAt}<span class="pill when" class:late={remindLate}>{formatWhen(item.remindAt, app.timeZone, app.now)}</span>{/if}
+        {#if item.remindAt}<span class="pill when" class:nag={item.nag} class:late={remindLate}>{formatWhen(item.remindAt, app.timeZone, app.now)}</span>{/if}
         {#if due}<span class="pill" class:late={dueLate}>due {formatDay(due, today)}</span>{/if}
         {#if showList}{@const sorting = app.sorting.has(item.id)}<span class="list" data-list={sorting ? undefined : item.list}>{sorting ? 'sorting…' : (item.list === 'thoughts' || item.list === 'info') && item.topic ? `${LIST_NAMES[item.list]} › ${item.topic}` : LIST_NAMES[item.list]}</span>{/if}
         {#if item.unsorted}<span>unsorted</span>{/if}
@@ -236,6 +236,10 @@
     height: 0.78rem;
     background: currentColor;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7.5V12l3 2'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  /* Keep reminding: a bell instead of the clock */
+  .when.nag::before {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10.3 21h3.4'/%3E%3C/svg%3E");
   }
   .warning {
     font-size: 0.82rem;

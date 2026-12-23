@@ -74,8 +74,8 @@ export async function deleteSubscription(db: D1Database, endpoint: string): Prom
 }
 
 /** Sends one payload to every subscription and keeps the table honest about the outcome. */
-export async function sendToAll(db: D1Database, send: Sender, subs: Subscription[], payload: PushPayload, now: Date): Promise<PushResult[]> {
-  const results = await Promise.all(subs.map((s) => send(s, payload, REMINDER_TTL_SECONDS)));
+export async function sendToAll(db: D1Database, send: Sender, subs: Subscription[], payload: PushPayload, now: Date, ttlSeconds = REMINDER_TTL_SECONDS): Promise<PushResult[]> {
+  const results = await Promise.all(subs.map((s) => send(s, payload, ttlSeconds)));
   const stamp = now.toISOString();
   const updates = results.map((r) =>
     r.gone

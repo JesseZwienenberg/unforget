@@ -1,4 +1,5 @@
 // The reminder half of the per-minute cron: find due reminders, claim them, push them.
+import { NAG_EVERY_MIN, nagCutoff, nagQuiet } from '../../shared/src/nag';
 import { isLate, reminderPayload, STALE_AFTER_MS } from '../../shared/src/notify';
 import type { Settings } from '../../shared/src/settings';
 import type { Item } from '../../shared/src/types';
@@ -98,4 +99,54 @@ export async function deliverDueReminders(db: D1Database, send: Sender, now: Dat
   await release(db, failed, stamp);
   report.released = failed.length;
   return report;
+}
+
+/**
+ * At most this many come back per minute; the rest a minute later. Each asks the database two
+ * things and a run may ask 50 (see index.ts). Fifty at once would still all come back in time.
+ */
+const MAX_NAGS_PER_RUN = 5;
+
+// A snooze clears notified_at, so a reminder that is put off is silent until it goes off again.
+// The first conditions are those of the index items_to_nag, word for word.
+const NAG_DUE = `
+SELECT * FROM items
+WHERE nag = 1 AND status = 'open' AND deleted_at IS NULL AND notified_at IS NOT NULL
+  AND remind_at IS NOT NULL AND notified_at <= ?1 AND (nagged_at IS NULL OR nagged_at <= ?1)
+ORDER BY nagged_at`;
+
+// Claimed like a first reminder: guarded by what was read, so two runs never both send it.
+const NAG_CLAIM = `
+UPDATE items SET nagged_at = ?1
+WHERE id = ?2 AND nagged_at IS ?3 AND notified_at = ?4 AND nag = 1 AND status = 'open' AND deleted_at IS NULL
+RETURNING id`;
+
+/**
+ * Keep reminding: sends every reminder with that switch again, 10 minutes after the last time,
+ * until it is ticked off or snoozed. Same tag as the first, so it replaces it and buzzes. Not at
+ * night. Returns how many went out.
+ */
+export async function deliverNags(db: D1Database, send: Sender, now: Date, settings?: Settings): Promise<number> {
+  const { results } = await db.prepare(NAG_DUE).bind(nagCutoff(now)).all();
+  if (!results.length) return 0;
+  const config = settings ?? (await loadSettings(db));
+  const rows = (results as unknown as (Parameters<typeof itemFromRow>[0] & { nagged_at: string | null })[])
+    .filter((row) => !nagQuiet(row.remind_at!, now, config.timeZone))
+    .slice(0, MAX_NAGS_PER_RUN);
+  if (!rows.length) return 0;
+  const subs = await listSubscriptions(db);
+  if (!subs.length) return 0;
+
+  const stamp = now.toISOString();
+  const claims = await db.batch(rows.map((row) => db.prepare(NAG_CLAIM).bind(stamp, row.id, row.nagged_at, row.notified_at)));
+  let sent = 0;
+  for (const [k, row] of rows.entries()) {
+    if (!claims[k]!.results.length) continue;
+    // A phone that was away gets the first reminder and the latest one, not every one in between.
+    const outcomes = await sendToAll(db, send, subs, reminderPayload(itemFromRow(row), now, config, true), now, NAG_EVERY_MIN * 60);
+    if (outcomes.some((o) => o.ok)) sent++;
+    // Nobody got it: try again next minute.
+    else await db.prepare('UPDATE items SET nagged_at = ?1 WHERE id = ?2 AND nagged_at = ?3').bind(row.nagged_at, row.id, stamp).run();
+  }
+  return sent;
 }

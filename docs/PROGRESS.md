@@ -199,6 +199,12 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - "High rocks" heard by the mic becomes Hyrox, always (Jesse's request, 23 Dec). App only; items he already had stay as they are. Waiting for Jesse's phone test.
 
+- Keep reminding and Repeat (Jesse's idea, 23 Dec: something that keeps bugging him until he marks his medication as taken, but general; he said "build it"). Every 10 minutes, quiet from 23:00 to 07:00. Three PRs:
+  1. **Keep reminding**: a switch under the reminder in the edit sheet; it comes back every 10 minutes until Done, a snooze pauses it. Waiting for Jesse's phone test.
+  2. **Repeat**: every day, on chosen weekdays, every month; one item that moves to its next time at Done, with "Last done". Next.
+  3. **The sorter understands both** ("elke ochtend 8 uur medicijnen, blijf herinneren"), with eval cases.
+  Left out, under "Later" in DECISIONS.md: a history, "every 3 days", counting stock.
+
 ## Exact next step
 
 Jesse tested what was listed for him on 18 Dec and it works as he wants: PRs #49 to #58, #64 to #66, #68 to #80 and #82, the Later button and the M2 and M4 reminder checks. The exception is the Snooze… button (PR #81, above): he wants "Later…" from idea 7 as his second button instead, and Snooze… goes. Still to test: the Section choice for groceries (PR #83). No thin lines between rows: he saw both on 18 Dec and likes it better without. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).

@@ -106,6 +106,7 @@ function item(v: unknown, now: Date): Item {
     ...(r.topic === undefined ? {} : { topic: topic(r.topic) }),
     ...(r.shortTitle === undefined ? {} : { shortTitle: shortTitle(r.shortTitle) }),
     ...(r.starred === undefined ? {} : { starred: bool(r.starred, 'item.starred') }),
+    ...(r.nag === undefined ? {} : { nag: bool(r.nag, 'item.nag') }),
     ...(r.private === undefined ? {} : { private: bool(r.private, 'item.private') }),
     ...(r.ownCover === undefined ? {} : { ownCover: ownCover(r.ownCover) }),
     // cover is server-owned: what a device sends is ignored.

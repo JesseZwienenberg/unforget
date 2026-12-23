@@ -755,7 +755,7 @@ class App {
   /** Saves a manual fix. A hand-edited item is no longer provisional: the sorter must not overwrite it. */
   async saveEdit(
     id: string,
-    edit: Pick<Item, 'title' | 'list' | 'remindAt' | 'dueAt'> & Pick<Partial<Item>, 'topic' | 'shortTitle' | 'private' | 'ownCover'> & { section?: string },
+    edit: Pick<Item, 'title' | 'list' | 'remindAt' | 'dueAt'> & Pick<Partial<Item>, 'topic' | 'shortTitle' | 'nag' | 'private' | 'ownCover'> & { section?: string },
   ): Promise<void> {
     // A grocery section picked in the sheet; absent when it was left as shown.
     const { section, ...patch } = edit;

@@ -81,6 +81,7 @@
     <span class="meta">
       <span>Written {written}</span>
       {#if item.remindAt}<span>⏰ {formatWhen(item.remindAt, app.timeZone, app.now)}</span>{/if}
+      {#if item.nag && item.remindAt && item.status === 'open'}<span>keeps reminding</span>{/if}
       {#if due}<span>due {formatDay(due, today)}</span>{/if}
       {#if item.status === 'done'}<span>{thought ? 'talked about' : 'done'}</span>{/if}
     </span>

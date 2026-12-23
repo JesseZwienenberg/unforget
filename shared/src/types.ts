@@ -87,6 +87,12 @@ export interface Item {
    */
   starred?: boolean;
   /**
+   * Keep reminding: once its reminder has gone off it comes back every 10 minutes until it is
+   * ticked off or snoozed (shared/nag.ts). Absent means off; an app version from before it
+   * leaves the field out, and the server then keeps what it has.
+   */
+  nag?: boolean;
+  /**
    * Private: the app shows a cover title instead of the text until Jesse taps it, and so do
    * notifications and the digest. Absent means not private; an app version from before
    * private items leaves the field out, and the server then keeps what it has.
