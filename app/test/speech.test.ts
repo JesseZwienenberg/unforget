@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MAX_TEXT_LENGTH } from '$shared/types';
-import { LONG_SILENCE_MS, SILENCE_MS, STUCK_MS, canListen, heardText, listen, outcome, type Outcome } from '../src/lib/speech';
+import { LONG_SILENCE_MS, SILENCE_MS, STUCK_MS, canListen, heardText, hyrox, listen, outcome, type Outcome } from '../src/lib/speech';
 
 /** Results as Chrome hands them over: a list of parts, each with its best guess first. */
 const results = (...parts: string[]) => parts.map((transcript) => [{ transcript }]);
@@ -53,6 +53,18 @@ describe('heardText', () => {
     expect(heardText(results('Ik wil Anouk vragen hoe het ging.', 'Daarna over het weekend praten.'))).toBe(
       'Ik wil Anouk vragen hoe het ging. Daarna over het weekend praten.',
     );
+  });
+});
+
+describe('hyrox', () => {
+  it('writes Hyrox for "high rocks", however it is spelled', () => {
+    expect(hyrox('morgen high rocks training')).toBe('morgen Hyrox training');
+    expect(hyrox('High Rocks, high-rocks en highrocks.')).toBe('Hyrox, Hyrox en Hyrox.');
+    expect(hyrox('hyrox tickets')).toBe('Hyrox tickets');
+  });
+
+  it('leaves other words alone', () => {
+    for (const text of ['the rocks are high', 'high rock', 'thigh rocks', 'high rocksolid', 'on the rocks']) expect(hyrox(text)).toBe(text);
   });
 });
 

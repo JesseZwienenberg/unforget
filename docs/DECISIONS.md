@@ -1045,6 +1045,14 @@ A question typed in search gets a short answer from Claude, with the item it cam
 - Undo takes back every capture the photo became. Those were made on the server, so Undo syncs first when they are not on the phone yet.
 - Left out: a camera button in the app, several photos at once (only the first is read), PDFs.
 
+## After v1: "high rocks" is Hyrox (Jesse, 23 Dec)
+
+- Whenever the app's mic hears "high rocks", Jesse means Hyrox, always. A fixed rule in the app (`hyrox` in `speech.ts`), not the sorter or a learned word: it is right every time, shows in the box while he speaks, works for short and long recordings, and costs nothing.
+- Also for "high-rocks", "highrocks", "high rox" and "hyrocks"; not for "high rock" or other words. Typed and shared text, including the keyboard's own mic, is untouched.
+- "Show what was heard" shows Hyrox too: the words are put right before the capture is stored.
+- One word, so no list in Settings. If more fixed words come up, make it a list.
+- Revert: clean.
+
 ## Later
 
 Ideas Jesse wants to keep. Nothing here is planned or built; give a short plan first and wait for his go.
