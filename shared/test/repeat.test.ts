@@ -50,7 +50,7 @@ describe('the next time', () => {
 describe('ticking off', () => {
   // Every day at 08:00 (07:00 UTC in December).
   const item = (remindAt: string, lastDoneAt: string | null = null, repeat = 'daily@08:00') => ({ repeat, remindAt, lastDoneAt, notifiedAt: null });
-  const tick = (i: ReturnType<typeof item>, now: string) => doneRepeating(i, d(now), TZ)!;
+  const tick = (i: Parameters<typeof doneRepeating>[0], now: string) => doneRepeating(i, d(now), TZ)!;
   const T23 = '2026-12-23T07:00:00.000Z';
   const T24 = '2026-12-24T07:00:00.000Z';
   const T25 = '2026-12-25T07:00:00.000Z';
