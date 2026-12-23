@@ -8,7 +8,7 @@ import { isAnswered } from '$shared/notify';
 import { splitPrefix } from '$shared/parse';
 import { splitPrivate } from '$shared/private';
 import { capitalizeFirst } from '$shared/text';
-import { doneRepeating } from '$shared/repeat';
+import { againText, doneRepeating } from '$shared/repeat';
 import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from '$shared/settings';
 import type { SnoozedItem } from '$shared/snooze';
 import { formatDay, formatWhen, localDate } from '$shared/time';
@@ -557,7 +557,7 @@ class App {
   }
 
   private savedText(item: Item): string {
-    const when = item.remindAt ? ` · ⏰ ${formatWhen(item.remindAt, this.timeZone, this.now)}` : '';
+    const when = item.remindAt ? ` · ⏰ ${formatWhen(item.remindAt, this.timeZone, this.now)}${againText(item)}` : '';
     const topic = (item.list === 'thoughts' || item.list === 'info') && item.topic ? ` › ${item.topic}` : '';
     // While the sorter is deciding, no list is named yet.
     // A private item is named by its cover, here too: the toast is on screen for anyone to see.

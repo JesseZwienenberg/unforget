@@ -13,6 +13,7 @@ import { matchTopic, splitTopic } from '../../../shared/src/topics';
 import { knownWords } from '../tidy/words';
 import { recordTokens } from '../usage';
 import { clockTimes, heldToWords } from './daypart';
+import { readEvery, withEvery, type Said } from './every';
 import { fixesIn, fixesQuery } from './fixes';
 import type { ModelAnswer, Sorter } from './llm';
 import { asMeant, canBeChecked, type Listener } from './misheard';
@@ -285,6 +286,31 @@ export function settle(
   return settled;
 }
 
+/**
+ * settle for a capture whose "elke ochtend" and "blijf herinneren" were read by code first
+ * (`said`). When what came out is not a to-do they can belong to, the capture is filed as typed.
+ */
+export function settleSaid(
+  items: SortedItem[],
+  said: Said,
+  fixedList: ListId | null,
+  deviceRemindAt: string | null,
+  settings: Settings,
+  context: SettleContext & { text: string; capturedAt: Date },
+): (SortedItem & { unsorted: boolean })[] {
+  if (said.every || said.nag) {
+    const done = withEvery(settle(items, fixedList, deviceRemindAt, settings, { ...context, text: said.text }), said, context.capturedAt, settings);
+    if (done) return done;
+    // The time was that of the stand-in ("morgenochtend"), which he never said.
+    if (said.every) items = items.map((i) => ({ ...i, remindAt: null, dueAt: null }));
+  }
+  return settle(items, fixedList, deviceRemindAt, settings, context);
+}
+
+/** The phrases are only read where the item can be a to-do: not after the Groceries, Thoughts or Info prefix. */
+export const saidIn = (text: string, fixedList: ListId | null): Said =>
+  !fixedList || fixedList === 'personal' || fixedList === 'work' ? readEvery(text) : { text, standIn: null, every: null, nag: false };
+
 const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /** Whether the item's reminder or deadline is at that clock time (as "10 uur" may be 22:00). */
@@ -336,8 +362,8 @@ const UPSERT_ITEM = `
 INSERT INTO items (
   id, capture_id, list, title, remind_at, due_at, notified_at, status, touched_at,
   grocery_canonical, grocery_display, grocery_quantity, grocery_section,
-  unsorted, provisional, created_at, updated_at, deleted_at, rev, topic, starred, sorted_list, sorted_topic, private)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, 'open', ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13, ?14, NULL, ${REV} - ?15, ?16, ?17, ?3, ?16, ?18)
+  unsorted, provisional, created_at, updated_at, deleted_at, rev, topic, starred, sorted_list, sorted_topic, private, repeat, nag)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, 'open', ?7, ?8, ?9, ?10, ?11, ?12, 0, ?13, ?14, NULL, ${REV} - ?15, ?16, ?17, ?3, ?16, ?18, ?19, ?20)
 ON CONFLICT (id) DO UPDATE SET
   -- What the sorter decided, kept apart: a later edit changes list and topic, not these.
   sorted_list = excluded.sorted_list, sorted_topic = excluded.sorted_topic,
@@ -352,7 +378,7 @@ ON CONFLICT (id) DO UPDATE SET
   private = max(items.private, excluded.private),
   list = excluded.list, title = excluded.title, topic = excluded.topic,
   notified_at = CASE WHEN excluded.remind_at IS items.remind_at THEN items.notified_at ELSE NULL END,
-  remind_at = excluded.remind_at, due_at = excluded.due_at,
+  remind_at = excluded.remind_at, due_at = excluded.due_at, repeat = excluded.repeat, nag = excluded.nag,
   grocery_canonical = excluded.grocery_canonical, grocery_display = excluded.grocery_display,
   grocery_quantity = excluded.grocery_quantity, grocery_section = excluded.grocery_section,
   unsorted = excluded.unsorted, provisional = 0, updated_at = excluded.updated_at, rev = excluded.rev`;
@@ -446,6 +472,8 @@ async function apply(
           provisional.starred,
           // So does private, and the private prefix makes everything of the capture private.
           isPrivate ? 1 : 0,
+          item.repeat ?? null,
+          item.nag ? 1 : 0,
         ),
     );
   }
@@ -519,7 +547,8 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
     used = addUsage(used, { calls: 0, ...answer.tokens });
     return answer.output;
   };
-  const ask = () => deps.sorter({ text, capturedAt, settings, fixedList, deviceRemindAt, topics, infoTopics, fixes, spoken: capture.spoken === 1 }, timeoutMs).then(counted);
+  // The sorter reads a capture that repeats as if it were for one time.
+  const ask = () => deps.sorter({ text: saidIn(text, fixedList).text, capturedAt, settings, fixedList, deviceRemindAt, topics, infoTopics, fixes, spoken: capture.spoken === 1 }, timeoutMs).then(counted);
   try {
     let asked = ask();
     if (capture.spoken === 1 && canBeChecked(rest)) {
@@ -545,7 +574,7 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
 
   await recordTokens(db, settings, now, used);
 
-  if (await apply(deps, capture, provisional, settle(sorted, fixedList, deviceRemindAt, settings, { text, topics, infoTopics, capturedAt }), isPrivate)) return 'sorted';
+  if (await apply(deps, capture, provisional, settleSaid(sorted, saidIn(text, fixedList), fixedList, deviceRemindAt, settings, { text, topics, infoTopics, capturedAt }), isPrivate)) return 'sorted';
   // Fixed by hand, ticked off or removed while the model was answering: that stands too.
   await finish(db, captureId, 'sorted', null, null);
   return 'skipped';

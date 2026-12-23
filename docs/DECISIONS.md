@@ -1083,6 +1083,17 @@ His question: something so he does not forget his medication, that keeps bugging
 - Two devices: as everywhere, the last change to an item wins whole. Editing it on a laptop that has not synced since it was ticked off on the phone puts the old time back.
 - Revert: clean. The columns stay; a repeating item is then an ordinary reminder for its next time.
 
+## After v1: typing or saying it (step 3 of Jesse's idea of 23 Dec)
+
+- "Elke ochtend 8 uur …, blijf herinneren" is read by **code**, not by the sorter. Two earlier entries here tell why: every rule added to the prompt made unrelated captures worse, and a rule that is off by a day shows only when a dose was missed. The prompt is unchanged, and so is every capture without these words.
+- The phrase is swapped for one time ("morgenochtend") before the model sees it, so it reads the clock time, the list and the title as it always does. Code then makes the rule from the days it read and the clock time the model found; no clock time is his usual one for that part of the day, or the morning. The swapped-in word never stays in a title.
+- **When in doubt it does not repeat**: inside a question or a story ("vragen of ze elke dinsdag traint"), in quotation marks, in a message over 50 words, or when it says something Repeat can't do ("elke 2 weken", "elke ochtend en avond", "elke eerste maandag", "elke dag behalve zondag"). The words then stay in the title, and the toast shows no "every …".
+- It only applies to Personal and Work. A thought ("elke dinsdag traint Anouk") or a grocery is filed as typed, without a time made up for it.
+- "Elke week" and "elke maand" without a day count from the day of the capture. "Elk weekend" is Saturday at his weekend time.
+- "Blijf herinneren", "blijf zeuren", "keep reminding me", "keep bugging me until it's done" turn Keep reminding on. Without a time there is nothing to repeat, so then the words stay in the title.
+- Eval set `repeats` (the label `eval repeats`), through the same code as the app.
+- Revert: clean. Items made this way keep repeating.
+
 ## Later
 
 Ideas Jesse wants to keep. Nothing here is planned or built; give a short plan first and wait for his go.
