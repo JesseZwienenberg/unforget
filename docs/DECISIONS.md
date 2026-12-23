@@ -1067,6 +1067,22 @@ His question: something so he does not forget his medication, that keeps bugging
 - A web notification can't be made unswipeable or sound like an alarm, and needs a connection; told Jesse to keep a phone alarm as backup for a dose he can't miss.
 - Revert: clean. The columns stay unused, and reminders go out once again.
 
+## After v1: Repeat (step 2 of Jesse's idea of 23 Dec)
+
+- One item that moves, not a new item each time: nothing piles up, and a title, star or cover stays with it.
+- The rule is one text column (`daily@08:00`, `weekly:1,5@20:00`, `monthly:15@09:00`) with its own local clock time, so a snooze or a late tick never shifts the days after. A rule a version does not know counts as none and never blocks a sync.
+- **Ticking off must never skip a time** (a missed dose is worse than one reminder too many). After its time, or snoozed: the first time after now. Its time still ahead: it is skipped only when it is later today and nothing was ticked off today yet. So a double tap, or Done pressed again after a lost answer, changes nothing.
+- `last_done_at` is the last time only; no history (see Later).
+- Not ticked off when its next time comes: the cron moves it there first, then sends it as usual. The run raises `updated_at`, so a phone takes it over.
+- An app from before Repeat marks it `done`; the cron turns that into "done for this time" within a minute.
+- Undo puts the old time back; the server may then remind again at once, which is right: it is open again.
+- The 31st is the last day in a shorter month. "Every week" starts with the weekday of the reminder; when the days picked don't include its date, it starts on the first day that is.
+- A time typed that has passed today starts at the next one, instead of a "Late" notification at once.
+- Personal, Work and Thoughts only: a ticked grocery moves to Recent, and Info is not ticked off.
+- To stop: Repeat → Never, or delete. No "stop repeating" button.
+- Two devices: as everywhere, the last change to an item wins whole. Editing it on a laptop that has not synced since it was ticked off on the phone puts the old time back.
+- Revert: clean. The columns stay; a repeating item is then an ordinary reminder for its next time.
+
 ## Later
 
 Ideas Jesse wants to keep. Nothing here is planned or built; give a short plan first and wait for his go.

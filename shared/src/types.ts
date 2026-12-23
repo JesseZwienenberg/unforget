@@ -93,6 +93,14 @@ export interface Item {
    */
   nag?: boolean;
   /**
+   * How its reminder repeats ("daily@08:00", shared/repeat.ts); null = it does not. Ticking such an
+   * item off moves it to its next time instead. Absent on items written by app versions from
+   * before Repeat: the server then keeps what it has.
+   */
+  repeat?: string | null;
+  /** When a repeating item was last ticked off. Absent like `repeat`. */
+  lastDoneAt?: string | null;
+  /**
    * Private: the app shows a cover title instead of the text until Jesse taps it, and so do
    * notifications and the digest. Absent means not private; an app version from before
    * private items leaves the field out, and the server then keeps what it has.

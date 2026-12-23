@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { isCodes, splitCode } from '$shared/codes';
+  import { repeatText } from '$shared/repeat';
   import { textOf } from '$shared/text';
   import { dueDate, formatDay, formatWhen, localDate, toWallTime } from '$shared/time';
   import { LIST_NAMES, type Capture, type Item } from '$shared/types';
@@ -21,6 +22,11 @@
     return `${day} ${String(w.hour).padStart(2, '0')}:${String(w.minute).padStart(2, '0')}`;
   });
   const due = $derived(item.dueAt ? dueDate(item.dueAt, app.timeZone) : null);
+  const lastDone = $derived.by(() => {
+    if (!item.lastDoneAt) return '';
+    const when = formatWhen(item.lastDoneAt, app.timeZone, app.now);
+    return localDate(new Date(item.lastDoneAt), app.timeZone) === today ? `today ${when}` : when;
+  });
   const thought = $derived(item.list === 'thoughts');
   const info = $derived(item.list === 'info');
   // Under Codes: the name small and the code very large, to read from a distance while keying it in.
@@ -81,8 +87,10 @@
     <span class="meta">
       <span>Written {written}</span>
       {#if item.remindAt}<span>⏰ {formatWhen(item.remindAt, app.timeZone, app.now)}</span>{/if}
+      {#if item.repeat}<span>{repeatText(item.repeat)}</span>{/if}
       {#if item.nag && item.remindAt && item.status === 'open'}<span>keeps reminding</span>{/if}
       {#if due}<span>due {formatDay(due, today)}</span>{/if}
+      {#if item.repeat && item.lastDoneAt}<span>last done {lastDone}</span>{/if}
       {#if item.status === 'done'}<span>{thought ? 'talked about' : 'done'}</span>{/if}
     </span>
     <span class="hint" aria-hidden="true">Tap to edit ✎</span>

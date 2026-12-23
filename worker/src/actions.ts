@@ -1,5 +1,6 @@
 // A button pressed on a notification: "Done" or a snooze. Runs without the app open,
 // so the server makes the change and devices pick it up on their next sync.
+import { doneRepeating } from '../../shared/src/repeat';
 import type { Settings } from '../../shared/src/settings';
 import { ASK, resolveSnooze, snoozePreset } from '../../shared/src/snooze';
 import type { Item } from '../../shared/src/types';
@@ -23,7 +24,18 @@ const SELECT = 'SELECT * FROM items WHERE id = ?1';
 export async function applyAction(db: D1Database, id: string, action: string, now: Date, settings: Settings, typed?: Typed): Promise<ActionResult> {
   const stamp = now.toISOString();
   let update: D1PreparedStatement;
-  if (action === 'done') {
+  const repeating = action === 'done' ? await db.prepare('SELECT * FROM items WHERE id = ?1 AND repeat IS NOT NULL AND deleted_at IS NULL').bind(id).first<Parameters<typeof itemFromRow>[0]>() : null;
+  const next = repeating ? doneRepeating(itemFromRow(repeating), now, settings.timeZone) : null;
+  if (next) {
+    // A repeating reminder goes to its next time. Pressed twice, the second changes nothing.
+    update = db
+      .prepare(
+        `UPDATE items SET remind_at = ?3, last_done_at = ?4, notified_at = ?5, status = 'open', touched_at = ?2, updated_at = max(?2, updated_at),
+           rev = (SELECT seq FROM sync_state WHERE id = 1)
+         WHERE id = ?1 AND deleted_at IS NULL`,
+      )
+      .bind(id, stamp, next.remindAt, next.lastDoneAt, next.notifiedAt);
+  } else if (action === 'done') {
     update = db
       .prepare(
         `UPDATE items SET status = 'done', touched_at = ?2, updated_at = max(?2, updated_at), rev = (SELECT seq FROM sync_state WHERE id = 1)

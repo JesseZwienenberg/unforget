@@ -12,6 +12,7 @@ import { createMessenger, messagePending } from './message/apply';
 import { createTitler, titlePending } from './headline/apply';
 import { createSender, deleteSubscription, listSubscriptions, pushConfigured, saveSubscription, sendToAll } from './push';
 import { deliverDueReminders, deliverNags } from './reminders';
+import { moveRepeats } from './repeats';
 import { loadSettings } from './settings';
 import { sortCapture, sortPending } from './sort/apply';
 import { createListener } from './sort/misheard';
@@ -301,7 +302,14 @@ async function route(request: Request, env: Env, ctx: ExecutionContext | undefin
 
 /** Everything that runs on the per-minute cron. */
 export async function runCron(env: Env, now: Date): Promise<void> {
-  // Reminders first: they are time-critical, sorting is not.
+  // Reminders first: they are time-critical, sorting is not. A repeating one that is still open moves
+  // to its next time before that; whatever goes wrong there must not hold up the others.
+  try {
+    const moved = await moveRepeats(env.DB, await loadSettings(env.DB), now);
+    if (moved) console.log('repeats moved', moved);
+  } catch (err) {
+    console.error('repeats', err);
+  }
   if (pushConfigured(env)) {
     const report = await deliverDueReminders(env.DB, createSender(env), now);
     if (report.due) console.log('reminders', JSON.stringify(report));
