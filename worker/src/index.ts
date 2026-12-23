@@ -11,7 +11,7 @@ import { coverPending, createCoverer } from './cover/apply';
 import { createMessenger, messagePending } from './message/apply';
 import { createTitler, titlePending } from './headline/apply';
 import { createSender, deleteSubscription, listSubscriptions, pushConfigured, saveSubscription, sendToAll } from './push';
-import { deliverDueReminders } from './reminders';
+import { deliverDueReminders, deliverNags } from './reminders';
 import { loadSettings } from './settings';
 import { sortCapture, sortPending } from './sort/apply';
 import { createListener } from './sort/misheard';
@@ -305,6 +305,8 @@ export async function runCron(env: Env, now: Date): Promise<void> {
   if (pushConfigured(env)) {
     const report = await deliverDueReminders(env.DB, createSender(env), now);
     if (report.due) console.log('reminders', JSON.stringify(report));
+    const nags = await deliverNags(env.DB, createSender(env), now);
+    if (nags) console.log('reminded again', nags);
   }
   const ai = await modelSettings(env);
   let sorted = 0;

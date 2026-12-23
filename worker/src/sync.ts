@@ -44,7 +44,7 @@ const UPSERT_ITEMS = `
 INSERT INTO items (
   id, capture_id, list, title, remind_at, due_at, notified_at, status, touched_at,
   grocery_canonical, grocery_display, grocery_quantity, grocery_section,
-  unsorted, provisional, topic, short_title, starred, private, own_cover, created_at, updated_at, deleted_at, rev)
+  unsorted, provisional, topic, short_title, starred, nag, private, own_cover, created_at, updated_at, deleted_at, rev)
 SELECT
   json_extract(j.value, '$.id'),
   json_extract(j.value, '$.captureId'),
@@ -73,6 +73,9 @@ SELECT
   CASE WHEN json_type(j.value, '$.starred') IS NULL
     THEN COALESCE((SELECT i.starred FROM items AS i WHERE i.id = json_extract(j.value, '$.id')), 0)
     ELSE json_extract(j.value, '$.starred') END,
+  CASE WHEN json_type(j.value, '$.nag') IS NULL
+    THEN COALESCE((SELECT i.nag FROM items AS i WHERE i.id = json_extract(j.value, '$.id')), 0)
+    ELSE json_extract(j.value, '$.nag') END,
   -- The same for private and a cover typed by hand (app versions from before them send neither).
   CASE WHEN json_type(j.value, '$.private') IS NULL
     THEN COALESCE((SELECT i.private FROM items AS i WHERE i.id = json_extract(j.value, '$.id')), 0)
@@ -124,6 +127,7 @@ ON CONFLICT (id) DO UPDATE SET
   topic = ${keep('topic')},
   short_title = excluded.short_title,
   starred = excluded.starred,
+  nag = excluded.nag,
   private = excluded.private,
   own_cover = excluded.own_cover,
   updated_at = excluded.updated_at,
@@ -170,6 +174,7 @@ interface ItemRow {
   headline?: string | null;
   short_title?: string | null;
   starred?: number;
+  nag?: number;
   private?: number;
   cover?: string | null;
   own_cover?: string | null;
@@ -228,6 +233,7 @@ export function itemFromRow(r: ItemRow): Item {
     ...(r.short_title === null || r.short_title === undefined ? {} : { shortTitle: r.short_title }),
     // Sent only when starred, so unstarred items keep the shape older app versions know.
     ...(r.starred === 1 ? { starred: true } : {}),
+    ...(r.nag === 1 ? { nag: true } : {}),
     // The same for private and its cover titles.
     ...(r.private === 1 ? { private: true } : {}),
     ...(r.cover === null || r.cover === undefined ? {} : { cover: r.cover }),

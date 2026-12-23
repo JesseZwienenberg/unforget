@@ -1053,6 +1053,20 @@ A question typed in search gets a short answer from Claude, with the item it cam
 - One word, so no list in Settings. If more fixed words come up, make it a list.
 - Revert: clean.
 
+## After v1: Keep reminding (Jesse said "build it" on 23 Dec)
+
+His question: something so he does not forget his medication, that keeps bugging him until he marks it as taken, and useful for other things too. So two general switches on a reminder, Keep reminding and Repeat, not a medication feature. Three PRs: this one, Repeat, and the sorter understanding both.
+- Every 10 minutes, quiet from 23:00 to 07:00 (he agreed to both). Fixed, no setting: add one when he asks. A reminder set between 23:00 and 07:00 may come back that same night (8 hours), not the nights after.
+- Off by default and per item: if everything keeps coming back, nothing is noticed.
+- `notified_at` keeps its meaning (the first time it was sent, which guards against sending twice). The repeats have their own server-only column `nagged_at`, claimed the same way. It is not synced: a phone has no use for it, and it would mean a change every 10 minutes.
+- A snooze already clears `notified_at`, so it pauses the repeats without any code of its own. Turning the switch on for a reminder that went off long ago starts them within a minute.
+- The repeats carry a time to live of 10 minutes (the first reminder keeps 12 hours), so a phone that was away gets the first and the latest, not a pile of buzzes.
+- At most 5 repeats a minute, the oldest first, to stay below 50 database questions per run; 50 such reminders at once would still all come back in time.
+- It never fades: archiving it after 7 days would silently stop something that promised to go on until it is done. Without a reminder time the switch means nothing and is stored off.
+- The body says "Still open · since 08:00". The buttons are his usual two.
+- A web notification can't be made unswipeable or sound like an alarm, and needs a connection; told Jesse to keep a phone alarm as backup for a dose he can't miss.
+- Revert: clean. The columns stay unused, and reminders go out once again.
+
 ## Later
 
 Ideas Jesse wants to keep. Nothing here is planned or built; give a short plan first and wait for his go.
@@ -1061,3 +1075,4 @@ Ideas Jesse wants to keep. Nothing here is planned or built; give a short plan f
   - Fits what is there: the Worker's cron runs every minute and could turn a matching event into a normal reminder.
   - To settle in the plan: how the Worker reads the calendar (not looked into yet; reading only is enough for this idea), how he makes a rule (typed in the box, like "altijd 5 min voor padel Garmin starten", or in Settings), and what happens when a match moves or is cancelled (the reminder has to follow).
   - Needs a one-time setup step from Jesse and a new secret. The repo is public: no calendar address or event texts in it.
+- **More for Repeat and Keep reminding** (left out of the first version, 23 Dec 2026; Jesse asked why, and they are not off the table): a history of when something was done (streaks were outside the original brief; "Last done" answers "did I take it?"), "every 3 days", and counting stock ("12 pills left").

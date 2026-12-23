@@ -64,12 +64,14 @@ export function reminderPayload(
   item: Pick<Item, 'id' | 'title' | 'tidied' | 'list' | 'remindAt' | 'headline' | 'shortTitle' | 'private' | 'cover' | 'ownCover'>,
   now: Date,
   settings: Settings,
+  /** It has been sent before and comes back (Keep reminding). */
+  again = false,
 ): PushPayload {
   const when = item.remindAt ? formatWhen(item.remindAt, settings.timeZone, now) : '';
   const late = item.remindAt ? isLate(item.remindAt, now) : false;
   const cover = coverOf(item);
   const short = cover ? null : (shortTitleOf(item) ?? (isLong(item.title) ? firstWords(textOf(item)) : null));
-  const time = late ? `Late · was due ${when} · ${LIST_NAMES[item.list]}` : `⏰ ${when} · ${LIST_NAMES[item.list]}`;
+  const time = again ? `Still open · since ${when} · ${LIST_NAMES[item.list]}` : late ? `Late · was due ${when} · ${LIST_NAMES[item.list]}` : `⏰ ${when} · ${LIST_NAMES[item.list]}`;
   return {
     kind: 'reminder',
     title: clip(cover ?? short ?? textOf(item), MAX_TITLE),
