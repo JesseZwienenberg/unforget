@@ -219,6 +219,8 @@ Not wanted (Jesse, 18 Dec): tidying up the long recordings he already had. They 
 
 Keep reminding and Repeat (PRs #100 to #102, 23 Dec) are done; Jesse tests them with his morning medication. Fix what he reports.
 
+Home: "Coming up" (next 7 days, soonest first), and repeating items only on their day, monthly ones from 3 days before (Jesse, 24 Dec). Waiting for his phone test.
+
 New idea, only written down (Jesse, 21 Dec): a Google Calendar link, with standing reminders around events ("5 minutes before padel: start Garmin"). See "Later" in DECISIONS.md; plan first, and only when he asks.
 
 ## Useful commands

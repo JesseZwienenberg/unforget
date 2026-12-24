@@ -318,8 +318,11 @@ The app stores the token on the device and removes it from the address bar.
 - Home starts with the day in one line ("Quiet day: 2 things, next at 13:43") and, when a
   reminder is still to come today, a large **Next up** card with its time and how long until
   then. Tap the card to open the item.
-- The app opens on **Home**: overdue and due-today items pinned on top, then everything you
-  captured in the last 7 days (except groceries), newest first, with its list on each row.
+- The app opens on **Home**: overdue and due-today items pinned on top, then what
+  is starred, then **Coming up** (dated in the next 7 days, soonest first, whenever you added
+  it), then everything else you captured in the last 7 days (except groceries), newest first,
+  with its list on each row. Something that repeats shows here only on its day; every month
+  from 3 days before.
   The house at the top left takes you there from anywhere; its badge counts what is overdue or
   due today.
 - Tap the tabs above the box (Personal, Work, Groceries, Thoughts, Info) or swipe sideways to
