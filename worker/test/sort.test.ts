@@ -178,7 +178,7 @@ describe('settle', () => {
     expect(settle([{ ...base }], null, device, S)[0]!.remindAt).toBe(device);
     // With several items, only the one within two minutes of it (since 17 Dec: groceries and one other).
     const melk = { ...base, list: 'groceries' as const, grocery: { canonicalName: 'milk', displayName: 'melk', quantity: null, section: 'Food' } };
-    const two = settle([{ ...melk, remindAt: '2026-11-26T13:14:00.000Z' }, { ...base, remindAt: '2026-11-27T06:45:00.000Z' }], null, device, S);
+    const two = settle([{ ...melk, remindAt: '2026-11-26T13:14:00.000Z' }, { ...base, remindAt: '2026-11-27T06:45:00.000Z' }], 'groceries', device, S);
     expect(two.map((i) => i.remindAt)).toEqual([device, '2026-11-27T06:45:00.000Z']);
   });
 });

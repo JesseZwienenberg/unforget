@@ -99,6 +99,8 @@ Jesse said "go" on 30 Nov. The plan, four PRs in this order (all done):
 
 Left out for now: the "seeing Anouk" link (a reminder that mentions a topic also shows "3 thoughts for Anouk"), renaming or merging topics, per-topic fade times, search.
 
+- Something with a time is never a grocery (Jesse's report, 24 Dec: "8:30 folie kopen" landed on the grocery list). It is a Personal to-do with its reminder; by code, the prompt is unchanged. Waiting for Jesse's phone test.
+
 ## Ideas Jesse picked (14 Dec 2026)
 
 From a brainstorm of about 100 ideas, 24 were kept and Jesse picked nine. Picked means "I like these", not "go": nothing is built yet. Small ones (S) can be built when he says which; for the bigger ones (M) give the short plan first and wait for his go. The full write-up with mockups (Ink that fades, Next up) is the Claude doc "Unforget: next-level ideas": https://claude.ai/artifact/CH1Ct1EKqvLDL8H83JnrTG

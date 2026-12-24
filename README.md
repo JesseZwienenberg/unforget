@@ -100,7 +100,9 @@ New captures are sorted on the server by Claude Haiku (`claude-haiku-5-5`): file
 Personal, Groceries, Thoughts or Info, titles cleaned (never translated), times
 extracted, groceries given a canonical name, quantity and section. Only groceries are split, one
 item per product; everything else in a capture is one item, however many sentences or tasks it
-holds, and code makes sure of that (`worker/src/sort/one.ts`). Words written to someone ("Bram
+holds, and code makes sure of that (`worker/src/sort/one.ts`). Something with a time, a day or a
+deadline is never a grocery: "8:30 folie kopen" is a Personal to-do (`worker/src/sort/timed.ts`),
+unless the Groceries prefix is in front. Words written to someone ("Bram
 sorry voor gisteren, …") are a thought for that person; with a verb ("Bram vragen …") a to-do. A thought gets a topic,
 reusing the topics you already have (they are sent along with the capture), and keeps your
 exact words, except the time the sorter turned into its reminder ("Om 5 uur Demi vragen …"

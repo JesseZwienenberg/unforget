@@ -58,8 +58,8 @@ describe('settling a capture with a clock time', () => {
     expect(title({ title: 'Oven uit' }, 'over 6 uur oven uit', '2026-12-16T15:00:00+01:00')).toBe('Oven uit');
   });
 
-  it('never touches groceries or Info', () => {
+  it('never touches Info; a grocery with a clock time is a to-do (24 Dec)', () => {
     const grocery = { title: 'Melk', list: 'groceries' as const, grocery: { canonicalName: 'melk', displayName: 'Melk', quantity: null, section: 'Food' } };
-    expect(title(grocery, 'melk halen om 10 uur')).toBe('Melk');
+    expect(title(grocery, 'melk halen om 10 uur')).toBe('Melk halen om 10 uur');
   });
 });
