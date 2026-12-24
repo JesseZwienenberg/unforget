@@ -249,13 +249,19 @@
         {#each home.starred as item (item.id)}<ItemRow {item} showList />{/each}
       </ul>
     {/if}
+    {#if home.upcoming.length}
+      <h2>Coming up</h2>
+      <ul>
+        {#each home.upcoming as item (item.id)}<ItemRow {item} showList />{/each}
+      </ul>
+    {/if}
     {#each home.days as day (day.day)}
       <h2>{capitalizeFirst(formatDay(day.day, todayDate))}</h2>
       <ul>
         {#each day.items as item (item.id)}<ItemRow {item} showList />{/each}
       </ul>
     {/each}
-    {#if !todayCount && !home.starred.length && !home.days.length}<p class="empty">Nothing new this week. Whatever you type below shows up here.</p>{/if}
+    {#if !todayCount && !home.starred.length && !home.upcoming.length && !home.days.length}<p class="empty">Nothing new this week. Whatever you type below shows up here.</p>{/if}
   {:else if tab === 'groceries'}
     {#if groceries.starred.length}
       <h2>Starred</h2>
