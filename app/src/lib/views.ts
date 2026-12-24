@@ -3,6 +3,7 @@ import { isCodes, splitCode } from '$shared/codes';
 import { firstWords, hasShortTitles, needsHeadline, shortTitleOf, wordCount } from '$shared/headline';
 import { isLong } from '$shared/long';
 import { coverOf, DOTS, infoLabel } from '$shared/private';
+import { parseRepeat } from '$shared/repeat';
 import { sectionFor, type Settings } from '$shared/settings';
 import { addDays, dueDate, localDate } from '$shared/time';
 import { byTimeThenNewest, todayView, type TodayView } from '$shared/today';
@@ -25,6 +26,10 @@ export function listItems(items: Item[], list: ListId): Item[] {
 
 /** How many local days, today included, the Home feed goes back. */
 export const HOME_DAYS = 7;
+/** How many local days after today "Coming up" looks ahead. */
+export const UPCOMING_DAYS = 7;
+/** How many local days before its day a monthly item shows on Home. */
+export const MONTHLY_AHEAD_DAYS = 3;
 
 export interface HomeDay {
   /** Local date, YYYY-MM-DD. */
@@ -35,24 +40,54 @@ export interface HomeDay {
 export interface HomeView extends TodayView {
   /** Open starred items of every list, groceries too, that are not already overdue or due today. */
   starred: Item[];
+  /** Dated within the next UPCOMING_DAYS local days, soonest first, whenever they were added. */
+  upcoming: Item[];
   days: HomeDay[];
+}
+
+/** The first local day after today that an item is dated for: its reminder or its deadline. */
+function comingDay(item: Item, today: string, timeZone: string): string | null {
+  const days: string[] = [];
+  if (item.remindAt) days.push(localDate(new Date(item.remindAt), timeZone));
+  if (item.dueAt) days.push(dueDate(item.dueAt, timeZone));
+  return days.filter((d) => d > today).sort()[0] ?? null;
+}
+
+/**
+ * Whether a repeating item that is not due yet stays off Home: every day and every week show on
+ * the day itself only, every month from MONTHLY_AHEAD_DAYS before.
+ */
+function waitsForItsDay(item: Item, today: string, timeZone: string): boolean {
+  const repeat = item.remindAt ? parseRepeat(item.repeat) : null;
+  if (!repeat) return false;
+  if (repeat.every !== 'month') return true;
+  const day = comingDay(item, today, timeZone);
+  return day !== null && day > addDays(today, MONTHLY_AHEAD_DAYS);
 }
 
 /**
  * Home: what needs attention (overdue, due today) pinned on top, then starred items (until
- * they are ticked off, however old), then every open item captured in the last HOME_DAYS
- * local days, newest day first. Groceries stay on their own tab unless starred, and an item
- * is never listed twice. Within a day the newest capture comes first, but the items one
+ * they are ticked off, however old), then what is dated within the next UPCOMING_DAYS, soonest
+ * first, then every other open item captured in the last HOME_DAYS local days, newest day first.
+ * Groceries stay on their own tab unless starred or dated, a repeating item stays off Home until
+ * its day (monthly: a few days before), and an item is never listed twice. Within a day the newest capture comes first, but the items one
  * capture was split into keep their written order.
  */
 export function homeView(items: Item[], now: Date, timeZone: string): HomeView {
   const pinned = todayView(items, now, timeZone);
   const timed = new Set([...pinned.overdue, ...pinned.today].map((i) => i.id));
-  const starred = items.filter((i) => open(i) && i.starred && !timed.has(i.id)).sort(byTimeThenNewest);
-  const skip = new Set([...timed, ...starred.map((i) => i.id)]);
   const today = localDate(now, timeZone);
+  const rest = items.filter((i) => open(i) && !timed.has(i.id) && !waitsForItsDay(i, today, timeZone));
+  const starred = rest.filter((i) => i.starred).sort(byTimeThenNewest);
+  const until = addDays(today, UPCOMING_DAYS);
+  const coming = new Map<string, string>();
+  for (const i of rest) {
+    const day = i.starred ? null : comingDay(i, today, timeZone);
+    if (day && day <= until) coming.set(i.id, day);
+  }
+  const upcoming = rest.filter((i) => coming.has(i.id)).sort((a, b) => coming.get(a.id)!.localeCompare(coming.get(b.id)!) || byTimeThenNewest(a, b));
   const first = addDays(today, -(HOME_DAYS - 1));
-  const recent = items.filter((i) => open(i) && i.list !== 'groceries' && !skip.has(i.id));
+  const recent = rest.filter((i) => i.list !== 'groceries' && !i.starred && !coming.has(i.id));
 
   // A capture's items sort by when the capture started, then in the order they were written.
   const captureStart = new Map<string, string>();
@@ -73,7 +108,7 @@ export function homeView(items: Item[], now: Date, timeZone: string): HomeView {
   const days = [...byDay.entries()]
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([day, list]) => ({ day, items: list.sort((a, b) => start(b).localeCompare(start(a)) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)) }));
-  return { ...pinned, starred, days };
+  return { ...pinned, starred, upcoming, days };
 }
 
 /** Wording without capitals, accents, punctuation and extra spaces: "Tandarts bellen!" = "tandarts  bellen". */

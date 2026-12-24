@@ -1107,6 +1107,15 @@ His question: something so he does not forget his medication, that keeps bugging
 - Items already on the list are not moved.
 - Revert: clean. To-dos made this way stay to-dos.
 
+## After v1: Home, Coming up (Jesse, 24 Dec)
+
+- Home got a "Coming up" section below Starred: everything dated in the next 7 local days, soonest first, whenever it was added. Before, something added weeks ago and due tomorrow was not on Home at all until the day itself.
+- Not everything is sorted by date: most captures have none, and what was just typed has to stay easy to see. So undated items keep the order by day added, below Coming up.
+- Something dated further away stays under the day it was added (for the usual 7 days) and comes back in Coming up when it gets close: a fresh capture never disappears from Home.
+- An item is still listed once: overdue or due today wins, then Starred, then Coming up, then its day.
+- A repeating item is on Home only when it is due today or overdue; a monthly one from 3 days before (Jesse: "a few days"). Also when it is starred. Its own tab always shows it, and reminders and the digest are unchanged.
+- Revert: clean. Only what Home shows changed.
+
 ## Later
 
 Ideas Jesse wants to keep. Nothing here is planned or built; give a short plan first and wait for his go.

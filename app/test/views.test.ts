@@ -361,7 +361,7 @@ describe('homeView', () => {
   });
   it('lists open items of the last 7 local days, newest day and newest capture first, without groceries', () => {
     expect(days).toEqual([
-      ['2026-11-26', ['Just now', 'Reminder next week', 'This morning', 'After midnight']],
+      ['2026-11-26', ['Just now', 'This morning', 'After midnight']],
       ['2026-11-25', ['Late last night']],
       ['2026-11-20', ['Six days ago']],
     ]);
@@ -403,7 +403,7 @@ describe('homeView', () => {
     ]);
   });
   it('is empty when nothing is due or new', () => {
-    expect(homeView([items[5]!], NOW, TZ)).toEqual({ overdue: [], today: [], starred: [], days: [] });
+    expect(homeView([items[5]!], NOW, TZ)).toEqual({ overdue: [], today: [], starred: [], upcoming: [], days: [] });
   });
   it('lists starred items of every list, however old, below what is due; each item only once', () => {
     const withStars = [
@@ -418,9 +418,51 @@ describe('homeView', () => {
     const v = homeView(withStars, NOW, TZ);
     expect(titles(v.today)).toEqual(['Reminder today', 'Starred and due today']);
     expect(titles(v.starred)).toEqual(['Starred later', 'Starred milk', 'New star', 'Old star']);
-    const listed = [...v.overdue, ...v.today, ...v.starred, ...v.days.flatMap((d) => d.items)].map((i) => i.id);
+    const listed = [...v.overdue, ...v.today, ...v.starred, ...v.upcoming, ...v.days.flatMap((d) => d.items)].map((i) => i.id);
     expect(new Set(listed).size).toBe(listed.length);
     expect(v.days[0]!.items.map((i) => i.title)).not.toContain('New star');
+  });
+  it('Coming up: dated in the next 7 days, soonest first, however long ago it was added', () => {
+    const v = homeView(
+      [
+        at('2026-11-26T12:00:00.000Z', 'p added now, due in 5 days', { dueAt: '2026-12-01' }),
+        at('2026-11-05T10:00:00.000Z', 'p added weeks ago, tomorrow', { remindAt: '2026-11-27T08:00:00.000Z' }),
+        at('2026-11-05T10:00:00.000Z', 'w deadline tomorrow', { dueAt: '2026-11-27' }),
+        at('2026-11-05T10:00:00.000Z', 'w deadline before its reminder', { dueAt: '2026-11-28', remindAt: '2026-12-02T08:00:00.000Z' }),
+        at('2026-11-05T10:00:00.000Z', 'p day 7, late evening', { remindAt: '2026-12-03T22:30:00.000Z' }), // 23:30 local
+        at('2026-11-05T10:00:00.000Z', 'p day 8, after midnight', { remindAt: '2026-12-03T23:30:00.000Z' }), // 00:30 local
+        at('2026-11-26T12:00:00.000Z', 'p far away', { dueAt: '2026-12-20' }),
+        at('2026-11-26T12:00:00.000Z', 'p ticked', { dueAt: '2026-11-27', status: 'done' }),
+      ],
+      NOW,
+      TZ,
+    );
+    expect(titles(v.upcoming)).toEqual(['Added weeks ago, tomorrow', 'Deadline tomorrow', 'Deadline before its reminder', 'Added now, due in 5 days', 'Day 7, late evening']);
+    // Further away: still under the day it was added, so a fresh capture never disappears.
+    expect(v.days.map((d) => titles(d.items))).toEqual([['Far away']]);
+  });
+  it('a daily or weekly item shows on its day only, a monthly one from 3 days before', () => {
+    const rep = (name: string, repeat: string, remindAt: string, patch: Partial<Item> = {}) => at('2026-11-26T10:00:00.000Z', `p ${name}`, { repeat, remindAt, ...patch });
+    const v = homeView(
+      [
+        rep('pills today', 'daily@20:00', '2026-11-26T19:00:00.000Z'),
+        rep('pills missed', 'daily@08:00', '2026-11-25T07:00:00.000Z'),
+        rep('pills tomorrow', 'daily@08:00', '2026-11-27T07:00:00.000Z'),
+        rep('starred pills tomorrow', 'daily@08:00', '2026-11-27T07:00:00.000Z', { starred: true }),
+        rep('bins tomorrow', 'weekly:5@08:00', '2026-11-27T07:00:00.000Z'),
+        rep('rent in 3 days', 'monthly:29@23:30', '2026-11-29T22:30:00.000Z'),
+        rep('rent in 4 days', 'monthly:30@00:30', '2026-11-29T23:30:00.000Z'),
+        rep('starred rent in 2 days', 'monthly:28@08:00', '2026-11-28T07:00:00.000Z', { starred: true }),
+        rep('starred rent next month', 'monthly:20@08:00', '2026-12-20T07:00:00.000Z', { starred: true }),
+      ],
+      NOW,
+      TZ,
+    );
+    expect(titles(v.overdue)).toEqual(['Pills missed']);
+    expect(titles(v.today)).toEqual(['Pills today']);
+    expect(titles(v.starred)).toEqual(['Starred rent in 2 days']);
+    expect(titles(v.upcoming)).toEqual(['Rent in 3 days']);
+    expect(v.days).toEqual([]);
   });
 });
 
