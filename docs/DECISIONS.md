@@ -1088,12 +1088,24 @@ His question: something so he does not forget his medication, that keeps bugging
 - "Elke ochtend 8 uur …, blijf herinneren" is read by **code**, not by the sorter. Two earlier entries here tell why: every rule added to the prompt made unrelated captures worse, and a rule that is off by a day shows only when a dose was missed. The prompt is unchanged, and so is every capture without these words.
 - The phrase is swapped for one time ("morgenochtend") before the model sees it, so it reads the clock time, the list and the title as it always does. Code then makes the rule from the days it read and the clock time the model found; no clock time is his usual one for that part of the day, or the morning. The swapped-in word never stays in a title.
 - **When in doubt it does not repeat**: inside a question or a story ("vragen of ze elke dinsdag traint"), in quotation marks, in a message over 50 words, or when it says something Repeat can't do ("elke 2 weken", "elke ochtend en avond", "elke eerste maandag", "elke dag behalve zondag"). The words then stay in the title, and the toast shows no "every …".
-- It only applies to Personal and Work. A thought ("elke dinsdag traint Anouk") or a grocery is filed as typed, without a time made up for it.
+- It only applies to Personal and Work. A thought ("elke dinsdag traint Anouk") is filed as typed, without a time made up for it. (24 Dec: a grocery that repeats is a to-do now, see below.)
 - "Elke week" and "elke maand" without a day count from the day of the capture. "Elk weekend" is Saturday at his weekend time.
 - "Blijf herinneren", "blijf zeuren", "keep reminding me", "keep bugging me until it's done" turn Keep reminding on. Without a time there is nothing to repeat, so then the words stay in the title.
 - **A bare hour is read by code** for something that repeats: 7 to 11 is the morning, 12 to 6 the afternoon, unless a part of the day, am/pm or 24-hour clock says otherwise. The first eval run (13 of 15) made "elke dag om 8 uur", typed in the afternoon, 20:00: right for something once, wrong for a daily dose.
 - Eval set `repeats` (the label `eval repeats`), through the same code as the app.
 - Revert: clean. Items made this way keep repeating.
+
+## After v1: something with a time is never a grocery (Jesse, 24 Dec)
+
+"8:30 folie kopen" landed on the grocery list. With a time he wants to be told at that moment, so it is a to-do.
+
+- A product with a time becomes a **Personal to-do** with its reminder, in his own words without the time ("Folie kopen"). A time is anything that becomes a reminder or a deadline: a clock time, "over een uur", but also only a day ("morgen melk halen") and "elke zaterdag". Without any of those, a product is a grocery as before.
+- Several products with one time are **one** to-do ("18:00 melk en brood halen"), also when the model gave the time to only one of them.
+- Next to something else, the time is mostly that of the other thing: "melk, en morgen Bram bellen" still puts milk on the list. Only a grocery that got a time itself joins the to-do.
+- The Groceries prefix (`g`) still wins: then he says himself where it goes.
+- Done by code (`worker/src/sort/timed.ts`); the prompt is unchanged, for the reason given above under typing or saying it. A clock time the model made no reminder of stays in the title. With two times or two days in it, the title is the capture as typed.
+- Items already on the list are not moved.
+- Revert: clean. To-dos made this way stay to-dos.
 
 ## After v1: Home, Coming up (Jesse, 24 Dec)
 

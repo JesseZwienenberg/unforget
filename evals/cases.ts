@@ -114,6 +114,11 @@ export const CASES: EvalCase[] = [
   { text: 'diepvriespizza, cola en een zak chips', expect: [g('pizza', ['frozen pizza', 'pizza'], ['Food']), g('cola', ['cola', 'coke'], ['Food']), g('chips', ['chips', 'potato chips', 'crisps', 'chip', 'potato chip', 'crisp'], ['Food'])] },
   { text: 'een komkommer en een paprika', expect: [g('komkommer', ['cucumber'], ['Food']), g('paprika', ['bell pepper', 'pepper', 'paprika', 'sweet pepper', 'capsicum'], ['Food'])] },
   { text: 'vuilniszakken en zonnebrand', expect: [g('vuilniszak', ['bin bag', 'trash bag', 'garbage bag', 'bin bags', 'trash bags', 'garbage bags'], ['Household']), g('zonnebrand', ['sunscreen', 'sun cream', 'sunblock'], ['Drugstore'])] },
+  // Something with a time is a to-do, never a grocery (Jesse, 24 Dec).
+  { text: '20:30 bakpapier kopen', expect: [{ list: 'personal', titleHas: ['bakpapier', 'kopen'], titleLacks: ['20:30'], remindAt: '2026-11-26 20:30' }] },
+  { text: 'morgen melk en eieren halen', expect: [{ list: 'personal', titleHas: ['melk', 'eieren', 'halen'], titleLacks: ['morgen'], remindAt: '2026-11-27 07:45' }] },
+  { text: 'buy batteries at 5pm', expect: [{ list: 'personal', title: 'batteries', remindAt: '2026-11-26 17:00' }] },
+  { text: 'over een uur brood', expect: [{ list: 'personal', title: 'brood', remindAt: '2026-11-26 15:03' }] },
   { text: 'paracetamol en pleisters', expect: [g('paracetamol', ['paracetamol', 'acetaminophen'], ['Drugstore']), g('pleister', ['bandage', 'plaster', 'band-aid', 'adhesive bandage'], ['Drugstore'])] },
 
   // --- reminders: explicit and vague times

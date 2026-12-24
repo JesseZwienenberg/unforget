@@ -19,6 +19,7 @@ import type { ModelAnswer, Sorter } from './llm';
 import { asMeant, canBeChecked, type Listener } from './misheard';
 import { oneBesideGroceries } from './one';
 import { parseSortOutput, type SortedItem } from './output';
+import { timedIsNoGrocery } from './timed';
 import { bareWords, holdsWords, withoutTimeWords } from './timewords';
 import { holdsMost } from './whole';
 
@@ -150,6 +151,8 @@ export interface SettleContext {
   infoTopics?: readonly string[];
   /** When it was captured: a reminder the model misread ("vanavond half 12") is put right from there. */
   capturedAt?: Date;
+  /** "Elke zaterdag" was read by code and taken out of the text: it has a time. */
+  every?: boolean;
 }
 
 /** Applies the user's intent on top of the model's answer. */
@@ -163,7 +166,10 @@ export function settle(
   const fallbackSection = groceryFallbackSection(settings.grocerySections);
   // Only groceries are split: everything else the model made of the capture becomes one item (one.ts).
   const grocery = (item: SortedItem) => (fixedList ? fixedList === 'groceries' : item.list === 'groceries' && item.confidence >= MIN_CONFIDENCE);
-  const settled = oneBesideGroceries(items, grocery, context.text, settings.timeZone).map((raw) => {
+  // And what has a time is a to-do, never a grocery (timed.ts), unless a prefix says it is one.
+  const { text, capturedAt, every = false } = context;
+  const sorted = fixedList ? items : timedIsNoGrocery(items, grocery, { text, capturedAt, deviceRemindAt, every, timeZone: settings.timeZone });
+  const settled = oneBesideGroceries(sorted, grocery, text, settings.timeZone).map((raw) => {
     // Every item starts with a capital, whatever the model wrote.
     const item = {
       ...raw,
@@ -299,7 +305,7 @@ export function settleSaid(
   context: SettleContext & { text: string; capturedAt: Date },
 ): (SortedItem & { unsorted: boolean })[] {
   if (said.every || said.nag) {
-    const done = withEvery(settle(items, fixedList, deviceRemindAt, settings, { ...context, text: said.text }), said, context.capturedAt, settings);
+    const done = withEvery(settle(items, fixedList, deviceRemindAt, settings, { ...context, text: said.text, every: said.every !== null }), said, context.capturedAt, settings);
     if (done) return done;
     // The time was that of the stand-in ("morgenochtend"), which he never said.
     if (said.every) items = items.map((i) => ({ ...i, remindAt: null, dueAt: null }));
