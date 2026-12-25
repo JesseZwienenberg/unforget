@@ -140,7 +140,7 @@ describe('the every-minute job', () => {
     expect(count('provisional = 1')).toBe(0);
     expect(count("headline IS NOT NULL AND message IS NOT NULL AND title LIKE 'Sanne appen%'")).toBe(11);
     expect(count('private = 1 AND cover IS NULL')).toBe(0);
-    expect(count('tidied IS NOT NULL')).toBe(1);
+    expect(count('tidied IS NOT NULL')).toBe(5); // the long one, and the four short recordings
     expect(asked.at(-1)).toBeLessThan(15); // nothing left to do
   });
 });

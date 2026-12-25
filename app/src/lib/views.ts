@@ -379,11 +379,11 @@ export function literalText(item: Pick<Item, 'title' | 'tidied'>, capture: Pick<
 }
 
 /**
- * Whether the server is still tidying up this long recording, as far as this device can tell:
+ * Whether the server is still tidying up this recording, as far as this device can tell:
  * it was just told, and the item still says literally what was heard. A longer one takes longer.
  */
 export function isBeingTidied(item: Item, capture: Pick<Capture, 'text' | 'spoken' | 'capturedAt'> | null, now: Date, settings: Settings): boolean {
-  if (!capture?.spoken || item.tidied || !isLong(item.title) || !hasShortTitles(item.list) || !settings.llm.enabled) return false;
+  if (!capture?.spoken || item.tidied || !needsHeadline(item.title) || !hasShortTitles(item.list) || !settings.llm.enabled) return false;
   const minutes = (now.getTime() - Date.parse(capture.capturedAt)) / 60_000;
   return minutes < 3 + wordCount(item.title) / 1000 && literalText(item, capture) === null;
 }

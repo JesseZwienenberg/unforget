@@ -1,10 +1,13 @@
-// Tidies up long recordings: finds a long spoken capture that waits for it, sends what was heard
-// to the model, checks the answer, and stores it next to the item's own text (items.tidied). The
+// Tidies up recordings: finds a spoken capture that waits for it, sends what was heard to the
+// model, checks the answer, and stores it next to the item's own text (items.tidied). A long one
+// (over 50 words) goes to the bigger model; a short one that is longer than a line (over 10 words)
+// gets its sentences from the model that does everything else, starting from the text it was
+// filed with. Shorter than that it reads like something typed, and stays as it is. The
 // item is on the phone long before that; this only makes it read better. Runs right after the
 // sync request that brought the capture, and on the cron (a very long message, or a retry). Each
 // capture is claimed first, so two runs never do it twice, and a failure waits before each retry
 // and gives up after a few: the text then stays as it was heard.
-import { TITLED_LISTS } from '../../../shared/src/headline';
+import { needsHeadline, TITLED_LISTS } from '../../../shared/src/headline';
 import { isLong } from '../../../shared/src/long';
 import { splitPrefix } from '../../../shared/src/parse';
 import { splitPrivate } from '../../../shared/src/private';
@@ -91,6 +94,15 @@ async function wholeItem(db: D1Database, captureId: string, heard: string): Prom
   return results.find((i) => TITLED_LISTS.includes(i.list) && flat(i.title) === flat(heard)) ?? null;
 }
 
+/** The item a short recording was filed as, when it is longer than a line. Its words were put right before it was filed. Not when Jesse changed it. */
+async function shortItem(db: D1Database, captureId: string): Promise<ItemRow | null> {
+  const { results } = await db
+    .prepare("SELECT id, list, topic, title, short_title FROM items WHERE capture_id = ?1 AND status = 'open' AND deleted_at IS NULL AND tidied IS NULL AND edited_from IS NULL")
+    .bind(captureId)
+    .all<ItemRow>();
+  return results.find((i) => TITLED_LISTS.includes(i.list) && needsHeadline(i.title)) ?? null;
+}
+
 /** A short title for the tidied text: the one made from what was heard may hold a misheard word. Null when that fails; the old one then stays. */
 async function newTitle(deps: TidyDeps, item: ItemRow, text: string): Promise<string | null> {
   const { db, settings, now } = deps;
@@ -110,22 +122,23 @@ async function tidyOne(deps: TidyDeps, id: string, text: string, timeoutMs: numb
   const capture = await claim(db, id, text, now);
   if (!capture) return 'busy';
   const heard = splitPrefix(splitPrivate(capture.text, settings.privatePrefix, settings.prefixes).text, settings.prefixes).rest;
-  const item = isLong(heard) ? await wholeItem(db, id, heard) : null;
+  const long = isLong(heard);
+  const item = long ? await wholeItem(db, id, heard) : await shortItem(db, id);
   if (!item) {
     await settle(db, id).run();
     return 'none';
   }
   try {
-    const done = await tidyText(heard, async (input) => {
-      if (!(await reserveTidyCall(db, settings, now))) throw new CapReached();
-      const answer = await deps.tidier(input, timeoutMs);
+    const done = await tidyText(long ? heard : item.title, async (input) => {
+      if (!(await (long ? reserveTidyCall : reserveCall)(db, settings, now))) throw new CapReached();
+      const answer = await deps.tidier(long ? input : { ...input, short: true }, timeoutMs);
       // Count the cost before validating: a useless answer still cost money.
-      await recordTidyCost(db, settings, now, answer.tokens);
+      await (long ? recordTidyCost : recordTokens)(db, settings, now, answer.tokens);
       return parseTidyOutput(answer.output);
     }, await knownWords(db, settings, id));
     if (done.text === null) throw new Error('strayed too far from what was heard');
     if (done.text.length > MAX_TEXT_LENGTH) throw new Error('too long'); // a change to it could never be synced
-    const headline = await newTitle(deps, item, done.text);
+    const headline = long ? await newTitle(deps, item, done.text) : null; // a short one's was made from the right words
     // Only if the item still says what was heard. updatedAt stays as it is: the tidied text is
     // the server's, and a device's own edit must keep winning.
     await db.batch([
@@ -152,7 +165,7 @@ async function tidyOne(deps: TidyDeps, id: string, text: string, timeoutMs: numb
 }
 
 /**
- * Tidies up to `limit` long recordings that are sorted, newest first, one after the other.
+ * Tidies up to `limit` recordings that are sorted, newest first, one after the other.
  * `oneCall`: only those that fit in one call (there is little time after a sync request).
  */
 export async function tidyPending(deps: TidyDeps, limit: number, timeoutMs: number, oneCall = false): Promise<Record<TidyOutcome, number>> {

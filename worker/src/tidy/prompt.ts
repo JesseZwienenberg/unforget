@@ -1,11 +1,14 @@
-// The prompt that turns what speech recognition wrote down for a long recording into the text
+// The prompt that turns what speech recognition wrote down for a recording into the text
 // Jesse meant. Fixed system part; the message itself goes in the user message.
+import { MODEL } from '../sort/prompt';
 import type { Known } from './check';
 
 /**
- * Claude Sonnet, not the Haiku that does everything else: on the eval set (made-up messages full
+ * For a long recording: Claude Sonnet, not the Haiku that does everything else: on the eval set (made-up messages full
  * of misheard words, 15 Dec) it put 85 to 89 of 94 spots right, Haiku 81 to 84, and it kept more to his
- * own words. About 0.8 dollar cents for a minute of talking (shared/src/cost.ts).
+ * own words. About 0.8 dollar cents for a minute of talking (shared/src/cost.ts). A short one
+ * (up to 50 words) goes to Haiku: its misheard words were put right already (sort/misheard.ts),
+ * so it is only about the sentences.
  */
 export const TIDY_MODEL = 'claude-sonnet-5-5';
 
@@ -25,7 +28,8 @@ It stays his message, word for word. Read all of it first, so you know what he i
    List each spot in \`misheard\`: the words as they stand there, and the words he said. These sound alike, also when there are more or fewer of them. Go through the message sentence by sentence and ask of each one: would anyone say this? A long message usually has several spots.
    What could be right stays: names, unusual words, dialect, swearing, and always numbers, days and times.
 
-2. Sentences. Write the whole message in \`paragraphs\`, with the misheard words put right, and with full stops, commas, question marks and capitals. He talks on in one breath: end a sentence where a thought ends, and do not string everything together with commas. A sentence may well start with "En", "Maar", "Want" or "Dus". When a sentence only works with its words in another order, or without one of them, the full stop is in the wrong place. Capitals in the middle of the text only mean that he paused there. Start a new paragraph each time he moves on to something else, usually after three to six sentences. No headings, no lists, no markup.
+2. Sentences. Write the whole message in \`paragraphs\`, with the misheard words put right, and with full stops, commas, question marks and capitals. He talks on in one breath: end a sentence where a thought ends, and do not string everything together with commas. A sentence may well start with "En", "Maar", "Want" or "Dus". When a sentence only works with its words in another order, or without one of them, the full stop is in the wrong place. Capitals in the middle of the text only mean that he paused there. Start a new paragraph each time he moves on to something else, usually after three to six sentences. A message of one or two sentences is one paragraph. No headings, no bullets, no markup.
+   When he counts his points out loud, each point is a paragraph of its own, and the word he counted with becomes a figure with a full stop: "twee dingen voor de buurman een wanneer komt de schutting twee mag de boom weg" is the paragraphs "Twee dingen voor de buurman:", "1. Wanneer komt de schutting?" and "2. Mag de boom weg?". Often "een" is only an article ("een idee"), and "ten eerste" and "ten tweede" stay words.
 
 Everything else stays exactly as he said it, in the same order: "en", "eigenlijk", "gewoon", "een beetje", "ik denk dat", half sentences, saying something again later on, "nee wacht". Never shorten, summarise, rephrase, reorder or translate, never make it more polite or more formal, and never add anything he did not say.
 
@@ -62,6 +66,8 @@ export interface TidyInput extends Partial<Known> {
   before?: string;
   /** The message goes on after this part. */
   more?: boolean;
+  /** A short recording: the smaller model does it. */
+  short?: boolean;
 }
 
 /** What the app knows about his words, as it is told to the model. Nothing when it knows nothing. */
@@ -94,7 +100,7 @@ export function buildTidyRequest(input: TidyInput): Record<string, unknown> {
   // Only the parts of one long message follow each other fast enough to share a cached prompt.
   const parts = Boolean(input.more || input.before);
   return {
-    model: TIDY_MODEL,
+    model: input.short ? MODEL : TIDY_MODEL,
     max_tokens: answerRoom(input.text),
     // Little thinking is enough: more did not find more (eval, 15 Dec).
     output_config: { effort: 'low' },

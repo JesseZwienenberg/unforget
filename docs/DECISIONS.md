@@ -1125,3 +1125,15 @@ Ideas Jesse wants to keep. Nothing here is planned or built; give a short plan f
   - To settle in the plan: how the Worker reads the calendar (not looked into yet; reading only is enough for this idea), how he makes a rule (typed in the box, like "altijd 5 min voor padel Garmin starten", or in Settings), and what happens when a match moves or is cancelled (the reminder has to follow).
   - Needs a one-time setup step from Jesse and a new secret. The repo is public: no calendar address or event texts in it.
 - **More for Repeat and Keep reminding** (left out of the first version, 23 Dec 2026; Jesse asked why, and they are not off the table): a history of when something was done (streaks were outside the original brief; "Last done" answers "did I take it?"), "every 3 days", and counting stock ("12 pills left").
+
+## After v1: sentences in short recordings (Jesse, 25 Dec)
+
+- Jesse: a recording with two questions, counted out loud, came out without a single full stop. Is the model too weak? No: it had 48 words, and sentences were only made above 50. For a short one the model was even told to leave full stops out, so a spoken to-do would look like a typed one. That holds for a few words, not for a message of 20 seconds.
+- **Every recording of more than 10 words gets its sentences**: the same limit as for a short title, because from there on the text is something to read behind that title. Up to 10 words it still looks like something typed. The 50 words keep their other meaning (what a long message is: whole, no times from halfway).
+- The same step, prompt and check as for a long recording (`worker/src/tidy/`), also after the item is filed, so sorting gets no slower and its prompts are unchanged. Differences: **Haiku instead of Sonnet** (about $0.0004 instead of $0.004 or more; the misheard words were put right already, this is about full stops), it starts from the item's own text instead of the words as heard (those words were put right, and a time that became the reminder is gone), and the short title is not made again.
+- Not when he changed the text in the meantime (`edited_from` is set then).
+- **Points he counts out loud** ("een … twee …", "one … two …") become "1." and "2.", each a paragraph, in long recordings too. The check compares such a figure with the word he said: at least two points, 1 first, and each number must be there as a word in that place. Else the word as heard comes back. "Ten eerste" stays words.
+- The phone asks for the text 4 seconds after saving as well (was 7 at the earliest).
+- Undone from "Not done" of 16 Dec: full stops in short ones. Still not done: recordings that are already in the app.
+- New eval set `sentences` (10 made-up recordings, each asked twice).
+- Revert: clean. Texts tidied in the meantime keep their sentences; the words as heard are still in the capture.

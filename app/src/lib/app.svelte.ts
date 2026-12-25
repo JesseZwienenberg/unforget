@@ -3,7 +3,7 @@ import { createCapture } from '$shared/capture';
 import { factTitle } from '$shared/codes';
 import type { UsageReport } from '$shared/cost';
 import { ink, PALED_INK } from '$shared/fading';
-import { isLong } from '$shared/long';
+import { needsHeadline } from '$shared/headline';
 import { isAnswered } from '$shared/notify';
 import { splitPrefix } from '$shared/parse';
 import { splitPrivate } from '$shared/private';
@@ -50,8 +50,8 @@ const TOAST_MS = 6000;
 /** How long a fresh capture waits for the sorter before it is shown under its provisional list. */
 const SORT_WAIT_MS = 5000;
 const SYNC_EVERY_MS = 60_000;
-/** A long recording is tidied up on the server a few seconds after it was saved: these many seconds later the app asks for it. */
-const ASK_FOR_TIDIED_S = [7, 10, 14, 19, 26, 40];
+/** A recording is tidied up on the server a few seconds after it was saved: these many seconds later the app asks for it. */
+const ASK_FOR_TIDIED_S = [4, 7, 10, 14, 19, 26, 40];
 /** Search reads at most this many faded items from the database: in practice all of them. */
 const SEARCH_ARCHIVE_LIMIT = 10_000;
 const newId = (): string => crypto.randomUUID();
@@ -477,7 +477,7 @@ class App {
       return;
     }
     this.afterWrite();
-    if (spoken && isLong(text)) {
+    if (spoken && needsHeadline(text)) {
       for (const s of ASK_FOR_TIDIED_S) {
         setTimeout(() => {
           if (document.visibilityState === 'visible' && this.items.some((i) => i.id === item.id && !i.tidied)) this.requestSync();

@@ -120,10 +120,12 @@ with every word, on whatever list the sorter picks, with a short title on its ro
 the story make no reminder. Only a shopping list is split, up to 60 items; when that would lose
 words, the message itself is kept too (`worker/src/sort/whole.ts`). The longest text is 50,000 characters, about an hour of talking.
 
-A long message told with the mic is also tidied up, in a call of its own (`worker/src/tidy/`):
+A message told with the mic is also tidied up, in a call of its own (`worker/src/tidy/`):
 misheard words put right from the context ("een soort knop in mijn maag" becomes "knoop"),
-sentences and paragraphs made, nothing left out and nothing added. This is the one thing Claude
-Sonnet does instead of Haiku. The item is on the phone at once, with the words as heard; the
+sentences and paragraphs made, nothing left out and nothing added. Points counted out loud ("een …
+twee …") each get a line of their own, with "1." and "2." in front. A long message goes to Claude
+Sonnet, the one thing it does instead of Haiku; one of 11 to 50 words goes to Haiku, starting from
+the text it was filed with; one of up to 10 words stays as it is. The item is on the phone at once, with the words as heard; the
 tidied text follows some ten seconds later (a minute or more when the message is longer than about
 five minutes, which goes in parts). Code compares the two texts word for word
 (`worker/src/tidy/check.ts`): a change stays only where the new words sound like what was heard;
@@ -142,8 +144,8 @@ from my fixes" also turns the learned words off; deleting an item makes the app 
 A short recording (up to 50 words) has its misheard words put right before it is filed, also in a
 call of its own (`worker/src/sort/misheard.ts`): "zoetegene" becomes "zodat degene", "de vaas
 ophangen" becomes "de was ophangen". Claude Haiku does this; it thinks first, which takes a second
-or two. Code checks every change as for a long one and takes over only the words: no full stops, no
-other wording. The sorter is asked at the same time with the words as heard, and once more when
+or two. Code checks every change as for a long one and takes over only the words, no other wording; the full
+stops come after it was filed (above). The sorter is asked at the same time with the words as heard, and once more when
 something was put right. If the check fails, the item is filed as it was heard. One or two words are
 not checked, and neither is anything typed: only what the app's mic heard (`spoken`).
 
@@ -183,7 +185,7 @@ To tune the prompts (`worker/src/sort/prompt.ts`, `worker/src/headline/prompt.ts
 `worker/src/cover/prompt.ts`, `worker/src/message/prompt.ts`, `worker/src/sort/misheard.ts`,
 `worker/src/tidy/prompt.ts`, `worker/src/later/prompt.ts`, `worker/src/ask/prompt.ts`): put a label on the pull request that says which set to run against the
 real API, like `eval sorting` or `eval titles covers`. The results land in a comment on it. The sets
-are `sorting` (`evals/cases.ts`), `heard`, `titles`, `covers`, `messages`, `tidy`, `later`, `ask`, `photos` and `repeats`.
+are `sorting` (`evals/cases.ts`), `heard`, `titles`, `covers`, `messages`, `tidy`, `later`, `ask`, `photos`, `repeats` and `sentences`.
 
 These are the only tests that use the real AI and cost money: under 5 cents a run. Code holds them to
 it (`evals/budget.ts`, `scripts/eval-limit.mjs`): a run started with a label stops at 5 cents, and all
@@ -294,7 +296,9 @@ The app stores the token on the device and removes it from the address bar.
   toast says why and the phone buzzes three times.
 - A long message is tidied up by itself, seconds after it was saved: misheard words are put right
   and it gets sentences and paragraphs. Until then its full view says "Tidying up the text…".
-- In a short recording misheard words are put right too, before it lands in its list.
+- In a short recording misheard words are put right too, before it lands in its list. Longer than
+  about one line, it also gets its sentences a few seconds later.
+- Count your points out loud ("een … twee …") and each gets its own line: "1. …", "2. …".
 - Still a wrong word in something you said? Tap the text and put it right: the next recording
   knows it.
 - Something you said with the mic keeps the words as they were heard: once its text says something
@@ -365,7 +369,7 @@ device. The one deploy-time setting is the list of allowed browser origins:
 | -------------------- | ----------------------------------------------------------- |
 | GitHub Pages         | €0                                                          |
 | Cloudflare Worker+D1 | €0 (free plan: 100,000 requests and 5 million database rows read a day; the app uses a tiny fraction, and a test keeps the every-minute job from reading whole tables) |
-| Claude Haiku         | About $0.0003 per capture, twice that for a recording; capped at 300 calls/day (≈ $0.10). Short titles and cover titles are one more small call each, within the same cap; so is a word typed into "Later…" that code can't read itself, a question asked in search (about $0.0005), and a shared photo (about $0.0003 to read it, then a sorting call per note) |
+| Claude Haiku         | About $0.0003 per capture, three times that for a recording; capped at 300 calls/day (≈ $0.10). Short titles and cover titles are one more small call each, within the same cap; so is a word typed into "Later…" that code can't read itself, a question asked in search (about $0.0005), and a shared photo (about $0.0003 to read it, then a sorting call per note) |
 | Claude Sonnet        | Only for tidying up a long recording: about $0.008 a minute of talking, so ten minutes a week is about $0.35 a month. At most 40 calls a day (≈ $1.30) |
 | Speaking a capture   | €0 (Chrome's built-in speech recognition)                   |
 | Tests                | €0; only after a change to what the AI is asked a few cents, at most 10 in 24 hours (see Sorting) |

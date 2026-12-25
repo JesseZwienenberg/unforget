@@ -32,6 +32,8 @@ interface Word {
   core: string;
   /** The first word of a new paragraph (not of the text itself). */
   opens: boolean;
+  /** "1." in front of a point: the model's way to write the "een" he counted with. */
+  counts?: boolean;
 }
 
 /** The Worker may only compute for a few milliseconds, so a plain word (most are) takes the short way. */
@@ -58,6 +60,22 @@ function words(paragraphs: readonly string[]): Word[] {
     }
   }
   return out;
+}
+
+/** What he says when he counts his points out loud. */
+const COUNTED = ['een one', 'twee two', 'drie three', 'vier four', 'vijf five', 'zes six', 'zeven seven', 'acht eight', 'negen nine'].map((w) => w.split(' '));
+
+/**
+ * "1." and "2." in front of a paragraph stand for the "een" and "twee" that were heard: they are
+ * compared as those words. Only when the model numbered at least two points, 1 first. A number
+ * that he never said does not pass: see `accepts`.
+ */
+function countPoints(heard: readonly Word[], written: readonly Word[]): void {
+  const points = written.filter((w, n) => (n === 0 || w.opens) && /^[1-9]\.$/.test(w.text));
+  for (const w of points) w.counts = true;
+  if (points.length < 2 || points.some((w, n) => w.core !== String(n + 1))) return;
+  const said = new Set(heard.map((w) => w.core));
+  for (const w of points) w.core = [w.core, ...COUNTED[Number(w.core) - 1]!].find((c) => said.has(c)) ?? w.core;
 }
 
 const set = (list: string) => new Set(list.split(' '));
@@ -202,6 +220,8 @@ interface KnownSets {
  */
 function accepts(heard: readonly Word[], meant: readonly Word[], before: readonly Word[], after: readonly Word[], midSentence: boolean, known: KnownSets): boolean {
   const [was, now] = [joined(heard), joined(meant)];
+  // A point gets a number only where he said that number.
+  if (meant.some((w) => w.counts)) return false;
   // Only spaces or hyphens: "test omgeving" and "testomgeving". Or exactly what he put right before.
   if (was === now || known.corrected.has(`${was} ${now}`)) return true;
   if (!meant.length) {
@@ -245,7 +265,7 @@ function accepts(heard: readonly Word[], meant: readonly Word[], before: readonl
  * them: in another place it can say something else.
  */
 function shuffled(heard: readonly Word[], meant: readonly Word[], opens: boolean): boolean {
-  if (heard.length > 6 || meant.length > 6 || heard.some((w) => NOT.has(w.core) || isNumber(w.core))) return false;
+  if (heard.length > 6 || meant.length > 6 || meant.some((w) => w.counts) || heard.some((w) => NOT.has(w.core) || isNumber(w.core))) return false;
   const letters = (list: readonly Word[]) => [...joined(list)].sort().join('');
   const sorted = (list: readonly Word[]) => only(list, () => true);
   return letters(heard) === letters(meant) && (opens || sorted(heard) !== sorted(meant));
@@ -321,6 +341,7 @@ interface Spot {
 export function checked(heard: string, paragraphs: readonly string[], { names, corrected }: Known = NOTHING_KNOWN): Checked {
   const a = words([heard]);
   const b = words(paragraphs);
+  countPoints(a, b);
   const known: KnownSets = { names: new Set(names.flatMap((n) => n.split(/\s+/)).map(coreOf)), corrected: new Set(corrected.map(([was, now]) => `${lettersOf(was)} ${lettersOf(now)}`)) };
   const nothing: Checked = { text: null, fixed: [], refused: [], starts: [] };
   if (!a.length || !b.length) return nothing;
@@ -355,7 +376,8 @@ export function checked(heard: string, paragraphs: readonly string[], { names, c
   /** Puts words as heard in the place of the model's words `from` up to `to`, with its marks around them. */
   const putBack = (was: readonly Word[], first: number, from: number, to: number) => {
     const now = b.slice(from, to);
-    const last = now[now.length - 1]?.text ?? '';
+    // The full stop of "1." closes no sentence.
+    const last = now[now.length - 1]?.counts ? '' : (now[now.length - 1]?.text ?? '');
     if (!was.length) {
       // Words he never said. When they closed a sentence, the word before them closes it now.
       if (ends(last) && !ended()) out[out.length - 1]!.text = out[out.length - 1]!.text.replace(/[,;:\s–—-]+$/, '') + tail(last);
