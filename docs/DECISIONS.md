@@ -1135,5 +1135,5 @@ Ideas Jesse wants to keep. Nothing here is planned or built; give a short plan f
 - **Points he counts out loud** ("een … twee …", "one … two …") become "1." and "2.", each a paragraph, in long recordings too. The check compares such a figure with the word he said: at least two points, 1 first, and each number must be there as a word in that place. Else the word as heard comes back. "Ten eerste" stays words.
 - The phone asks for the text 4 seconds after saving as well (was 7 at the earliest).
 - Undone from "Not done" of 16 Dec: full stops in short ones. Still not done: recordings that are already in the app.
-- New eval set `sentences` (10 made-up recordings, each asked twice).
+- New eval set `sentences` (10 made-up recordings, each asked twice). Result: 20 of 20, no word changed, about 2.3 seconds and $0.0004 each. The five long recordings of `tidy`: 26 of 28 spots right, nothing lost.
 - Revert: clean. Texts tidied in the meantime keep their sentences; the words as heard are still in the capture.
