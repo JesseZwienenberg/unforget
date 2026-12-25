@@ -11,7 +11,7 @@ import { HEADLINE_TOOL_NAME } from '../src/headline/prompt';
 import worker, { runCron } from '../src/index';
 import { sortCapture } from '../src/sort/apply';
 import { InvalidOutput } from '../src/sort/output';
-import { TOOL_NAME } from '../src/sort/prompt';
+import { MODEL, TOOL_NAME } from '../src/sort/prompt';
 import { sync } from '../src/sync';
 import { MAX_TIDY_TRIES, tidyPending, type TidyDeps } from '../src/tidy/apply';
 import { parseTidyOutput } from '../src/tidy/output';
@@ -165,6 +165,8 @@ const pull = (since = 0, minute = 50) => sync(db.d1, { since, captures: [], item
 const find = async (id: string) => (await pull()).items.find((i) => i.id === id)!;
 const state = (captureId: string) => db.raw.prepare('SELECT tidy, tidy_tries, tidy_next_at FROM captures WHERE id = ?').get(captureId) as Record<string, unknown>;
 
+const filed = (title: string, list = 'thoughts') => ({ title, list, topic: null, remindAt: null, dueAt: null, grocery: null, confidence: 0.9 });
+
 /** A capture that was sorted: one item on `list`, or what `items` says. */
 async function record(text: string, { spoken = true, list = 'thoughts', items, minute = 1 }: { spoken?: boolean; list?: string; items?: object[]; minute?: number } = {}): Promise<Item> {
   const { capture, item } = createCapture(text, 'typed', at(minute), S, newId);
@@ -212,9 +214,9 @@ describe('tidying a long recording', () => {
     expect(await find(item.id)).toMatchObject({ list, title: TITLE, tidied: TIDY });
   });
 
-  it('leaves everything else alone: typed, short, a code, a list of groceries', async () => {
+  it('leaves everything else alone: typed, a few words, a code, a list of groceries', async () => {
     await record(HEARD, { spoken: false });
-    await record('ik moet de vaas nog ophangen en dan de kinderen ophalen');
+    await record('ik moet de was nog ophangen en dan koken', { items: [filed('Ik moet de was nog ophangen en dan koken')] });
     await record(HEARD, { list: 'info' });
     const grocery = (name: string) => ({ title: name, list: 'groceries', remindAt: null, dueAt: null, grocery: { canonicalName: name, displayName: name, quantity: null, section: 'Food' }, confidence: 0.9 });
     const products = Array.from({ length: 55 }, (_, i) => `product${i}`);
@@ -264,6 +266,52 @@ describe('tidying a long recording', () => {
     const broken = { ...tidyDeps(), titler: async () => Promise.reject(new Error('Anthropic API 529')) };
     await tidyPending(broken, 2, 1000);
     expect(await find(other.id)).toMatchObject({ headline: 'De volle schuur', tidied: TIDY });
+  });
+});
+
+describe('a short recording', () => {
+  const SAID = 'twee dingen voor de buurman een wanneer komt de nieuwe schutting twee mag de boom dan ook weg want die staat in de weg';
+  const POINTS = ['Twee dingen voor de buurman:', '1. Wanneer komt de nieuwe schutting?', '2. Mag de boom dan ook weg? Want die staat in de weg.'];
+  beforeEach(() => {
+    answer = () => ({ misheard: [], paragraphs: POINTS });
+  });
+
+  it('gets its sentences too, from the smaller model; its short title stays', async () => {
+    const item = await record(SAID);
+    db.raw.prepare("UPDATE items SET headline = 'Schutting en boom' WHERE id = ?").run(item.id);
+    const before = await usageReport(db.d1, S, at(5));
+    expect(await tidyPending(tidyDeps(), 2, 1000)).toMatchObject({ tidied: 1 });
+    expect(asked).toEqual([{ text: item.title, names: [], corrected: [], short: true }]);
+    expect(titled).toEqual([]);
+    expect(await find(item.id)).toMatchObject({ title: item.title, tidied: POINTS.join('\n\n'), headline: 'Schutting en boom' });
+    expect(state(item.captureId!)).toMatchObject({ tidy: 0 });
+    const after = await usageReport(db.d1, S, at(5));
+    expect(after.today.calls - before.today.calls).toBe(1);
+    expect(after.today.costUsd - before.today.costUsd).toBeCloseTo((2000 * 0.1 + 400 * 0.5) / 1e6, 8);
+    expect(db.raw.prepare('SELECT tidy_calls FROM llm_usage').get()).toMatchObject({ tidy_calls: 0 });
+  });
+
+  it('starts from the text it was filed with: the time that became its reminder stays away', async () => {
+    const title = 'Sanne vragen of de sleutel al terug is en of ze zondag mee wil naar de markt';
+    const item = await record(`om 5 uur ${title}`, { items: [{ ...filed(title, 'personal'), remindAt: '2026-12-16T17:00' }] });
+    answer = () => ({ paragraphs: [`${title}.`] });
+    await tidyPending(tidyDeps(), 2, 1000);
+    expect(asked[0]!.text).toBe(title);
+    expect(await find(item.id)).toMatchObject({ title, remindAt: item.remindAt, tidied: `${title}.` });
+  });
+
+  it('not when he changed the text before it was its turn', async () => {
+    const item = await record(SAID);
+    const updatedAt = at(4).toISOString();
+    await sync(db.d1, { since: 0, captures: [], items: [{ ...item, title: `${item.title} en snel`, updatedAt }], settings: null }, at(4));
+    expect(await tidyPending(tidyDeps(), 2, 1000)).toMatchObject({ tidied: 0, none: 1 });
+    expect(asked).toEqual([]);
+  });
+
+  it('goes to the model that can’t be forced either, with the same request', () => {
+    const [short, long] = [buildTidyRequest({ text: SAID, short: true }), buildTidyRequest({ text: SAID })];
+    expect(short).toEqual({ ...long, model: MODEL });
+    expect(long.model).toBe(TIDY_MODEL);
   });
 });
 

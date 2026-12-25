@@ -77,7 +77,7 @@ const CRON_SORT_MAX = 3;
 /** Short titles, cover titles for private items, and messages: a few inside the sync request, the rest on the cron. */
 const INLINE_EXTRA_MS = 2500;
 const CRON_EXTRA_MS = 15_000;
-/** Long recordings. Once a sync request has been answered, Cloudflare gives what is left 30 seconds. */
+/** Recordings. Once a sync request has been answered, Cloudflare gives what is left 30 seconds. */
 const AFTER_SYNC_TIDY_MS = 20_000;
 const CRON_TIDY_MS = 60_000;
 
@@ -143,7 +143,7 @@ async function handleSync(request: Request, env: Env, ctx: ExecutionContext | un
     ]);
     changed ||= Boolean(titles?.titled) || Boolean(covers?.covered) || Boolean(messages?.written);
   }
-  // A long recording is tidied up once the phone has its answer; the phone asks again for it.
+  // A recording is tidied up once the phone has its answer; the phone asks again for it.
   // Next to other captures there is no room for it: then the cron does it.
   if (settings && ctx && fresh.length === 1 && fresh[0]!.spoken) {
     ctx.waitUntil(

@@ -17,9 +17,10 @@ SELECT
   json_extract(j.value, '$.capturedAt'),
   json_extract(j.value, '$.source'),
   CASE WHEN json_extract(j.value, '$.spoken') = 1 THEN 1 ELSE 0 END,
-  -- A long recording is tidied up after sorting. The exact rule (more than 50 words) is for the
-  -- code that does it; this keeps the short ones out.
-  CASE WHEN json_extract(j.value, '$.spoken') = 1 AND length(json_extract(j.value, '$.text')) > 200 THEN 1 ELSE 0 END,
+  -- A recording is tidied up after sorting. The exact rule (more than 10 words) is for the code
+  -- that does it; counting spaces keeps the ones of a few words out.
+  CASE WHEN json_extract(j.value, '$.spoken') = 1
+    AND length(json_extract(j.value, '$.text')) - length(replace(json_extract(j.value, '$.text'), ' ', '')) >= 10 THEN 1 ELSE 0 END,
   'pending',
   json_extract(j.value, '$.updatedAt'),
   json_extract(j.value, '$.deletedAt'),

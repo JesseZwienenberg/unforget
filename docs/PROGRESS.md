@@ -101,6 +101,8 @@ Left out for now: the "seeing Anouk" link (a reminder that mentions a topic also
 
 - Something with a time is never a grocery (Jesse's report, 24 Dec: "8:30 folie kopen" landed on the grocery list). It is a Personal to-do with its reminder; by code, the prompt is unchanged. Waiting for Jesse's phone test.
 
+- Sentences in short recordings (Jesse's report, 25 Dec: a recording with two questions, counted "een … twee …", came out as one string of words). It had 48 words, and only recordings of more than 50 got sentences, so the model was never asked. Now every recording of more than 10 words gets them, a few seconds after it is saved; points counted out loud become "1." and "2.", each on its own line, also in long recordings. PR #105. Eval `sentences` 20 of 20 (0.8 cents), `tidy` 26 of 28. Recordings already in the app stay as they are. Waiting for Jesse's phone test.
+
 ## Ideas Jesse picked (14 Dec 2026)
 
 From a brainstorm of about 100 ideas, 24 were kept and Jesse picked nine. Picked means "I like these", not "go": nothing is built yet. Small ones (S) can be built when he says which; for the bigger ones (M) give the short plan first and wait for his go. The full write-up with mockups (Ink that fades, Next up) is the Claude doc "Unforget: next-level ideas": https://claude.ai/artifact/CH1Ct1EKqvLDL8H83JnrTG

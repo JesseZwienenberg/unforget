@@ -34,6 +34,38 @@ describe('full stops, capitals and paragraphs', () => {
   });
 });
 
+describe('points he counted out loud', () => {
+  const heard = 'ik heb een paar vragen voor de buurman een Hoe hoog wordt de schutting twee mag de boom dan ook weg want daar zit geen leven meer in';
+  const points = 'Ik heb een paar vragen voor de buurman:\n\n1. Hoe hoog wordt de schutting?\n\n2. Mag de boom dan ook weg? Want daar zit geen leven meer in.';
+
+  it('get a figure in the place of the word', () => {
+    expect(tidy(heard, points)).toMatchObject({ text: points, fixed: [], refused: [] });
+    const english = 'two things one the roof leaks two the door is stuck';
+    expect(tidy(english, 'Two things:\n\n1. The roof leaks.\n\n2. The door is stuck.').text).toBe('Two things:\n\n1. The roof leaks.\n\n2. The door is stuck.');
+    const figures = 'twee dingen 1 de dakgoot lekt 2 de deur klemt';
+    expect(tidy(figures, 'Twee dingen:\n\n1. De dakgoot lekt.\n\n2. De deur klemt.').text).toBe('Twee dingen:\n\n1. De dakgoot lekt.\n\n2. De deur klemt.');
+  });
+
+  it('a message that begins with the first one', () => {
+    expect(tidy('een de dakgoot lekt twee de deur klemt', '1. De dakgoot lekt.\n\n2. De deur klemt.').text).toBe('1. De dakgoot lekt.\n\n2. De deur klemt.');
+  });
+
+  it('may stay words', () => {
+    const written = points.replace('1. Hoe', 'Eén: hoe').replace('2. Mag', 'Twee: mag');
+    expect(tidy(heard, written).text).toBe(written);
+  });
+
+  it('a figure for something he did not count goes', () => {
+    // He never numbered them.
+    expect(tidy('de dakgoot lekt en de deur klemt', '1. De dakgoot lekt.\n\n2. En de deur klemt.').text).toBe('De dakgoot lekt.\n\nEn de deur klemt.');
+    expect(tidy('ten eerste de dakgoot lekt ten tweede de deur klemt', '1. Ten eerste: de dakgoot lekt.\n\n2. Ten tweede: de deur klemt.').text).toBe('Ten eerste: de dakgoot lekt.\n\nTen tweede: de deur klemt.');
+    // "Een" is an article here.
+    expect(tidy(`een schutting kopen ${AROUND}`, `1. Schutting kopen ${AROUND}`).text).toBe(`Een schutting kopen ${AROUND}`);
+    // Another word in its place comes back.
+    expect(tidy(`en hoe hoog wordt het twee mag de boom weg ${AROUND}`, `1. Hoe hoog wordt het?\n\n2. Mag de boom weg ${AROUND}`).text).toBe(`En hoe hoog wordt het?\n\n2. Mag de boom weg ${AROUND}`);
+  });
+});
+
 describe('words put right', () => {
   it.each([
     ['a word that sounds like the right one', 'ik moet de vaas nog ophangen', 'ik moet de was nog ophangen', 'vaas → was'],

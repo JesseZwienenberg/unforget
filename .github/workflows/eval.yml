@@ -12,6 +12,7 @@ name: Eval
 #   ask       about 1 cent   evals/ask.ts    questions typed in search ("Ask Unforget")
 #   photos    under 1 cent   evals/photos.ts made-up photos shared to the app ("Photo to items")
 #   repeats   under 1 cent   evals/repeats.ts  "elke ochtend …, blijf herinneren"
+#   sentences under 1 cent   evals/sentences.ts  full stops and counted points in short recordings
 #
 # It never runs on its own:
 # - with a label on a pull request that says which sets, like "eval sorting" or "eval titles covers".
@@ -23,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       sets:
-        description: 'Which sets: sorting, heard, titles, covers, messages, tidy, later, ask, photos, repeats'
+        description: 'Which sets: sorting, heard, titles, covers, messages, tidy, later, ask, photos, repeats, sentences'
         default: sorting
       cents:
         description: 'Stop at this many dollar cents (25 for all long recordings)'

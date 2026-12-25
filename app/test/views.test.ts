@@ -671,7 +671,7 @@ describe('what was literally heard', () => {
   });
 });
 
-describe('a long recording that is being tidied up', () => {
+describe('a recording that is being tidied up', () => {
   const text = 'ik wil nog iets zeggen over de vakantie en over nog veel meer '.repeat(6).trim();
   const fresh = item(text);
   const capture = { text, spoken: true, capturedAt: fresh.createdAt };
@@ -682,6 +682,11 @@ describe('a long recording that is being tidied up', () => {
     expect(busy()).toBe(true);
     expect(busy({ list: 'thoughts', provisional: false })).toBe(true);
     expect(busy({ tidied: 'Ik wil nog iets zeggen.' })).toBe(false);
+  });
+
+  it('a short one too, when it is longer than a line', () => {
+    const said = 'twee dingen voor de buurman een wanneer komt de schutting twee mag de boom weg';
+    expect(busy({ title: item(said).title }, 0.2, { ...capture, text: said })).toBe(true);
   });
 
   it('stops saying so after a few minutes, later for a very long one', () => {
