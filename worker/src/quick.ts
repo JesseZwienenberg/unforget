@@ -36,7 +36,7 @@ export function savedLine(items: Item[], settings: Settings, now: Date): string 
   const name = (i: Item) => clip(coverOf(i) ?? shortTitleOf(i) ?? textOf(i), MAX_NAME);
   const [first] = items;
   // The same grocery again: no new line, the quantity of the one there went up.
-  if (!first) return 'Saved → Groceries · already on the list, quantity raised';
+  if (!first) return 'Saved → Shopping · already on the list, quantity raised';
   if (items.length > 1) return `Saved → ${items.length} items · ${items.map(name).join(' · ')}`;
   const when = first.remindAt ? ` · ⏰ ${formatWhen(first.remindAt, settings.timeZone, now)}${againText(first)}` : '';
   const topic = (first.list === 'thoughts' || first.list === 'info') && first.topic ? ` › ${first.topic}` : '';

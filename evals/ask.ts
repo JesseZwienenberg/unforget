@@ -31,8 +31,8 @@ export const ASK_ITEMS: AskItem[] = [
   { id: 'padel', list: 'Thoughts', topic: 'Padel', text: 'Bij de backhand eerder indraaien, tip van de trainer', added: '2026-12-05' },
   { id: 'idea', list: 'Thoughts', text: 'I think a standing desk would help with my back in the afternoon', added: '2026-12-12' },
   { id: 'restaurant', list: 'Thoughts', text: 'Restaurant De Kas schijnt heel goed te zijn, tip van Demi', added: '2026-11-28' },
-  { id: 'milk', list: 'Groceries', text: 'Havermelk', added: '2026-12-18' },
-  { id: 'coffee', list: 'Groceries', text: 'Koffiebonen', added: '2026-12-14', status: 'done' },
+  { id: 'milk', list: 'Shopping', text: 'Havermelk', added: '2026-12-18' },
+  { id: 'coffee', list: 'Shopping', text: 'Koffiebonen', added: '2026-12-14', status: 'done' },
   { id: 'train', list: 'Personal', text: 'Treinkaartjes Antwerpen boeken voor het weekend van 16 januari', added: '2026-12-06' },
 ];
 

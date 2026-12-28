@@ -1,7 +1,7 @@
 # Unforget
 
 A one-box capture app for one person. Type anything, in Dutch or English, press enter, done.
-The app splits it into items, files them under Work, Personal or Groceries (or keeps them
+The app splits it into items, files them under Work, Personal or Shopping (or keeps them
 as Thoughts, grouped by topic, or as Info to look up later), and turns any time it finds into
 a reminder. Nothing needs
 organising: items with a time remind you, items without one quietly fade away.
@@ -97,12 +97,12 @@ times a day (make two items), "every first Monday". Such an item does not repeat
 ## Sorting
 
 New captures are sorted on the server by Claude Haiku (`claude-haiku-5-5`): filed under Work,
-Personal, Groceries, Thoughts or Info, titles cleaned (never translated), times
+Personal, Shopping, Thoughts or Info, titles cleaned (never translated), times
 extracted, groceries given a canonical name, quantity and section. Only groceries are split, one
 item per product; everything else in a capture is one item, however many sentences or tasks it
 holds, and code makes sure of that (`worker/src/sort/one.ts`). Something with a time, a day or a
 deadline is never a grocery: "8:30 folie kopen" is a Personal to-do (`worker/src/sort/timed.ts`),
-unless the Groceries prefix is in front. Words written to someone ("Bram
+unless the Shopping prefix is in front. Words written to someone ("Bram
 sorry voor gisteren, …") are a thought for that person; with a verb ("Bram vragen …") a to-do. A thought gets a topic,
 reusing the topics you already have (they are sent along with the capture), and keeps your
 exact words, except the time the sorter turned into its reminder ("Om 5 uur Demi vragen …"
@@ -195,7 +195,7 @@ other tests (`npm run check`, the checks on a pull request, the deploy) use made
 
 Nothing lives forever untouched. Every night at 03:00 local time the Worker archives items
 whose time is up: undated Personal items after 14 days, undated Work items and thoughts after
-30, and overdue items 7 days after their time. Groceries, starred items and
+30, and overdue items 7 days after their time. Shopping, starred items and
 reminders that keep reminding or repeat stay until ticked off, and Info never fades. You can see it coming: an undated Personal, Work or Thoughts
 row is drawn paler the longer it goes untouched, down to about half strength on its last day.
 Open a paled row and it is back at full strength with a fresh clock. Archived is never
@@ -224,7 +224,7 @@ The app stores the token on the device and removes it from the address bar.
 ## Using it
 
 - Type and press enter. `w `, `p `, `g `, `t ` or `c ` at the start files it under Work, Personal,
-  Groceries, Thoughts or Info; without a prefix the sorter decides (Personal if it can't).
+  Shopping, Thoughts or Info; without a prefix the sorter decides (Personal if it can't).
 - **Info** is for things to look up later: a parking code, a Wi-Fi password, a number plate.
   `c schoenmaat Demi 38` keeps it; `c Kantoor: printer staat op 2` groups it under Kantoor.
   It is filed on the phone (never sent to the sorter), kept word for word and never fades.
@@ -327,7 +327,7 @@ The app stores the token on the device and removes it from the address bar.
   from 3 days before.
   The house at the top left takes you there from anywhere; its badge counts what is overdue or
   due today.
-- Tap the tabs above the box (Personal, Work, Groceries, Thoughts, Info) or swipe sideways to
+- Tap the tabs above the box (Personal, Work, Shopping, Thoughts, Info) or swipe sideways to
   move between them; Home comes first when swiping.
 - The back gesture closes what is open: a sheet, then search, then a list tab (back to Home).
   On Home it leaves the app.
@@ -355,7 +355,7 @@ at the bottom of [docs/SETUP.md](docs/SETUP.md).
 
 Tap the dot in the top right → **Open settings**. Everything there (vague times, time zone,
 digest time and days, fading periods, notification buttons, snooze options, prefixes,
-grocery sections, sorting and its daily limit) is saved on the server and synced to every
+shopping sections, sorting and its daily limit) is saved on the server and synced to every
 device. The one deploy-time setting is the list of allowed browser origins:
 `ALLOWED_ORIGINS` in `worker/wrangler.jsonc`.
 

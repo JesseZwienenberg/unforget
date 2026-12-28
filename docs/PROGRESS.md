@@ -225,6 +225,8 @@ Home: "Coming up" (next 7 days, soonest first), and repeating items only on thei
 
 New idea, only written down (Jesse, 21 Dec): a Google Calendar link, with standing reminders around events ("5 minutes before padel: start Garmin"). See "Later" in DECISIONS.md; plan first, and only when he asks.
 
+The Groceries list is called Shopping on screen (Jesse, 28 Dec); in the data and code it is still `groceries`. Waiting for his phone test. To suggest, ask first: other things to buy ("schroevendraaier") on Shopping too.
+
 ## Useful commands
 
 - Test with the real AI (costs money): put a label on a pull request that says which sets, like `eval sorting` (4 cents; since 17 Dec the 5-cent limit leaves its last case unasked), `eval heard` (3), `eval tidy` (4) or `eval titles covers messages` (1). The report comes back as a comment; remove and add the label to run it again. A run stops at 5 cents and all together at 10 in 24 hours. Need more, for example to compare models? Ask Jesse first, with the amount; he starts it himself (Actions → Eval → Run workflow).

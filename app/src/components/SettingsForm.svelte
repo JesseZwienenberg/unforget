@@ -24,7 +24,7 @@
     { key: 'personalDays', label: 'Personal, no date', help: 'days untouched' },
     { key: 'workDays', label: 'Work, no date', help: 'days untouched' },
     { key: 'overdueDays', label: 'Overdue', help: 'days after its time' },
-    { key: 'groceriesDays', label: 'Groceries', help: 'days untouched' },
+    { key: 'groceriesDays', label: 'Shopping', help: 'days untouched' },
     { key: 'thoughtsDays', label: 'Thoughts, no date', help: 'days untouched' },
   ];
 
@@ -142,9 +142,9 @@
   </section>
 
   <section>
-    <h3>Grocery sections</h3>
+    <h3>Shopping sections</h3>
     <p class="muted">One per line, in the order you walk through the shop.</p>
-    <textarea bind:value={sections} rows="8" aria-label="Grocery sections" spellcheck="false"></textarea>
+    <textarea bind:value={sections} rows="8" aria-label="Shopping sections" spellcheck="false"></textarea>
   </section>
 
   <section>

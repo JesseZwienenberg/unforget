@@ -548,7 +548,7 @@ class App {
     const items = this.items.filter((i) => i.captureId === toast.captureId).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
     const first = items.find((i) => i.id === toast.itemId) ?? items[0];
     const text = !first
-      ? 'Saved → Groceries · already on the list, quantity raised'
+      ? 'Saved → Shopping · already on the list, quantity raised'
       : items.length === 1
         ? this.savedText(first)
         : `Saved → ${items.length} items · ${[first, ...items.filter((i) => i !== first)].map((i) => shownText(i, this.showPrivate)).join(' · ')}`;
