@@ -10,7 +10,8 @@ export const ALL_LISTS: readonly ListId[] = ['work', 'personal', 'groceries', 't
  */
 export type VisibleList = ListId;
 export const LISTS: readonly VisibleList[] = ['personal', 'work', 'groceries', 'thoughts', 'info'];
-export const LIST_NAMES: Record<ListId, string> = { work: 'Work', personal: 'Personal', groceries: 'Groceries', thoughts: 'Thoughts', info: 'Info' };
+/** The names on screen. The Shopping list is still `groceries` in the data and the code (Jesse, 28 Dec): renaming it there would mean rewriting data. */
+export const LIST_NAMES: Record<ListId, string> = { work: 'Work', personal: 'Personal', groceries: 'Shopping', thoughts: 'Thoughts', info: 'Info' };
 /** Longest topic name a thought can have ("Anouk", "Padel"). */
 export const MAX_TOPIC_LENGTH = 60;
 

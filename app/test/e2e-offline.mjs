@@ -156,7 +156,7 @@ try {
   await page.waitForTimeout(450);
   await expectTab('Home', 'letting go a third of the way');
 
-  // The order after Home: Personal, Work, Groceries, Thoughts, Info.
+  // The order after Home: Personal, Work, Shopping, Thoughts, Info.
   await swipe(-230, 8, { steps: 30, hold: 200 });
   await expectTab('Personal', 'a slow drag past 40%');
   await swipe(-90, -6, { steps: 4 });

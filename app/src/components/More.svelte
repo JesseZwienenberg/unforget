@@ -115,7 +115,7 @@
 
   <section>
     <h3>Settings</h3>
-    <p class="muted">Times, digest, fading, prefixes, grocery sections, sorting and export.</p>
+    <p class="muted">Times, digest, fading, prefixes, shopping sections, sorting and export.</p>
     <button
       type="button"
       onclick={() => {

@@ -243,7 +243,7 @@ try {
   if (!(await phone.box.evaluate((el) => el === document.activeElement))) throw new Error('half-typed text lost the box after leaving the app');
   await phone.box.fill('');
   await phone.capture('G Ketchup');
-  await phone.page.getByText('Saved → Groceries · Ketchup').waitFor({ timeout: 5000 });
+  await phone.page.getByText('Saved → Shopping · Ketchup').waitFor({ timeout: 5000 });
   await phone.capture('w kwartaalcijfers nakijken');
   await phone.status.getByText('Offline · 6 waiting').waitFor({ timeout: 5000 });
   await see(phone.page, 'Oven uit'); // has a reminder today, so it is pinned on Home
@@ -252,7 +252,7 @@ try {
   step('phone: still there after closing and reopening offline');
   await phone.page.reload();
   await see(phone.page, 'Oven uit');
-  await phone.tab('Groceries');
+  await phone.tab('Shopping');
   await see(phone.page, 'Ketchup');
   await phone.tab('Work');
   await see(phone.page, 'Kwartaalcijfers nakijken');
@@ -275,7 +275,7 @@ try {
   await laptop.page.goto(SETUP);
   await laptop.synced();
   await see(laptop.page, 'Oven uit');
-  await laptop.tab('Groceries');
+  await laptop.tab('Shopping');
   await see(laptop.page, 'Ketchup');
 
   step('laptop: ticks the grocery; phone shows it under Recent after syncing');
@@ -284,7 +284,7 @@ try {
   await laptop.synced();
   await phone.page.reload();
   await phone.synced();
-  await phone.tab('Groceries');
+  await phone.tab('Shopping');
   await phone.page.locator('.recent button', { hasText: 'Ketchup' }).waitFor({ timeout: 10000 });
 
   step('phone: re-add from Recent');
@@ -522,7 +522,7 @@ try {
   // While the model works, the toast names no list and the item is not in any list tab yet.
   await phone.page.getByText('Sorting… · Tap to fix').waitFor({ timeout: 5000 });
   await phone.page.getByText('Saved → 3 items · Melk · Brood · Tandarts bellen').waitFor({ timeout: 10000 });
-  await phone.tab('Groceries');
+  await phone.tab('Shopping');
   await phone.page.getByRole('heading', { name: 'Food' }).waitFor({ timeout: 5000 });
   if (await phone.page.getByRole('heading', { name: 'Dairy & eggs' }).count()) throw new Error('an old section is still shown');
   await phone.page.getByLabel('Mark done: Melk').waitFor({ timeout: 5000 });
@@ -535,12 +535,12 @@ try {
   step('smart sorting: the same grocery again raises the quantity instead of adding a line');
   await phone.capture('sorteer melk, brood en maandag tandarts bellen');
   await phone.synced();
-  await phone.tab('Groceries');
+  await phone.tab('Shopping');
   await phone.page.getByLabel('Mark done: Melk × 2').waitFor({ timeout: 10000 });
   if ((await phone.page.getByLabel(/^Mark done: Melk/).count()) !== 1) throw new Error('duplicate grocery line');
 
   step('renaming a sorted grocery changes what the list shows');
-  await phone.tab('Groceries');
+  await phone.tab('Shopping');
   await phone.page.locator('li', { hasText: 'Brood' }).locator('button.body').click();
   const rename = phone.page.getByRole('dialog', { name: 'Fix item' });
   await rename.getByLabel('Title', { exact: true }).fill('volkoren brood');
@@ -551,7 +551,7 @@ try {
   await phone.synced();
   await phone.page.reload();
   await phone.synced();
-  await phone.tab('Groceries');
+  await phone.tab('Shopping');
   await phone.page.getByLabel('Mark done: Volkoren brood × 2').waitFor({ timeout: 5000 });
 
   step('the edit sheet moves a grocery to another section, and it stays there');
@@ -569,7 +569,7 @@ try {
   if ((await sectionOnServer('Volkoren brood')) !== 'Household') throw new Error('the section did not reach the server');
   await phone.page.reload();
   await phone.synced();
-  await phone.tab('Groceries');
+  await phone.tab('Shopping');
   await under('Household').getByLabel('Mark done: Volkoren brood × 2').waitFor({ timeout: 5000 });
   // And back to Food, so the rest of the test sees the list as before.
   await phone.page.locator('li', { hasText: 'Volkoren brood' }).locator('button.body').click();
@@ -646,13 +646,13 @@ try {
 
   step('settings: a changed prefix and grocery order work at once and reach the laptop');
   await phone.settings.getByLabel('Work', { exact: true }).fill('j');
-  await phone.settings.getByLabel('Grocery sections').fill('Other\nFood');
+  await phone.settings.getByLabel('Shopping sections').fill('Other\nFood');
   await phone.saveSettings();
   await phone.page.getByText('Settings saved').waitFor({ timeout: 5000 });
   await phone.capture('j kantoor bellen');
   await phone.page.getByText('Saved → Work · Kantoor bellen').waitFor({ timeout: 5000 });
   await phone.synced();
-  await phone.tab('Groceries');
+  await phone.tab('Shopping');
   const headings = await phone.page.locator('main h2').allInnerTexts();
   if (headings.slice(0, 2).join('|').toLowerCase() !== 'other|food') throw new Error(`grocery sections out of order: ${headings}`);
   await laptop.page.reload();
@@ -1330,7 +1330,7 @@ try {
   await phone.page.locator('li', { hasText: 'Fiets naar de maker' }).waitFor({ timeout: 5000 });
   await phone.page.locator('main li', { hasText: 'Oven uit' }).waitFor({ timeout: 5000 });
   await phone.page.locator('main li', { hasText: 'Taart bestellen voor zaterdag' }).waitFor({ timeout: 5000 }); // has a deadline ahead: never fades early
-  await phone.tab('Groceries');
+  await phone.tab('Shopping');
   await phone.page.getByLabel(/^Mark done: Melk/).waitFor({ timeout: 5000 }); // groceries never fade
 
   step('share target: shared text is saved as a capture');

@@ -97,7 +97,7 @@ describe('the line on the notification', () => {
   it('reads like the toast in the app', () => {
     expect(savedLine([item({ title: 'Bel de garage', list: 'work' })], S, NOW)).toBe('Saved → Work · Bel de garage');
     expect(savedLine([item({ title: 'Wifi: Gast-2026', list: 'info', topic: 'Kantoor' })], S, NOW)).toBe('Saved → Info › Kantoor · Wifi: Gast-2026');
-    expect(savedLine([], S, NOW)).toBe('Saved → Groceries · already on the list, quantity raised');
+    expect(savedLine([], S, NOW)).toBe('Saved → Shopping · already on the list, quantity raised');
     expect(savedLine([item({ title: 'a'.repeat(200) })], S, NOW).length).toBeLessThan(110);
   });
 });

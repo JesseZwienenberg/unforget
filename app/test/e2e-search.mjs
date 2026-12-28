@@ -146,8 +146,8 @@ try {
   if (await page.getByRole('navigation').getByRole('button', { name: /^Home/ }).count()) throw new Error('Home is still a tab above the box');
   await page.waitForFunction(() => history.state?.unforgetDepth === 1); // on Work
   await page.getByRole('navigation').getByRole('button', { name: 'Personal' }).tap();
-  await page.getByRole('navigation').getByRole('button', { name: 'Groceries' }).tap();
-  await heading('Groceries');
+  await page.getByRole('navigation').getByRole('button', { name: 'Shopping' }).tap();
+  await heading('Shopping');
   if ((await depth()) !== 1) throw new Error(`three list tabs made ${await depth()} history entries instead of 1`);
   await back();
   await heading('Home');

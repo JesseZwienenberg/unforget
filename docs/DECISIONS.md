@@ -1116,6 +1116,17 @@ His question: something so he does not forget his medication, that keeps bugging
 - A repeating item is on Home only when it is due today or overdue; a monthly one from 3 days before (Jesse: "a few days"). Also when it is starred. Its own tab always shows it, and reminders and the digest are unchanged.
 - Revert: clean. Only what Home shows changed.
 
+## After v1: Groceries is called Shopping (Jesse, 28 Dec)
+
+He finds that the name fits what the list is for better.
+
+- Only the name on screen changed: the tab, the list choice, rows, toasts, notifications and Settings ("Shopping sections"). `LIST_NAMES` in `shared/src/types.ts` holds it.
+- In the data, the API and the code the list is still `groceries`. Renaming it there means rewriting every item, and an older app on the phone would not know the new name.
+- What goes on the list is unchanged: supermarket and drugstore products. Other things to buy ("schroevendraaier") stay Personal to-dos, as he chose on 2 Dec. The sorting prompt is untouched.
+- The prefix stays `g`: his fingers know it, and it can be changed in Settings.
+- Earlier entries that say Groceries mean this list.
+- Revert: clean.
+
 ## Later
 
 Ideas Jesse wants to keep. Nothing here is planned or built; give a short plan first and wait for his go.
