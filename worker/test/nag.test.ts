@@ -4,6 +4,8 @@ import { createCapture } from '../../shared/src/capture';
 import { shouldFade } from '../../shared/src/fading';
 import type { PushPayload } from '../../shared/src/notify';
 import { DEFAULT_SETTINGS } from '../../shared/src/settings';
+import { snoozeAll } from '../../shared/src/snooze';
+import { lateItems, todayView } from '../../shared/src/today';
 import type { Item } from '../../shared/src/types';
 import { parseSyncRequest } from '../../shared/src/validate';
 import { applyAction } from '../src/actions';
@@ -80,6 +82,19 @@ describe('Keep reminding', () => {
     await applyAction(db.d1, item.id, 'snooze:1h', at(8), S);
     await minutes(9, 90);
     expect(sent.map((s) => s.at)).toEqual([5, 68, 78, 88]);
+  });
+
+  it('goes straight on through "Snooze all", which puts off the others', async () => {
+    const pills = await add();
+    const other = await add({ nag: false });
+    await minutes(0, 30);
+    const items = (await sync(db.d1, { since: 0, captures: [], items: [], settings: null }, at(30))).items;
+    const moved = snoozeAll(lateItems(todayView(items, at(30), S.timeZone), at(30)), at(150), at(30), S); // two hours
+    for (const change of moved) await save({ ...items.find((i) => i.id === change.id)!, ...change }, 30);
+    await minutes(31, 160);
+    const times = (id: string) => sent.filter((s) => s.payload.itemId === id).map((s) => s.at);
+    expect(times(pills.id)).toEqual([5, 15, 25, 35, 45, 55, 65, 75, 85, 95, 105, 115, 125, 135, 145, 155]);
+    expect(times(other.id)).toEqual([5, 150]);
   });
 
   it('can be turned on after the reminder went off, and off again', async () => {

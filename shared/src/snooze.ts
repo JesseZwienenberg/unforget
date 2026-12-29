@@ -1,5 +1,6 @@
 // Snooze presets and the two notification buttons. Used by the app (snooze sheet)
 // and by the Worker (a button pressed on a notification), so both agree on times.
+import { keepsReminding } from './nag';
 import type { Settings } from './settings';
 import { roundToMinute } from './parse';
 import { addDays, dueDate, formatDay, formatWhen, fromWallTime, localClock, localDate } from './time';
@@ -156,12 +157,14 @@ export interface SnoozedItem {
  *  - A deadline that has passed moves to the day the item comes back, with its own clock time if it
  *    has one. So afterwards nothing of it is overdue.
  *  - An item with only a deadline gets no reminder: snoozing it doesn't invent a notification.
+ *  - An item that keeps reminding stays as it is, and so goes on (keepsReminding in nag.ts).
  * Returns the items that change.
  */
 export function snoozeAll(items: readonly Item[], choice: string | Date, now: Date, settings: Settings): SnoozedItem[] {
   const { timeZone } = settings;
   const today = localDate(now, timeZone);
   return items.flatMap((item) => {
+    if (keepsReminding(item)) return [];
     const picked = !item.remindAt ? null : typeof choice === 'string' ? snoozeOptions(item, now, settings).find((o) => o.id === choice)?.at : choice;
     const remindAt = picked ? picked.toISOString() : item.remindAt;
     // The moment it comes back: its reminder, or for a deadline alone where the choice leads.

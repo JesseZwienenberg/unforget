@@ -27,7 +27,7 @@ export interface TodayView {
 
 /**
  * Everything Home shows in red: all of Overdue, and items under Due today whose reminder has gone
- * off. This is what "Snooze all" puts off.
+ * off. This is what "Snooze all" puts off, except what keeps reminding (snoozeAll in snooze.ts).
  */
 export function lateItems(view: TodayView, now: Date): Item[] {
   const at = now.toISOString();

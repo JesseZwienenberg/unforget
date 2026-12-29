@@ -73,10 +73,11 @@ the app is open there.
 
 **Keep reminding** (a switch under the reminder in the edit sheet) makes a reminder come back every
 10 minutes until you tick it off (`shared/src/nag.ts`). It replaces the notification that is there,
-so they never pile up; swiping it away does not stop it. A snooze pauses it until its new time. It
-is quiet from 23:00 to 07:00, except that night for a reminder you set at night yourself. The cron
-does this next to the first reminders; `notifiedAt` stays the first time, `items.nagged_at` is the
-last. Such a reminder shows a bell instead of a clock and never fades.
+so they never pile up; swiping it away does not stop it. A snooze of its own pauses it until its new
+time; **Snooze all** leaves it alone. It is quiet from 23:00 to 07:00, except that night for a
+reminder you set at night yourself. The cron does this next to the first reminders; `notifiedAt`
+stays the first time, `items.nagged_at` is the last. Such a reminder shows a bell instead of a clock
+and never fades.
 
 **Repeat** (below it: every day, every week on the days you pick, every month) keeps one item.
 Ticking it off, in the app or with Done on the notification, moves it to its next time and
@@ -342,7 +343,7 @@ The app stores the token on the device and removes it from the address bar.
   shows its snooze options: tap one to put it off, or the text to change the item. **Snooze all**
   next to Overdue on Home (or Due today, when only a reminder there has gone off) puts everything
   in red off with one choice (+1 day keeps each reminder's own time; a deadline that has passed
-  moves to that day). A grocery's
+  moves to that day), except what keeps reminding. A grocery's
   edit sheet also has its section (Food, Household, Drugstore, Other). Ticked-off items stay in
   the archive (tap the dot → **Open archive**).
 

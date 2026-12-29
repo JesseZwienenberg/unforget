@@ -338,6 +338,15 @@ describe('Snooze all (Home, Overdue)', () => {
     }
   });
 
+  it('what keeps reminding stays, whatever was picked; the switch without a reminder means nothing', () => {
+    const pills = item({ title: 'P', remindAt: '2026-12-20T07:00:00.000Z', nag: true });
+    const yesterday = item({ title: 'Q', remindAt: '2026-12-19T07:00:00.000Z', dueAt: '2026-12-19', nag: true });
+    const noReminder = item({ title: 'N', dueAt: '2026-12-18', nag: true });
+    for (const choice of ['1h', 'tonight', 'tomorrow-morning', '1d', at('2026-12-24T08:00:00.000Z')]) {
+      expect(Object.keys(moves(choice, [pills, went1300, yesterday, noReminder])), String(choice)).toEqual(['G', 'N']);
+    }
+  });
+
   it('a deadline that has not passed stays where it is', () => {
     const dueNextWeek = item({ title: 'F', remindAt: '2026-12-18T17:00:00.000Z', dueAt: '2026-12-28' });
     expect(moves('1d', [dueNextWeek])).toEqual({ F: { remindAt: '2026-12-21T17:00:00.000Z' } });
