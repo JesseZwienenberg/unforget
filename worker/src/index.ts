@@ -320,7 +320,7 @@ export async function runCron(env: Env, now: Date): Promise<void> {
   let sorted = 0;
   if (ai) {
     const tally = await sortPending({ db: env.DB, sorter: createSorter(env), listener: createListener(env), settings: ai, now }, CRON_SORT_MAX, CRON_SORT_MS);
-    if (tally.sorted || tally.failed || tally.capped) console.log('sorting', JSON.stringify(tally));
+    if (tally.sorted || tally.failed || tally.capped || tally.refused) console.log('sorting', JSON.stringify(tally));
     sorted = Object.values(tally).reduce((sum, n) => sum + n, 0);
     const extras = EXTRAS_NEXT_TO[sorted]!;
     if (extras) {

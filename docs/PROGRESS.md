@@ -211,6 +211,8 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - The edit sheet opened before the sorter answered (30 Dec, found while looking into his "elke avond 11 uur …" without a reminder; the likely cause of that was a refused API key). The open sheet now fills in when the answer comes, and Save without a change no longer throws the reminder away. Waiting for Jesse's phone test.
 
+- **The Anthropic API key is refused** (seen in the Eval run of 30 Dec: 401 "invalid x-api-key"). Jesse has to make a new one and put it in the GitHub secret `ANTHROPIC_API_KEY`, then run Deploy. After that: run `eval repeats` to check, with "Elke avond 11 uur medicijnen nemen" (daily@23:00) added to the set. From now on captures wait for a working key instead of being given up. Server only.
+
 ## Exact next step
 
 Jesse tested what was listed for him on 18 Dec and it works as he wants: PRs #49 to #58, #64 to #66, #68 to #80 and #82, the Later button and the M2 and M4 reminder checks. The exception is the Snooze… button (PR #81, above): he wants "Later…" from idea 7 as his second button instead, and Snooze… goes. Still to test: the Section choice for groceries (PR #83). No thin lines between rows: he saw both on 18 Dec and likes it better without. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).

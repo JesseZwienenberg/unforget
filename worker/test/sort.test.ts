@@ -528,6 +528,30 @@ describe('failures, retries and the daily cap', () => {
     expect(calls).toHaveLength(MAX_ATTEMPTS);
   });
 
+  it.each([
+    'Anthropic API 401: {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}',
+    'Anthropic API 400: {"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}',
+  ])('a refused account uses up no attempts: sorted once it works again (%s)', async (refusal) => {
+    const first = await captureText('iets');
+    const second = await captureText('nog iets');
+    answer = () => {
+      throw new Error(refusal);
+    };
+    let now = at(4);
+    for (let i = 0; i < MAX_ATTEMPTS * 3; i++) {
+      // One question to find out, not one for each capture that waits.
+      const before = calls.length;
+      expect(await sortPending({ ...deps(), now }, 10, 1000)).toMatchObject({ refused: 1, failed: 0 });
+      expect(calls).toHaveLength(before + 1);
+      now = new Date(now.getTime() + 11 * 60_000);
+    }
+    expect(captureRow(first.capture.id)).toMatchObject({ sort_status: 'pending', sort_attempts: 0 });
+    expect(db.raw.prepare('SELECT calls FROM llm_usage').all()).toEqual([{ calls: 0 }]);
+    answer = () => out({ title: 'iets' });
+    expect(await sortPending({ ...deps(), now }, 10, 1000)).toMatchObject({ sorted: 2 });
+    expect(captureRow(second.capture.id)).toMatchObject({ sort_status: 'sorted' });
+  });
+
   it('retries a capture whose run died half-way, once the lease is over', async () => {
     const { capture } = await captureText('iets');
     db.raw.prepare("UPDATE captures SET sort_status = 'sorting', sort_attempts = 1, sort_next_at = ? WHERE id = ?").run(at(6).toISOString(), capture.id);
