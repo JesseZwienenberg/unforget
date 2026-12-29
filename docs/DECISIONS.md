@@ -1148,6 +1148,17 @@ He sent a screenshot of the edit sheet of something for every evening at 11, wit
 - App only; nothing changed in the sorting.
 - Revert: clean.
 
+## After v1: a refused API key uses up no attempts (30 Dec)
+
+The Eval run of 30 Dec got 401 "invalid x-api-key" on every question. The live Worker gets its key from the same GitHub secret, so sorting there was most likely down too: nothing got its list, title or reminder, except what the phone reads itself ("over 10 minuten"). After 6 attempts, about 80 minutes, a capture was given up for good, so a new key would not have brought those back.
+
+- **A refused key (401, 403) or an account without credit is no attempt of the capture.** It waits 10 minutes and is tried again, for as long as it takes. It does not count for the daily cap either: it cost nothing.
+- One refusal ends that cron run: the next capture would get the same answer.
+- Sorting only. Short titles, covers, messages and tidying still give up after their own attempts.
+- Captures given up before this stay as they are. Trying them again changes items, and may send reminders whose time has passed: ask Jesse.
+- Not built: telling Jesse in the app that sorting is down. Suggested to him on 30 Dec.
+- Revert: clean.
+
 ## Later
 
 Ideas Jesse wants to keep. Nothing here is planned or built; give a short plan first and wait for his go.

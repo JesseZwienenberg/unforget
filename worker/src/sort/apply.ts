@@ -31,6 +31,8 @@ export type SortOutcome =
   | 'failed'
   /** The daily call cap is reached. */
   | 'capped'
+  /** Anthropic refuses the API key or the account is out of credit: tried again until that is put right. */
+  | 'refused'
   /** Not ours to sort right now: another run has it, or it is waiting out a backoff. */
   | 'busy';
 
@@ -39,6 +41,10 @@ export const MIN_CONFIDENCE = 0.6;
 export const MAX_ATTEMPTS = 6;
 /** Minutes to wait after the 1st, 2nd, … failed attempt. */
 const BACKOFF_MINUTES = [1, 2, 5, 15, 60, 360];
+/** Minutes until a capture is tried again when the account was refused. */
+const REFUSED_MINUTES = 10;
+/** The fault is the account's, not the capture's: a wrong or withdrawn key, or no credit left. */
+const REFUSED = /^Anthropic API (?:401|403)\b|credit balance is too low/i;
 /** While a run holds a capture, nobody else touches it for this long. */
 const LEASE_MS = 2 * 60_000;
 const SNAP_MS = 2 * 60_000;
@@ -572,6 +578,13 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   } catch (err) {
     await recordTokens(db, settings, now, used);
     const message = (err instanceof Error ? err.message : String(err)).slice(0, 300);
+    if (REFUSED.test(message)) {
+      // Every capture would run out of attempts within hours, and stay unsorted after the key is
+      // replaced. So this counts as no attempt, and as no call either: it cost nothing.
+      await db.prepare('UPDATE llm_usage SET calls = max(0, calls - 1) WHERE day = ?1').bind(localDate(now, settings.timeZone)).run();
+      await finish(db, captureId, 'pending', plusMs(now, REFUSED_MINUTES * 60_000), message, true);
+      return 'refused';
+    }
     const exhausted = capture.sort_attempts >= MAX_ATTEMPTS;
     const wait = BACKOFF_MINUTES[Math.min(capture.sort_attempts, BACKOFF_MINUTES.length) - 1] ?? 360;
     await finish(db, captureId, exhausted ? 'failed' : 'pending', exhausted ? null : plusMs(now, wait * 60_000), message);
@@ -620,7 +633,7 @@ export async function knownTopics(db: D1Database, limit = 30, list: 'thoughts' |
 
 /** The cron's share: captures the sync request could not sort in time, oldest first. */
 export async function sortPending(deps: SortDeps, limit: number, timeoutMs: number): Promise<Record<SortOutcome, number>> {
-  const tally: Record<SortOutcome, number> = { sorted: 0, skipped: 0, failed: 0, capped: 0, busy: 0 };
+  const tally: Record<SortOutcome, number> = { sorted: 0, skipped: 0, failed: 0, capped: 0, refused: 0, busy: 0 };
   const { results } = await deps.db
     .prepare(
       `SELECT id FROM captures
@@ -632,7 +645,8 @@ export async function sortPending(deps: SortDeps, limit: number, timeoutMs: numb
   for (const { id } of results) {
     const outcome = await sortCapture(deps, id, timeoutMs);
     tally[outcome]++;
-    if (outcome === 'capped') break;
+    // The next one would get the same answer.
+    if (outcome === 'capped' || outcome === 'refused') break;
   }
   return tally;
 }
