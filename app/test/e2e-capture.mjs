@@ -444,6 +444,27 @@ try {
   if (deadline.remindAt || deadline.dueAt !== tomorrowDay) throw new Error(`"Snooze all" made the deadline ${deadline.dueAt}, reminder ${deadline.remindAt}`);
   for (const item of afterAll.filter((i) => [wentOff, ...overdue].some((o) => o.id === i.id))) await put({ ...item, deletedAt: new Date().toISOString() });
 
+  step('Home: "Snooze all" leaves alone what keeps reminding, and says so');
+  const other = await goneOff('Kan wel later');
+  const nagging = await put({ ...other, id: crypto.randomUUID(), title: 'Pillen innemen', nag: true, createdAt: undefined });
+  await phone.page.reload();
+  await phone.synced();
+  await phone.tab('Home');
+  await phone.page.getByRole('button', { name: 'Snooze all overdue' }).click();
+  await snoozeAll.getByText('1 overdue item', { exact: true }).waitFor({ timeout: 5000 });
+  await snoozeAll.getByText('“Pillen innemen” stays: it keeps reminding you until it is done.').waitFor({ timeout: 5000 });
+  await snoozeAll.getByRole('button', { name: /^\+1 day/ }).click();
+  await phone.page.getByText(/^Snoozed 1 → ⏰ /).waitFor({ timeout: 5000 });
+  await snoozeAll.waitFor({ state: 'hidden' });
+  await phone.synced();
+  const afterPills = (await server({ since: 0 })).items;
+  const stayed = afterPills.find((i) => i.id === nagging.id);
+  if (stayed.remindAt !== nagging.remindAt || !stayed.nag) throw new Error(`"Snooze all" moved what keeps reminding from ${nagging.remindAt} to ${stayed.remindAt}`);
+  if (Date.parse(afterPills.find((i) => i.id === other.id).remindAt) <= Date.now()) throw new Error('"Snooze all" left the ordinary reminder where it was');
+  await phone.page.locator('main li.late', { hasText: 'Pillen innemen' }).waitFor({ timeout: 5000 });
+  if (await phone.page.getByRole('button', { name: 'Snooze all overdue' }).count()) throw new Error('"Snooze all" is offered with only something that keeps reminding in red');
+  for (const item of afterPills.filter((i) => i.id === nagging.id || i.id === other.id)) await put({ ...item, deletedAt: new Date().toISOString() });
+
   step('notification button: Done on the server shows up in the app');
   const acted = await fetch(`${API}/v1/items/${oven.id}/action`, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}` }, body: JSON.stringify({ action: 'done' }) });
   if (acted.status !== 200) throw new Error(`action endpoint said ${acted.status}`);

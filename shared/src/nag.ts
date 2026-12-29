@@ -1,5 +1,9 @@
 // Keep reminding: a reminder with this switch on comes back until it is ticked off.
 import { localClock } from './time';
+import type { Item } from './types';
+
+/** It promised to go on until it is ticked off. So "Snooze all" leaves it alone; only a snooze of its own pauses it. */
+export const keepsReminding = (item: Pick<Item, 'nag' | 'remindAt'>): boolean => Boolean(item.nag && item.remindAt);
 
 /** How long after the last time it comes back. */
 export const NAG_EVERY_MIN = 10;

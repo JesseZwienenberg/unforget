@@ -1,7 +1,9 @@
 <script lang="ts">
   import { CODES, isCodes, splitCode } from '$shared/codes';
+  import { keepsReminding } from '$shared/nag';
   import { capitalizeFirst } from '$shared/text';
   import { formatDay, formatWhen, localDate } from '$shared/time';
+  import { lateItems } from '$shared/today';
   import { LIST_NAMES, LISTS, type Item } from '$shared/types';
   import CaptureBar from './components/CaptureBar.svelte';
   import CodeTile from './components/CodeTile.svelte';
@@ -24,7 +26,8 @@
   const home = $derived(homeView(app.items, app.now, app.timeZone));
   const todayCount = $derived(home.overdue.length + home.today.length);
   // A reminder under Due today that has gone off is red like Overdue, so "Snooze all" shows there too.
-  const lateToday = $derived(home.today.some((i) => i.remindAt && i.remindAt < app.now.toISOString()));
+  // Not for what keeps reminding: Snooze all leaves that alone, so with nothing else in red there is no button.
+  const canSnoozeAll = $derived(lateItems(home, app.now).some((i) => !keepsReminding(i)));
   const todayDate = $derived(localDate(app.now, app.timeZone));
   // Next up: the first reminder still to come today, big, with the day in one line above it.
   const next = $derived(nextUp(app.items, app.now, app.timeZone));
@@ -224,14 +227,14 @@
     {#if home.overdue.length}
       <div class="topic">
         <h2 class="late">Overdue</h2>
-        <button type="button" aria-label="Snooze all overdue" onclick={() => (app.snoozeAllOpen = true)}>Snooze all</button>
+        {#if canSnoozeAll}<button type="button" aria-label="Snooze all overdue" onclick={() => (app.snoozeAllOpen = true)}>Snooze all</button>{/if}
       </div>
       <ul>
         {#each home.overdue as item (item.id)}<ItemRow {item} showList />{/each}
       </ul>
     {/if}
     {#if home.today.length}
-      {#if !home.overdue.length && lateToday}
+      {#if !home.overdue.length && canSnoozeAll}
         <div class="topic">
           <h2>Due today</h2>
           <button type="button" aria-label="Snooze all overdue" onclick={() => (app.snoozeAllOpen = true)}>Snooze all</button>

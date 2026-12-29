@@ -1059,7 +1059,7 @@ His question: something so he does not forget his medication, that keeps bugging
 - Every 10 minutes, quiet from 23:00 to 07:00 (he agreed to both). Fixed, no setting: add one when he asks. A reminder set between 23:00 and 07:00 may come back that same night (8 hours), not the nights after.
 - Off by default and per item: if everything keeps coming back, nothing is noticed.
 - `notified_at` keeps its meaning (the first time it was sent, which guards against sending twice). The repeats have their own server-only column `nagged_at`, claimed the same way. It is not synced: a phone has no use for it, and it would mean a change every 10 minutes.
-- A snooze already clears `notified_at`, so it pauses the repeats without any code of its own. Turning the switch on for a reminder that went off long ago starts them within a minute.
+- A snooze already clears `notified_at`, so it pauses the repeats without any code of its own (since 29 Dec not with Snooze all, see below). Turning the switch on for a reminder that went off long ago starts them within a minute.
 - The repeats carry a time to live of 10 minutes (the first reminder keeps 12 hours), so a phone that was away gets the first and the latest, not a pile of buzzes.
 - At most 5 repeats a minute, the oldest first, to stay below 50 database questions per run; 50 such reminders at once would still all come back in time.
 - It never fades: archiving it after 7 days would silently stop something that promised to go on until it is done. Without a reminder time the switch means nothing and is stored off.
@@ -1125,6 +1125,16 @@ He finds that the name fits what the list is for better.
 - What goes on the list is unchanged: supermarket and drugstore products. Other things to buy ("schroevendraaier") stay Personal to-dos, as he chose on 2 Dec. The sorting prompt is untouched.
 - The prefix stays `g`: his fingers know it, and it can be changed in Settings.
 - Earlier entries that say Groceries mean this list.
+- Revert: clean.
+
+## After v1: Snooze all leaves alone what keeps reminding (Jesse, 29 Dec)
+
+He snoozed everything for a couple of hours, and with it the one reminder that came back every 10 minutes. The switch was still on, but the repeats were silent until the new time, and he almost forgot the thing they were for.
+
+- **Snooze all never moves an item that keeps reminding** (`keepsReminding` in `shared/src/nag.ts`, applied in `snoozeAll`). Keep reminding promises to go on until it is done; one tap meant for the rest should not break that.
+- The sheet says what stays, so it is not a silent exception. With only such items in red, there is no Snooze all button.
+- **A snooze on the item itself still pauses it**, from the notification or the app: then he chooses it for that item. Its repeats start again at the new time.
+- Its deadline stays too, also one that has passed.
 - Revert: clean.
 
 ## Later

@@ -1,11 +1,16 @@
 <script lang="ts">
   // "Snooze all" on Home: one choice puts everything in red off (snoozeAll in shared/snooze.ts).
+  import { keepsReminding } from '$shared/nag';
   import { snoozeAll, snoozeAllWhen, snoozeLabel } from '$shared/snooze';
   import { dueDate, fromInputValue, localDate, toInputValue } from '$shared/time';
   import { lateItems, todayView } from '$shared/today';
   import { app } from '../lib/app.svelte';
+  import { itemLabel } from '../lib/views';
 
-  const overdue = $derived(lateItems(todayView(app.items, app.now, app.timeZone), app.now));
+  const late = $derived(lateItems(todayView(app.items, app.now, app.timeZone), app.now));
+  // What keeps reminding goes on until it is ticked off or snoozed by itself. The sheet says so.
+  const staying = $derived(late.filter(keepsReminding));
+  const overdue = $derived(late.filter((i) => !keepsReminding(i)));
   // Each option with where it puts them. One that moves nothing (they are all later already) is left out.
   const options = $derived(
     app.settings.snoozePresets.flatMap((id) => {
@@ -46,6 +51,11 @@
   {#if overdue.length}
     <p class="title">{overdue.length} overdue {overdue.length === 1 ? 'item' : 'items'}</p>
     {#if deadlines}<p class="muted">Deadlines that have passed move to the day they come back.</p>{/if}
+    {#if staying.length}
+      <p class="muted">
+        {staying.length === 1 ? `“${itemLabel(staying[0]!, app.showPrivate)}” stays: it keeps reminding you until it is done.` : `${staying.length} items stay: they keep reminding you until they are done.`}
+      </p>
+    {/if}
     <div class="options">
       {#each options as option (option.id)}
         <button type="button" onclick={() => go(option.id)}>
