@@ -62,6 +62,8 @@ const WRITTEN = [
 ];
 let writeOut;
 const released = new Promise((resolve) => (writeOut = resolve));
+// The same for a capture that repeats: the test opens its edit sheet before the sorter answers.
+const daily11 = { answer: null };
 const modelCalls = [];
 const model = createServer((req, res) => {
   let body = '';
@@ -122,6 +124,12 @@ const model = createServer((req, res) => {
     }
     if (!capture.startsWith('sorteer')) {
       res.writeHead(529).end('overloaded');
+      return;
+    }
+    if (/^sorteer (?:morgenavond|elke avond) 11 uur/.test(capture)) {
+      const evening = new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
+      const input = { items: [{ title: 'Sorteer lenzen uitdoen', list: 'personal', remindAt: `${evening}T23:00:00+01:00`, dueAt: null, grocery: null, confidence: 0.95 }] };
+      daily11.answer = () => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't9', name: 'file_items', input }], usage }));
       return;
     }
     const item = (title, extra) => ({ title, list: 'personal', remindAt: null, dueAt: null, grocery: null, confidence: 0.95, ...extra });
@@ -1238,6 +1246,40 @@ try {
   await nagSheet.getByRole('button', { name: 'Save' }).click();
   await serverHas('Pillen innemen', (i) => !i.repeat && !i.remindAt);
 
+  step('the edit sheet opened before the sorter answered: the reminder fills in, what was typed stays, and Save keeps both; an unchanged Save leaves it to the sorter');
+  for (const [typed, saveFirst] of [['sorteer elke avond 11 uur lenzen uitdoen', false], ['sorteer elke avond 11 uur lenzen uitdoen nu', true]]) {
+    daily11.answer = null;
+    await phone.capture(typed);
+    await phone.page.getByText('Sorting… · Tap to fix').click();
+    await nagSheet.getByText(/^Not sorted yet/).waitFor({ timeout: 5000 });
+    if (process.env.SHOTS) await phone.page.screenshot({ path: `${process.env.SHOTS}/edit-waiting.png` });
+    if (await nagSheet.getByLabel('Remind me at').inputValue()) throw new Error('a reminder before the sorter answered');
+    for (let i = 0; i < 50 && !daily11.answer; i++) await phone.page.waitForTimeout(50);
+    if (saveFirst) {
+      await nagSheet.getByRole('button', { name: 'Save' }).click();
+      await nagSheet.waitFor({ state: 'hidden' });
+      daily11.answer();
+    } else {
+      await nagSheet.getByLabel('Short title', { exact: true }).fill('Lenzen');
+      daily11.answer();
+      await nagSheet.getByRole('radio', { name: 'Every day' }).waitFor({ timeout: 10000 });
+      if (!(await nagSheet.getByRole('radio', { name: 'Every day' }).isChecked())) throw new Error('the open sheet does not show that it repeats');
+      if (!/T23:00$/.test(await nagSheet.getByLabel('Remind me at').inputValue())) throw new Error('the open sheet does not show the reminder');
+      if ((await nagSheet.getByLabel('Title', { exact: true }).inputValue()) !== 'Sorteer lenzen uitdoen') throw new Error('the open sheet does not show the sorted title');
+      if ((await nagSheet.getByLabel('Short title', { exact: true }).inputValue()) !== 'Lenzen') throw new Error('the short title typed meanwhile is gone');
+      if (await nagSheet.getByText(/^Not sorted yet/).count()) throw new Error('the sheet still says it is not sorted');
+      if (process.env.SHOTS) await phone.page.screenshot({ path: `${process.env.SHOTS}/edit-sorted.png` });
+      await nagSheet.getByRole('button', { name: 'Save' }).click();
+      await nagSheet.waitFor({ state: 'hidden' });
+    }
+    const kept = await serverHas('Sorteer lenzen uitdoen', (i) => i.repeat === 'daily@23:00' && i.remindAt && (saveFirst || i.shortTitle === 'Lenzen'));
+    const gone = new Date(Date.now() + 1000).toISOString();
+    await server({ since: 0, items: [{ ...kept, deletedAt: gone, updatedAt: gone }] });
+    await phone.page.waitForTimeout(1200);
+    await phone.page.reload();
+    await phone.synced();
+  }
+
   step('private: "xt Anouk: …" shows a cover title with a lock; a tap shows the text');
   // Ten words or fewer, so it gets no short title and the row shows exactly this when revealed.
   const privateText = 'Ik voel me nog rot over zondag';
@@ -1366,7 +1408,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 31) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 33) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 
