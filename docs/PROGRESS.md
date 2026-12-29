@@ -209,6 +209,8 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 
 - Snooze all leaves alone what keeps reminding (Jesse's report, 29 Dec: after Snooze all his 10-minute reminder went silent and he almost forgot it). Cause: Snooze all moved it with the rest, and any snooze pauses the repeats until the new time. A snooze on the item itself still pauses it. Waiting for Jesse's phone test.
 
+- The edit sheet opened before the sorter answered (Jesse's report, 30 Dec: "elke avond 11 uur …" showed no reminder). The open sheet now fills in when the answer comes, and Save without a change no longer throws the reminder away. Waiting for Jesse's phone test.
+
 ## Exact next step
 
 Jesse tested what was listed for him on 18 Dec and it works as he wants: PRs #49 to #58, #64 to #66, #68 to #80 and #82, the Later button and the M2 and M4 reminder checks. The exception is the Snooze… button (PR #81, above): he wants "Later…" from idea 7 as his second button instead, and Snooze… goes. Still to test: the Section choice for groceries (PR #83). No thin lines between rows: he saw both on 18 Dec and likes it better without. His own example recording is private: make up texts for tests and evals, and never paste it into the repo, a pull request or the Eval workflow (its logs are public).

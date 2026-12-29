@@ -8,31 +8,70 @@
   import { textOf } from '$shared/text';
   import { dueDate, fromInputValue, toInputValue } from '$shared/time';
   import { cleanTopic, knownTopics } from '$shared/topics';
-  import { LIST_NAMES, LISTS, MAX_TEXT_LENGTH, type Item, type ListId } from '$shared/types';
+  import { LIST_NAMES, LISTS, MAX_TEXT_LENGTH, type Item } from '$shared/types';
+  import { untrack } from 'svelte';
   import { app } from '../lib/app.svelte';
 
   let { item }: { item: Item } = $props();
 
+  /** What the fields show for an item that nobody touched here. */
+  function fieldsOf(of: Item) {
+    const rule = parseRepeat(of.repeat);
+    return {
+      title: textOf(of),
+      list: of.list,
+      remind: of.remindAt ? toInputValue(of.remindAt, app.timeZone) : '',
+      due: of.dueAt ? dueDate(of.dueAt, app.timeZone) : '',
+      topic: of.topic ?? '',
+      // The title the row shows now: your own, or the one Unforget made.
+      shortTitle: of.shortTitle ?? of.headline ?? '',
+      nag: Boolean(of.nag),
+      // How it repeats. The rule keeps its own clock time: a snoozed reminder still comes at 08:00 tomorrow.
+      rule,
+      every: (rule?.every ?? 'never') as Every | 'never',
+      days: rule?.every === 'week' ? rule.days : [],
+      isPrivate: Boolean(of.private),
+      // The cover the row shows now: your own, or the one Unforget made.
+      cover: of.ownCover ?? of.cover ?? '',
+      // Grocery sections: the one the row shows under now is picked (Other for an item without one).
+      section: sectionFor(of.grocery?.section, app.settings.grocerySections),
+    };
+  }
   // svelte-ignore state_referenced_locally
-  let title = $state(textOf(item));
+  let original = $state.raw(fieldsOf(item));
   // svelte-ignore state_referenced_locally
-  let list = $state<ListId>(item.list);
+  let { title, list, remind, due, topic, shortTitle, nag, every, days, isPrivate, cover, section } = $state(fieldsOf(item));
+  const rule = $derived(original.rule);
+
+  // Opened before the sorter had answered ("Tap to fix"): its answer fills in every field that
+  // was left alone. Without this the sheet went on showing no reminder, and Save took it away.
   // svelte-ignore state_referenced_locally
-  let remind = $state(item.remindAt ? toInputValue(item.remindAt, app.timeZone) : '');
-  // svelte-ignore state_referenced_locally
-  let due = $state(item.dueAt ? dueDate(item.dueAt, app.timeZone) : '');
-  // svelte-ignore state_referenced_locally
-  let topic = $state(item.topic ?? '');
-  // Shows the title the row shows now: your own, or the one Unforget made.
-  // svelte-ignore state_referenced_locally
-  let shortTitle = $state(item.shortTitle ?? item.headline ?? '');
-  // svelte-ignore state_referenced_locally
-  let nag = $state(Boolean(item.nag));
-  // How it repeats. The rule keeps its own clock time: a snoozed reminder still comes at 08:00 tomorrow.
-  // svelte-ignore state_referenced_locally
-  const rule = parseRepeat(item.repeat);
-  let every = $state<Every | 'never'>(rule?.every ?? 'never');
-  let days = $state(rule?.every === 'week' ? rule.days : []);
+  let waiting = $state(item.provisional);
+  $effect(() => {
+    if (!waiting || item.provisional) return;
+    untrack(() => {
+      const next = fieldsOf(item);
+      if (title === original.title) title = next.title;
+      if (list === original.list) list = next.list;
+      if (remind === original.remind) remind = next.remind;
+      if (due === original.due) due = next.due;
+      if (topic === original.topic) topic = next.topic;
+      if (shortTitle === original.shortTitle) shortTitle = next.shortTitle;
+      if (nag === original.nag) nag = next.nag;
+      if (every === original.every) [every, days] = [next.every, next.days];
+      if (isPrivate === original.isPrivate) isPrivate = next.isPrivate;
+      if (cover === original.cover) cover = next.cover;
+      if (section === original.section) section = next.section;
+      original = next;
+      waiting = false;
+    });
+  });
+  /** Nothing was changed here. */
+  const untouched = () =>
+    title === original.title && list === original.list && remind === original.remind && due === original.due && topic === original.topic &&
+    shortTitle === original.shortTitle && nag === original.nag && every === original.every && isPrivate === original.isPrivate &&
+    cover === original.cover && section === original.section;
+
   const EVERY = { never: 'Never', day: 'Every day', week: 'Every week', month: 'Every month' } as const;
   const canRepeat = $derived(Boolean(remind) && list !== 'groceries' && list !== 'info');
   // Until a day is picked it is the weekday of the reminder.
@@ -60,17 +99,7 @@
     return { remindAt: timeFrom(next, from, app.timeZone).toISOString(), repeat };
   }
 
-  // svelte-ignore state_referenced_locally
-  let isPrivate = $state(Boolean(item.private));
-  // Shows the cover the row shows now: your own, or the one Unforget made.
-  // svelte-ignore state_referenced_locally
-  let cover = $state(item.ownCover ?? item.cover ?? '');
-  // Grocery sections: the one the row shows under now is picked (Other for an item without one).
   const sections = $derived(app.settings.grocerySections);
-  // svelte-ignore state_referenced_locally
-  let section = $state(sectionFor(item.grocery?.section, app.settings.grocerySections));
-  // svelte-ignore state_referenced_locally
-  const original = { remind, due, section };
   // Thoughts and Info each have their own topics. Info always has Codes.
   const topics = $derived(list === 'info' ? [CODES, ...knownTopics(app.items, 'info').filter((t) => !isCodes(t))] : knownTopics(app.items));
   const withTopic = $derived(list === 'thoughts' || list === 'info');
@@ -104,6 +133,12 @@
 
   function save(event: SubmitEvent) {
     event.preventDefault();
+    // Not sorted yet and nothing changed: only closing. Saved as a fix by hand, the sorter would
+    // leave it alone, and its reminder would never come.
+    if (item.provisional && untouched()) {
+      app.editingId = null;
+      return;
+    }
     void app.saveEdit(item.id, {
       title: title.trim() || textOf(item),
       list,
@@ -127,6 +162,9 @@
 <!-- Save is in the sheet's header (form="edit-form"), so it is in reach with the keyboard up.
      It is also the form's default button, so the keyboard's Done key in a one-line field saves. -->
 <form id="edit-form" onsubmit={save}>
+  {#if waiting && app.settings.llm.enabled}
+    <p class="waiting">Not sorted yet. The time and the list fill in here by themselves. If you save a change now, they won't.</p>
+  {/if}
   <label class="field">
     <span>{list === 'thoughts' ? 'Thought' : 'Title'}</span>
     {#if multiline}
@@ -253,6 +291,12 @@
     flex-direction: column;
     gap: 1rem;
     padding-top: 0.25rem;
+  }
+  .waiting {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    color: var(--muted);
   }
   .field {
     display: flex;

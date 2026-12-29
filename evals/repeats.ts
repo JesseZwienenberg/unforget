@@ -17,6 +17,7 @@ export const REPEAT_CASES: RepeatCase[] = [
   { text: 'every morning at 8 take my pills and keep bugging me until it\'s done', list: 'personal', title: 'take my pills', remindAt: '2026-11-27 08:00', repeat: 'daily@08:00', nag: true },
   { text: 'elke dinsdagavond 20:00 vuilnisbak buiten zetten', list: 'personal', title: 'vuilnisbak buiten zetten', remindAt: '2026-12-01 20:00', repeat: 'weekly:2@20:00' },
   { text: 'elke avond om half 11 lenzen uitdoen', list: 'personal', title: 'lenzen uitdoen', remindAt: '2026-11-26 22:30', repeat: 'daily@22:30' },
+  { text: 'Elke avond 11 uur medicijnen nemen', list: 'personal', title: 'medicijnen nemen', remindAt: '2026-11-26 23:00', repeat: 'daily@23:00' },
   { text: 'uren schrijven elke vrijdag om 16:30', list: 'work', title: 'uren schrijven', remindAt: '2026-11-27 16:30', repeat: 'weekly:5@16:30' },
   { text: 'elke maandag en donderdag 7 uur sporttas inpakken', list: 'personal', title: 'sporttas inpakken', remindAt: '2026-11-30 07:00', repeat: 'weekly:1,4@07:00' },
   { text: 'elke 25e van de maand om 9 uur huur overmaken', list: 'personal', title: 'huur overmaken', remindAt: '2026-12-25 09:00', repeat: 'monthly:25@09:00' },

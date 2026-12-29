@@ -1137,6 +1137,17 @@ He snoozed everything for a couple of hours, and with it the one reminder that c
 - Its deadline stays too, also one that has passed.
 - Revert: clean.
 
+## After v1: the edit sheet opened before the sorter answered (Jesse, 30 Dec)
+
+He typed something for every evening at 11, opened it, and saw no reminder. "Tap to fix" can be tapped while the toast still says "Sorting…", and the sheet kept showing what was there when it opened. Save then stored that: an item fixed by hand, which the sorter leaves alone, so the reminder never came. Saved just after the answer, it lost its Repeat.
+
+- **The open sheet follows the sorter's answer**: every field he did not touch is filled in, what he typed stays.
+- **Save without a change, before the answer, only closes the sheet.** The sorter still does its work.
+- A change saved before the answer still counts as fixed by hand, as before: the sorter leaves it alone. The sheet says so while it waits.
+- Only for an answer of the sorter, not for changes from another device while the sheet is open.
+- App only; nothing changed in the sorting. "Elke avond 11 uur …" is now in the repeats eval set.
+- Revert: clean.
+
 ## Later
 
 Ideas Jesse wants to keep. Nothing here is planned or built; give a short plan first and wait for his go.
