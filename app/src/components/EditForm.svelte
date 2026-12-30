@@ -163,7 +163,7 @@
      It is also the form's default button, so the keyboard's Done key in a one-line field saves. -->
 <form id="edit-form" onsubmit={save}>
   {#if waiting && app.settings.llm.enabled}
-    <p class="waiting">Not sorted yet. The time and the list fill in here by themselves. If you save a change now, they won't.</p>
+    <p class="waiting">{#if app.sortingDown}Sorting is down now: set the time and the list yourself.{:else}Not sorted yet. The time and the list fill in here by themselves. If you save a change now, they won't.{/if}</p>
   {/if}
   <label class="field">
     <span>{list === 'thoughts' ? 'Thought' : 'Title'}</span>

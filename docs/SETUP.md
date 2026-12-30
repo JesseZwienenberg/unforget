@@ -93,6 +93,18 @@ https://jessezwienenberg.github.io/unforget/#setup=<APP_TOKEN>&api=https://unfor
 
 The status in the top right changes from "Not connected" to a green dot.
 
+## Replacing the Anthropic API key
+
+When the app says "Anthropic refuses the API key":
+
+1. Open https://console.anthropic.com/settings/keys → **Create key**, name it `unforget`, copy it.
+2. Open https://github.com/JesseZwienenberg/unforget/settings/secrets/actions, tap the pencil
+   next to `ANTHROPIC_API_KEY`, paste the key and tap **Update secret**.
+3. Open https://github.com/JesseZwienenberg/unforget/actions/workflows/deploy.yml →
+   **Run workflow** → **Run workflow**, and wait for the green check.
+4. The warning goes away by itself within about 5 minutes, or with the next thing you type. What
+   was waiting is sorted then.
+
 ## Rotating the app token
 
 Ask Claude for a new token (or use any long random string), replace the `APP_TOKEN` secret

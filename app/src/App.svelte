@@ -13,6 +13,7 @@
   import { app, TAB_ORDER, type Tab } from './lib/app.svelte';
   import { closestMatches, isQuestion } from './lib/ask';
   import { searchView } from './lib/search';
+  import { downNotice } from './lib/sorting-down';
   import { addSample, dragAxis, dragOffset, neighbour, settleMs, settleStep, speed, type Sample } from './lib/swipe';
   import { codesView, dayLine, groceryLabel, groceryView, homeView, infoView, itemLabel, listItems, nextUp, shownText, thoughtsView, untilText } from './lib/views';
 
@@ -386,6 +387,13 @@
     {/if}
     {#if app.storageError}
       <div class="banner bad" role="alert"><span>{app.storageError}</span></div>
+    {/if}
+    {#if app.sortingDown && app.settings.llm.enabled}
+      {@const notice = downNotice(app.sortingDown, app.items.filter((i) => i.provisional && i.status === 'open').length)}
+      <div class="banner" role="alert">
+        <span><strong>⚠ {notice.cause}</strong> {notice.effect}</span>
+        {#if notice.fix}<a href={notice.fix} target="_blank" rel="noopener">Fix</a>{/if}
+      </div>
     {/if}
     <div class="pager" bind:this={pager}>
       {#if found}
@@ -1173,6 +1181,12 @@
       opacity: 0.4;
     }
   }
+  .banner a {
+    display: grid;
+    place-items: center;
+    text-decoration: none;
+  }
+  .banner a,
   .banner button {
     flex: none;
     min-height: 2.75rem;

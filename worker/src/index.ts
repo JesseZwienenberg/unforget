@@ -16,7 +16,8 @@ import { moveRepeats } from './repeats';
 import { loadSettings } from './settings';
 import { sortCapture, sortPending } from './sort/apply';
 import { createListener } from './sort/misheard';
-import { createSorter } from './sort/llm';
+import { createSorter, probeModel } from './sort/llm';
+import { probeIfDown, sortingDown, worksAgain } from './sort/down';
 import { sync } from './sync';
 import { createTidier, tidyPending } from './tidy/apply';
 import { usageReport } from './usage';
@@ -105,6 +106,9 @@ async function handleSync(request: Request, env: Env, ctx: ExecutionContext | un
   if (!parsed.ok) return json({ error: parsed.error }, 400);
   let response = await sync(env.DB, parsed.value, now);
 
+  // A new daily limit may let the captures through that waited for tomorrow.
+  if (parsed.value.settings) await env.DB.batch(worksAgain(env.DB, 'limit'));
+
   // Only a request that brought changes can have anything to sort or title.
   const settings = parsed.value.captures.length || parsed.value.items.length ? await modelSettings(env) : null;
   let changed = false;
@@ -157,7 +161,7 @@ async function handleSync(request: Request, env: Env, ctx: ExecutionContext | un
   if (ctx && pushConfigured(env) && parsed.value.items.some((i) => i.remindAt && i.remindAt <= stamp && i.status === 'open')) {
     ctx.waitUntil(deliverDueReminders(env.DB, createSender(env), now).catch((err) => console.error('deliver after sync', err)));
   }
-  return json(response);
+  return json({ ...response, sortingDown: await sortingDown(env.DB, now) });
 }
 
 function validSubscription(body: Body): { endpoint: string; p256dh: string; auth: string } | null {
@@ -319,6 +323,8 @@ export async function runCron(env: Env, now: Date): Promise<void> {
   const ai = await modelSettings(env);
   let sorted = 0;
   if (ai) {
+    const state = await probeIfDown(env.DB, () => probeModel(env, CRON_SORT_MS), now, ai.timeZone);
+    if (state !== 'fine') console.log('sorting is', state);
     const tally = await sortPending({ db: env.DB, sorter: createSorter(env), listener: createListener(env), settings: ai, now }, CRON_SORT_MAX, CRON_SORT_MS);
     if (tally.sorted || tally.failed || tally.capped || tally.refused) console.log('sorting', JSON.stringify(tally));
     sorted = Object.values(tally).reduce((sum, n) => sum + n, 0);

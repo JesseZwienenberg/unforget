@@ -64,6 +64,8 @@ let writeOut;
 const released = new Promise((resolve) => (writeOut = resolve));
 // The same for a capture that repeats: the test opens its edit sheet before the sorter answers.
 const daily11 = { answer: null };
+// Set while the stand-in refuses the API key.
+let refuseKey = false;
 const modelCalls = [];
 const model = createServer((req, res) => {
   let body = '';
@@ -75,6 +77,10 @@ const model = createServer((req, res) => {
     const tool = request.tool_choice?.name ?? request.tools?.[0]?.name;
     modelCalls.push({ capture, topics, tool, key: req.headers['x-api-key'], model: request.model });
     const usage = { input_tokens: 2000, output_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
+    if (refuseKey) {
+      res.writeHead(401).end(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }));
+      return;
+    }
     if (tool === 'title_note' || tool === 'cover_note') {
       const title = tool === 'title_note' ? SHORT_TITLE : COVER;
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ content: [{ type: 'tool_use', id: 't2', name: tool, input: { title } }], usage }));
@@ -1280,6 +1286,25 @@ try {
     await phone.synced();
   }
 
+  step('sorting is down: a warning on every tab as soon as something is typed; it goes when sorting works again');
+  const downBanner = phone.page.getByRole('alert').filter({ hasText: 'Anthropic refuses the API key' });
+  if (await downBanner.count()) throw new Error('a warning while sorting works');
+  refuseKey = true;
+  await phone.capture('sorteer briefje sleutel vernieuwen');
+  await downBanner.waitFor({ timeout: 10000 });
+  await phone.page.getByText('Not sorted, no reminder set').waitFor({ timeout: 5000 });
+  if (process.env.SHOTS) await phone.page.screenshot({ path: `${process.env.SHOTS}/down.png` });
+  if (!/replacing-the-anthropic-api-key$/.test(await downBanner.getByRole('link', { name: 'Fix' }).getAttribute('href'))) throw new Error('the warning does not lead to the steps');
+  for (const tab of ['Work', 'Personal']) {
+    await phone.tab(tab);
+    if (!(await downBanner.isVisible())) throw new Error(`no warning on ${tab}`);
+  }
+  await phone.page.reload();
+  await downBanner.waitFor({ timeout: 10000 });
+  refuseKey = false;
+  await phone.capture('sorteer briefje sleutel is nieuw');
+  await downBanner.waitFor({ state: 'hidden', timeout: 10000 });
+
   step('private: "xt Anouk: …" shows a cover title with a lock; a tap shows the text');
   // Ten words or fewer, so it gets no short title and the row shows exactly this when revealed.
   const privateText = 'Ik voel me nog rot over zondag';
@@ -1408,7 +1433,7 @@ try {
   await phone.openSettings();
   const [download] = await Promise.all([phone.page.waitForEvent('download'), phone.page.getByRole('button', { name: 'Export everything (JSON)' }).click()]);
   const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
-  if (data.captures.length !== 33) throw new Error(`export has ${data.captures.length} captures`);
+  if (data.captures.length !== 35) throw new Error(`export has ${data.captures.length} captures`);
   if (!data.captures.some((c) => c.text === 'p vergissing' && c.deletedAt)) throw new Error('export lost the undone capture');
   if (!data.captures.some((c) => c.text === 'G Ketchup')) throw new Error('raw capture text was changed');
 

@@ -13,7 +13,7 @@ import { DEFAULT_SETTINGS, settingsProblems, withDefaults, type Settings } from 
 import type { SnoozedItem } from '$shared/snooze';
 import { formatDay, formatWhen, localDate } from '$shared/time';
 import { knownTopics, topicKey } from '$shared/topics';
-import { LIST_NAMES, LISTS, MAX_TEXT_LENGTH, type Capture, type CaptureSource, type Item, type VisibleList } from '$shared/types';
+import { LIST_NAMES, LISTS, MAX_TEXT_LENGTH, type Capture, type CaptureSource, type Item, type SortingDown, type VisibleList } from '$shared/types';
 import type { AskResponse } from '$shared/ask';
 import { askItem, askProblem, askWords, pickForAsk, type Answer } from './ask';
 import { BackStack } from './back';
@@ -97,6 +97,8 @@ class App {
   /** The list whose last open row was just ticked off; shows one slow glow, then clears itself. */
   cleared = $state<Item['list'] | null>(null);
   usage = $state.raw<UsageReport | null>(null);
+  /** Set while the server cannot sort anything (a refused key, no credit, …): shown on every tab. */
+  sortingDown = $state.raw<SortingDown | null>(null);
   usageNote = $state<string | null>(null);
 
   /**
@@ -539,6 +541,14 @@ class App {
       if (this.untimed.delete(id) && this.items.find((i) => i.id === id)?.remindAt) feel(SAVED);
     }
     this.refreshToast();
+  }
+
+  /** The server can't sort now: no use waiting for it. The toast says that no reminder was set. */
+  private saveUnsorted(): void {
+    this.stopWaiting(...this.sorting);
+    const toast = this.toast;
+    const item = toast?.captureId ? this.items.find((i) => i.id === toast.itemId) : undefined;
+    if (toast && item?.provisional && !item.remindAt && !toast.warning) this.showToast({ ...toast, warning: 'Not sorted, no reminder set' });
   }
 
   /** The sorter answered while the toast is still up: show what the capture became. */
@@ -995,7 +1005,8 @@ class App {
     try {
       do {
         this.syncAgain = false;
-        const { received } = await runSync(this.storage, config);
+        const { received, sortingDown } = await runSync(this.storage, config);
+        this.sortingDown = sortingDown;
         if (received) {
           await this.reload();
           // Sorted items (no longer provisional, or merged away) stop waiting.
@@ -1004,6 +1015,7 @@ class App {
           this.refreshToast();
           this.openWanted();
         }
+        if (sortingDown && this.sorting.size) this.saveUnsorted();
       } while (this.syncAgain);
       this.syncState = 'idle';
       this.syncError = null;

@@ -1156,8 +1156,22 @@ The Eval run of 30 Dec got 401 "invalid x-api-key" on every question. The live W
 - One refusal ends that cron run: the next capture would get the same answer.
 - Sorting only. Short titles, covers, messages and tidying still give up after their own attempts.
 - Captures given up before this stay as they are. Trying them again changes items, and may send reminders whose time has passed: ask Jesse.
-- Not built: telling Jesse in the app that sorting is down. Suggested to him on 30 Dec.
+- Telling Jesse in the app that sorting is down: see the next section.
 - Revert: clean.
+
+## After v1: a warning when sorting is down (Jesse, 30 Dec)
+
+Sorting stopped without a word, and a reminder for every evening was never made. He asked for a clear warning in the app.
+
+- **A banner on every tab**: why, that new items may get no reminder, and how many are not sorted yet. The toast of a new capture says "Not sorted, no reminder set". The edit sheet says to set the time by hand.
+- **Four causes**: the key is refused (401), no credit left, today's own limit is reached, or Anthropic gives errors. The first three show at once, in the answer to the capture itself. Errors only after 3 in a row over at least 10 minutes: one slow answer is no outage. An answer that makes no sense is about that capture, so it does not count.
+- A 403 counts as an error, not as the key: Anthropic can also refuse a request because of where it came from.
+- "Fix" leads to the steps in SETUP.md (key) or the billing page (credit). The other two need nothing from him.
+- **It ends by itself.** Any answer of the model ends it. While it is down, the cron also asks the smallest possible question every 5 minutes (free when refused, about $0.00001 for the one that gets through; not in the Spending count). What waited is then sorted in the same run. Raising the daily limit does the same for what waited for tomorrow.
+- One row in the existing `meta` table, so no migration. The sync answer got one optional field; older apps ignore it.
+- No notification, only the banner: he sees it while typing, which is when it matters.
+- Not shown when "Sort captures automatically" is off.
+- Revert: clean. A row `sorting_down` may stay in `meta`; nothing reads it then.
 
 ## Later
 

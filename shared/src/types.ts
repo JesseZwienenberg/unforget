@@ -143,6 +143,13 @@ export interface SyncRequest {
   settings: SettingsDoc | null;
 }
 
+/** Sorting itself is out of order, for every capture. */
+export interface SortingDown {
+  /** Anthropic refuses the key; no credit left; today's own limit is reached; Anthropic gives errors or no answer. */
+  why: 'key' | 'credit' | 'limit' | 'error';
+  since: string;
+}
+
 export interface SyncResponse {
   cursor: number;
   /** True when there is more to fetch: sync again with the new cursor. */
@@ -151,6 +158,8 @@ export interface SyncResponse {
   items: Item[];
   settings: SettingsDoc | null;
   serverTime: string;
+  /** Null when sorting works. An older server does not send it. */
+  sortingDown?: SortingDown | null;
 }
 
 export const MAX_SYNC_ROWS = 200;

@@ -393,6 +393,7 @@ type in … ms" for the current launch.
 | "Offline · 3 waiting" | Nothing is lost. It syncs when the connection is back. |
 | "Sync problem" | Tap the dot: the message under **Sync** says what the server answered. |
 | A reminder did not arrive | Tap the dot → **Send a test notification**, then follow [docs/PHONE.md](docs/PHONE.md). |
+| "Sorting is down" | The banner says why. For the key or the credit, tap **Fix** and follow the steps; the rest passes by itself. Until then, set times by hand. |
 | An item is under the wrong list | Tap it and fix it; a manual fix is never overwritten. Tell Claude the text so it joins the eval set. |
 | An item vanished | It faded or was ticked off. Search for a word of it (the magnifier), or tap the dot → **Open archive**, and restore it. |
 | The Deploy run is red | Open it in the Actions tab and give Claude the red line. |
