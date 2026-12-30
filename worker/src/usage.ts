@@ -1,6 +1,7 @@
 import { addUsage, costUsd, NO_USAGE, SONNET_USD_PER_MTOK, type TokenUsage, type UsagePeriod, type UsageReport } from '../../shared/src/cost';
 import type { Settings } from '../../shared/src/settings';
 import { localDate } from '../../shared/src/time';
+import { worksAgain } from './sort/down';
 
 interface Row {
   day: string;
@@ -12,16 +13,19 @@ interface Row {
   tidy_usd: number;
 }
 
-/** Adds the tokens of one model call to today's row (the call itself was counted when it was reserved). */
+/**
+ * Adds the tokens of one model call to today's row (the call itself was counted when it was
+ * reserved). Tokens mean the model answered, so a warning that sorting is down ends here too.
+ */
 export async function recordTokens(db: D1Database, settings: Settings, now: Date, used: Omit<TokenUsage, 'calls'>): Promise<void> {
-  await db
+  const add = db
     .prepare(
       `UPDATE llm_usage SET input_tokens = input_tokens + ?2, output_tokens = output_tokens + ?3,
          cache_write_tokens = cache_write_tokens + ?4, cache_read_tokens = cache_read_tokens + ?5
        WHERE day = ?1`,
     )
-    .bind(localDate(now, settings.timeZone), used.inputTokens, used.outputTokens, used.cacheWriteTokens, used.cacheReadTokens)
-    .run();
+    .bind(localDate(now, settings.timeZone), used.inputTokens, used.outputTokens, used.cacheWriteTokens, used.cacheReadTokens);
+  await db.batch(used.inputTokens > 0 ? [add, ...worksAgain(db)] : [add]);
 }
 
 /**

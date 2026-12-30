@@ -13,12 +13,13 @@ import { matchTopic, splitTopic } from '../../../shared/src/topics';
 import { knownWords } from '../tidy/words';
 import { recordTokens } from '../usage';
 import { clockTimes, heldToWords } from './daypart';
+import { noteDown, whyDown } from './down';
 import { readEvery, withEvery, type Said } from './every';
 import { fixesIn, fixesQuery } from './fixes';
 import type { ModelAnswer, Sorter } from './llm';
 import { asMeant, canBeChecked, type Listener } from './misheard';
 import { oneBesideGroceries } from './one';
-import { parseSortOutput, type SortedItem } from './output';
+import { InvalidOutput, parseSortOutput, type SortedItem } from './output';
 import { timedIsNoGrocery } from './timed';
 import { bareWords, holdsWords, withoutTimeWords } from './timewords';
 import { holdsMost } from './whole';
@@ -534,6 +535,7 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   }
 
   if (!(await reserveCall(db, settings, now))) {
+    await noteDown(db, 'limit', now, settings.timeZone);
     await finish(db, captureId, 'pending', plusMs(now, 3_600_000), 'daily cap reached', true);
     return 'capped';
   }
@@ -578,6 +580,8 @@ export async function sortCapture(deps: SortDeps, captureId: string, timeoutMs: 
   } catch (err) {
     await recordTokens(db, settings, now, used);
     const message = (err instanceof Error ? err.message : String(err)).slice(0, 300);
+    // No answer at all says something about sorting; an answer that makes no sense only about this capture.
+    if (used.inputTokens === 0 && !(err instanceof InvalidOutput)) await noteDown(db, whyDown(message), now, settings.timeZone);
     if (REFUSED.test(message)) {
       // Every capture would run out of attempts within hours, and stay unsorted after the key is
       // replaced. So this counts as no attempt, and as no call either: it cost nothing.

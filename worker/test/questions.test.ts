@@ -141,6 +141,6 @@ describe('the every-minute job', () => {
     expect(count("headline IS NOT NULL AND message IS NOT NULL AND title LIKE 'Sanne appen%'")).toBe(11);
     expect(count('private = 1 AND cover IS NULL')).toBe(0);
     expect(count('tidied IS NOT NULL')).toBe(1);
-    expect(asked.at(-1)).toBeLessThan(15); // nothing left to do
+    expect(asked.at(-1)).toBeLessThan(16); // nothing left to do
   });
 });

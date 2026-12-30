@@ -212,6 +212,7 @@ Not picked (don't bring up again unless he asks): The list learns my route, Back
 - The edit sheet opened before the sorter answered (30 Dec, found while looking into his "elke avond 11 uur …" without a reminder; the likely cause of that was a refused API key). The open sheet now fills in when the answer comes, and Save without a change no longer throws the reminder away. Waiting for Jesse's phone test.
 
 - **The Anthropic API key is refused** (seen in the Eval run of 30 Dec: 401 "invalid x-api-key"). Jesse has to make a new one and put it in the GitHub secret `ANTHROPIC_API_KEY`, then run Deploy. After that: run `eval repeats` to check, with "Elke avond 11 uur medicijnen nemen" (daily@23:00) added to the set. From now on captures wait for a working key instead of being given up. Server only.
+- A warning on every tab when sorting is down (30 Dec): why, how many items are not sorted, and a Fix link for the key and the credit. Goes by itself. Waiting for Jesse's phone test.
 
 ## Exact next step
 
